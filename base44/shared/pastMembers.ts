@@ -169,15 +169,26 @@ export async function resolvePastContacts(base44, userId, { includeSharedGatheri
   });
 }
 
+// Who may add a past companion: exactly the roles that can share this
+// gathering's invite links (owner, admin, member). Viewers never can. Kept in
+// one place so the candidates endpoint and the add endpoint cannot disagree.
+export function canAddPastMembers(role) {
+  return role === 'owner' || role === 'admin' || role === 'member';
+}
+
 // Idempotent add: re-reads current membership, skips anyone already present (by
 // account id OR email, which covers legacy rows), then collapses any duplicate
 // rows a concurrent add may have created for the same account.
-export async function addPastMembersToGathering(base44, { gatheringId, actorUserId, ownerUid, userIds }) {
+export async function addPastMembersToGathering(base44, { gatheringId, actorUserId, actorEmail, ownerUid, userIds }) {
   const requested = [...new Set((userIds || []).filter(isStableUserId))].slice(0, 25);
   if (!requested.length) return { added: [], skipped: 0, failed: [] };
 
+  // actorEmail MUST be passed: it is what lets the contact set include history
+  // reachable only through email-linked memberships, exactly like the candidates
+  // list. Without it a person shown in the list could come back as "not a
+  // contact" when tapped.
   const [contacts, currentMembers] = await Promise.all([
-    resolvePastContacts(base44, actorUserId),
+    resolvePastContacts(base44, actorUserId, { myEmail: actorEmail || '' }),
     base44.asServiceRole.entities.Member.filter({ gathering_id: gatheringId }).catch(() => []),
   ]);
 

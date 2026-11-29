@@ -1,24 +1,24 @@
 import React, { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { useI18n } from '@/lib/i18n';
 import MemberAvatar from '@/components/tt/MemberAvatar';
 import Skeleton from '@/components/tt/Skeleton';
-import { Check, History } from 'lucide-react';
+import { Check, History, Loader2, Plus } from 'lucide-react';
 
 // "People from previous gatherings" — accounts you have already traveled with,
-// addable in one tap without an invite link. Rendered INSIDE the invite flyover,
-// always ABOVE the invite links, so the sheet never reads as links-only.
-// Selection is local until "Add selected" runs, and the list drops whoever the
-// backend just added. Everyone who can open the sheet sees the list (it is built
-// from their own history); `canAdd` decides whether they can act on it, matching
-// the owner/admin rule enforced by the backend.
+// addable in ONE TAP straight into this gathering, no invite link needed.
+// Rendered INSIDE the invite flyover, always ABOVE the invite links.
+//
+// Permission mirrors the invite-link rule (owner / admin / member can share
+// links, so they can add from this list too). When the role cannot add, the rows
+// are rendered visibly disabled with the reason stated above them — a tap never
+// silently does nothing.
 export default function PastMembersCard({ gatheringId, onAdded, canAdd = true }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const [candidates, setCandidates] = useState(null);
-  const [selected, setSelected] = useState([]);
+  const [addingId, setAddingId] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -35,38 +35,45 @@ export default function PastMembersCard({ gatheringId, onAdded, canAdd = true })
     return () => { active = false; };
   }, [gatheringId]);
 
-  function toggle(uid) {
-    setSelected((prev) => (prev.includes(uid) ? prev.filter((x) => x !== uid) : [...prev, uid]));
-  }
-
-  async function handleAdd() {
-    if (!selected.length || busy) return;
+  // One tap = one add. The row leaves the list as soon as the backend confirms,
+  // and onAdded() re-reads the gathering so the member list and counts update
+  // without a manual refresh.
+  async function addOne(c) {
+    if (!canAdd || busy) return;
+    const name = c.full_name || c.first_name;
     setBusy(true);
+    setAddingId(c.user_id);
     try {
-      const res = await base44.functions.invoke('addPastMembers', { gathering_id: gatheringId, user_ids: selected });
+      const res = await base44.functions.invoke('addPastMembers', {
+        gathering_id: gatheringId,
+        user_ids: [c.user_id],
+      });
       const data = res.data || res;
       const added = data.added || [];
       const failed = data.failed || [];
+
       if (added.length) {
-        toast({ title: t('members.pastAdded', { count: added.length }) });
-        setCandidates((prev) => (prev || []).filter((c) => !added.some((a) => a.user_id === c.user_id)));
-        setSelected([]);
+        toast({ title: t('members.pastAddedOne', { name }) });
+        setCandidates((prev) => (prev || []).filter((x) => x.user_id !== c.user_id));
+        if (onAdded) onAdded();
+      } else if (data.skipped) {
+        // Already in the gathering (added from another device or by someone
+        // else): drop the row and say so instead of leaving a dead entry.
+        toast({ title: t('members.pastAlreadyMember', { name }) });
+        setCandidates((prev) => (prev || []).filter((x) => x.user_id !== c.user_id));
         if (onAdded) onAdded();
       }
       if (failed.length) {
-        toast({
-          title: t('members.pastCouldNotAdd'),
-          description: failed.map((f) => f.name || f.user_id).join(', '),
-          variant: 'destructive',
-        });
+        toast({ title: t('members.pastAddFailed', { name }), variant: 'destructive' });
       }
     } catch (e) {
       toast({
-        title: e.response?.data?.error || e.message || t('members.pastCouldNotAdd'),
+        title: e.response?.data?.error || e.message || t('members.pastAddFailed', { name }),
         variant: 'destructive',
       });
     } finally {
       setBusy(false);
+      setAddingId('');
     }
   }
 
@@ -98,24 +105,30 @@ export default function PastMembersCard({ gatheringId, onAdded, canAdd = true })
         </div>
       ) : (
         <div className="space-y-3">
-          <p className="text-xs text-ink-deep/55">{t('members.pastDesc')}</p>
+          {/* Reason stated BEFORE any tap when the role cannot add. */}
+          <p className="text-xs text-ink-deep/55">
+            {canAdd ? t('members.pastTapHint') : t('members.pastNoPermission')}
+          </p>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
             {candidates.map((c) => {
-              const picked = canAdd && selected.includes(c.user_id);
+              const adding = addingId === c.user_id;
               const displayName = c.full_name || c.first_name;
               const sharedNames = (c.shared_gathering_names || []).join(', ');
-              // Only a host (owner/admin) can pick someone; everyone else gets the
-              // same rows read-only instead of a dead tap.
-              const RowTag = canAdd ? 'button' : 'div';
               return (
-                <RowTag
+                <button
                   key={c.user_id}
-                  {...(canAdd ? { type: 'button', onClick: () => toggle(c.user_id), 'aria-pressed': picked } : {})}
-                  aria-label={c.full_name || c.first_name}
-                  title={c.full_name || c.first_name}
-                  className={`flex items-center gap-3 rounded-2xl border p-3 text-left transition-all min-w-0 ${picked ? 'border-terra bg-terra/10' : 'border-ink-charcoal/15 bg-card hover:bg-cream-pale'}`}
+                  type="button"
+                  onClick={() => addOne(c)}
+                  disabled={!canAdd || busy}
+                  aria-label={canAdd ? t('members.pastAddPerson', { name: displayName }) : t('members.pastNoPermission')}
+                  title={displayName}
+                  className={`flex items-center gap-3 rounded-2xl border p-3 text-left transition-all min-w-0 w-full ${
+                    canAdd
+                      ? 'border-ink-charcoal/15 bg-card hover:bg-cream-pale active:scale-[0.99]'
+                      : 'border-ink-charcoal/10 bg-card opacity-55 cursor-not-allowed'
+                  }`}
                 >
-                  <MemberAvatar member={{ full_name: c.full_name || c.first_name, photo: c.photo }} size="sm" ring={picked} />
+                  <MemberAvatar member={{ full_name: displayName, photo: c.photo }} size="sm" />
                   {/* Two fixed lines (name, then shared-gathering context) so the
                       row height never jumps between candidates. */}
                   <span className="min-w-0 flex-1">
@@ -123,30 +136,20 @@ export default function PastMembersCard({ gatheringId, onAdded, canAdd = true })
                       {displayName}
                     </span>
                     <span className="block text-[11px] leading-4 text-ink-deep/50 truncate">
-                      {sharedNames ? t('members.pastSharedGatherings', { names: sharedNames }) : ''}
+                      {adding
+                        ? t('members.pastAdding')
+                        : sharedNames
+                          ? t('members.pastSharedGatherings', { names: sharedNames })
+                          : ''}
                     </span>
                   </span>
-                  {canAdd && (
-                    <span className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${picked ? 'bg-terra border-terra text-cream' : 'border-ink-charcoal/30 text-transparent'}`}>
-                      <Check className="w-3 h-3" />
-                    </span>
-                  )}
-                </RowTag>
+                  <span className="w-5 h-5 flex items-center justify-center shrink-0 text-terra-deep">
+                    {adding ? <Loader2 className="w-4 h-4 animate-spin" /> : canAdd ? <Plus className="w-4 h-4" /> : <Check className="w-4 h-4 opacity-40" />}
+                  </span>
+                </button>
               );
             })}
           </div>
-          {canAdd ? (
-            <div className="flex items-center gap-3 pt-1">
-              <Button type="button" onClick={handleAdd} disabled={!selected.length || busy} className="shrink-0">
-                <Check /> {t('members.pastAddSelected')}
-              </Button>
-              {selected.length > 0 && (
-                <span className="text-xs text-ink-deep/55">{t('members.pastSelectedCount', { count: selected.length })}</span>
-              )}
-            </div>
-          ) : (
-            <p className="text-xs text-ink-deep/55 pt-1">{t('members.pastOnlyHosts')}</p>
-          )}
         </div>
       )}
     </section>

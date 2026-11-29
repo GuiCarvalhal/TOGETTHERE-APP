@@ -226,9 +226,10 @@ export default function GatheringMembers() {
         <div className="space-y-5">
           <p className="text-sm text-ink-deep/70">{t('members.inviteDesc')}</p>
 
-          {/* Always rendered, always ABOVE the invite links: the sheet must never
-              read as links-only, whatever the viewer's role or history. */}
-          <PastMembersCard gatheringId={gatheringId} onAdded={refresh} canAdd={canManage} />
+          {/* Always rendered, always ABOVE the invite links. Add permission is the
+              SAME rule that lets this role share the invite links below, so the
+              sheet's two paths never disagree. */}
+          <PastMembersCard gatheringId={gatheringId} onAdded={refresh} canAdd={canInvite} />
 
           <div className="pt-5 border-t border-ink-charcoal/15" />
           <div className="flex items-center gap-2">

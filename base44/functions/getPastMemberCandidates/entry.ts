@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { getMyMember } from '../../shared/gatheringAcl.ts';
-import { resolvePastContacts } from '../../shared/pastMembers.ts';
+import { resolvePastContacts, canAddPastMembers } from '../../shared/pastMembers.ts';
 
 // Candidates for "People you've traveled with": accounts the current user has
 // traveled with before, across every gathering of theirs (matched by account id
@@ -24,7 +24,7 @@ export default async function(req) {
     if (!me || me.role === 'viewer') {
       return Response.json({ error: 'Not a member of this gathering' }, { status: 403 });
     }
-    const canAdd = me.role === 'owner' || me.role === 'admin';
+    const canAdd = canAddPastMembers(me.role);
 
     const [contacts, currentMembers] = await Promise.all([
       resolvePastContacts(base44, user.id, { includeSharedGatherings: true, myEmail: user.email }),

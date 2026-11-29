@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { getMyMember, gatheringOwnerUserId, syncChildArrays } from '../../shared/gatheringAcl.ts';
-import { addPastMembersToGathering } from '../../shared/pastMembers.ts';
+import { addPastMembersToGathering, canAddPastMembers } from '../../shared/pastMembers.ts';
 import { logActivity } from '../../shared/logActivity.ts';
 
 // Adds selected previous travel companions to this gathering immediately, with
@@ -21,8 +21,9 @@ export default async function(req) {
     }
 
     const me = await getMyMember(base44, gathering_id, user.id);
-    if (!me || (me.role !== 'owner' && me.role !== 'admin')) {
-      return Response.json({ error: 'Only the owner or an admin can add members' }, { status: 403 });
+    // Same rule as sharing the invite links: whoever can invite can add.
+    if (!me || !canAddPastMembers(me.role)) {
+      return Response.json({ error: 'You cannot add members to this gathering' }, { status: 403 });
     }
 
     const gathering = await base44.asServiceRole.entities.Gathering.get(gathering_id)
@@ -33,6 +34,7 @@ export default async function(req) {
     const { added, skipped, failed } = await addPastMembersToGathering(base44, {
       gatheringId: gathering_id,
       actorUserId: user.id,
+      actorEmail: user.email,
       ownerUid,
       userIds: user_ids,
     });

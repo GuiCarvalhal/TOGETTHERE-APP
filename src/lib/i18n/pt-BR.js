@@ -956,11 +956,13 @@ export const ptBR = {
     pastSharedGatherings: 'Viagens em comum: {names}',
     pastEmpty: 'Ninguém para adicionar ainda',
     pastEmptyBody: 'Quem compartilha outra viagem com você aparece aqui.',
-    pastAddSelected: 'Adicionar selecionados',
-    pastSelectedCount: '{count} selecionados',
-    pastAdded: '{count} adicionados a este encontro',
-    pastCouldNotAdd: 'Não foi possível adicionar as pessoas selecionadas',
-    pastOnlyHosts: 'Só o organizador ou um administrador pode adicionar pessoas de viagens anteriores.',
+    pastTapHint: 'Toque em uma pessoa para adicioná-la direto a este encontro.',
+    pastAddPerson: 'Adicionar {name} a este encontro',
+    pastAdding: 'Adicionando…',
+    pastAddedOne: '{name} foi adicionado a este encontro',
+    pastAlreadyMember: '{name} já está neste encontro',
+    pastAddFailed: 'Não foi possível adicionar {name}',
+    pastNoPermission: 'Seu papel neste encontro não permite adicionar membros.',
   },
 
   roles: {
