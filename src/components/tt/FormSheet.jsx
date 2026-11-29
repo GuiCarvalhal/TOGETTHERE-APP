@@ -15,7 +15,7 @@ export default function FormSheet({ open, onOpenChange, title, children, maxWidt
           <DrawerHeader className="px-5 sm:px-6 pt-4 pb-2 text-left">
             <DrawerTitle className="font-display text-2xl font-bold text-ink-deep">{title}</DrawerTitle>
           </DrawerHeader>
-          <div className="px-5 sm:px-6 tt-drawer-pb overflow-y-auto overflow-x-hidden min-w-0">{children}</div>
+          <div className="px-5 sm:px-6 tt-drawer-pb overflow-y-auto overflow-x-hidden min-w-0 min-h-0">{children}</div>
         </DrawerContent>
       </Drawer>
     );

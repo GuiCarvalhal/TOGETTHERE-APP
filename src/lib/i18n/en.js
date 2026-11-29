@@ -957,7 +957,7 @@ export const en = {
     invite: 'Invite',
     inviteTitle: 'Invite to this gathering',
     inviteLinksSection: 'Invite links',
-    inviteDesc: 'Sharing a link is the only way to add people. Anyone who opens a link signs in and joins immediately with the role the link grants ??? no approval, no form to fill out.',
+    inviteDesc: 'Add people two ways: pick someone you have already traveled with, or share an invite link. Anyone who opens a link signs in and joins immediately with the role the link grants ??? no approval, no form to fill out.',
     memberLink: 'Member link',
     copyMemberLink: 'Copy member link',
     memberLinkDesc: 'Members participate fully ??? journey, expenses, and the agent.',

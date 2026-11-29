@@ -225,6 +225,12 @@ export default function GatheringMembers() {
       <FormSheet open={shareOpen} onOpenChange={setShareOpen} title={t('members.inviteTitle')} maxWidth="max-w-2xl">
         <div className="space-y-5">
           <p className="text-sm text-ink-deep/70">{t('members.inviteDesc')}</p>
+
+          {canManage && (
+            <PastMembersCard gatheringId={gatheringId} onAdded={refresh} />
+          )}
+
+          <div className="pt-5 border-t border-ink-charcoal/15" />
           <div className="flex items-center gap-2">
             <Link2 className="w-3.5 h-3.5 text-terra-deep" />
             <h3 className="tt-label text-ink-deep/55">{t('members.inviteLinksSection')}</h3>
@@ -249,12 +255,6 @@ export default function GatheringMembers() {
             </div>
             <p className="text-xs text-ink-deep/50">{t('members.viewerLinkDesc')}</p>
           </div>
-
-          {canManage && (
-            <div className="pt-5 border-t border-ink-charcoal/15">
-              <PastMembersCard gatheringId={gatheringId} onAdded={refresh} />
-            </div>
-          )}
 
           <div className="flex justify-end pt-1">
             <Button type="button" variant="outline" onClick={() => setShareOpen(false)}><X /> {t('common.done')}</Button>

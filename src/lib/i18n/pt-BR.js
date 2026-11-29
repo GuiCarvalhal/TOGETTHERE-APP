@@ -941,7 +941,7 @@ export const ptBR = {
     invite: 'Convidar',
     inviteTitle: 'Convidar para este encontro',
     inviteLinksSection: 'Links de convite',
-    inviteDesc: 'Compartilhar um link ?? a ??nica forma de adicionar pessoas. Quem abre um link entra e se cadastra imediatamente com o papel que o link concede ??? sem aprova????o, sem formul??rio.',
+    inviteDesc: 'Duas formas de adicionar pessoas: escolha quem já viajou com você, ou compartilhe um link de convite. Quem abre um link entra e se cadastra imediatamente com o papel que o link concede ??? sem aprova????o, sem formul??rio.',
     memberLink: 'Link de membro',
     copyMemberLink: 'Copiar link de membro',
     memberLinkDesc: 'Membros participam totalmente ??? roteiro, despesas e agente.',
