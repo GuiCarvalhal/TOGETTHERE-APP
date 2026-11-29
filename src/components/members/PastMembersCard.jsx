@@ -7,11 +7,14 @@ import MemberAvatar from '@/components/tt/MemberAvatar';
 import Skeleton from '@/components/tt/Skeleton';
 import { Check, History } from 'lucide-react';
 
-// "People from previous gatherings" — accounts the host has already traveled
-// with, addable in one tap without an invite link. Rendered INSIDE the add-members
-// flyover (below the invite links), which is its only entry point. Selection is
-// local until "Add selected" runs, and the list drops whoever the backend just added.
-export default function PastMembersCard({ gatheringId, onAdded }) {
+// "People from previous gatherings" — accounts you have already traveled with,
+// addable in one tap without an invite link. Rendered INSIDE the invite flyover,
+// always ABOVE the invite links, so the sheet never reads as links-only.
+// Selection is local until "Add selected" runs, and the list drops whoever the
+// backend just added. Everyone who can open the sheet sees the list (it is built
+// from their own history); `canAdd` decides whether they can act on it, matching
+// the owner/admin rule enforced by the backend.
+export default function PastMembersCard({ gatheringId, onAdded, canAdd = true }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const [candidates, setCandidates] = useState(null);
@@ -98,15 +101,16 @@ export default function PastMembersCard({ gatheringId, onAdded }) {
           <p className="text-xs text-ink-deep/55">{t('members.pastDesc')}</p>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
             {candidates.map((c) => {
-              const picked = selected.includes(c.user_id);
+              const picked = canAdd && selected.includes(c.user_id);
               const displayName = c.full_name || c.first_name;
               const sharedNames = (c.shared_gathering_names || []).join(', ');
+              // Only a host (owner/admin) can pick someone; everyone else gets the
+              // same rows read-only instead of a dead tap.
+              const RowTag = canAdd ? 'button' : 'div';
               return (
-                <button
+                <RowTag
                   key={c.user_id}
-                  type="button"
-                  onClick={() => toggle(c.user_id)}
-                  aria-pressed={picked}
+                  {...(canAdd ? { type: 'button', onClick: () => toggle(c.user_id), 'aria-pressed': picked } : {})}
                   aria-label={c.full_name || c.first_name}
                   title={c.full_name || c.first_name}
                   className={`flex items-center gap-3 rounded-2xl border p-3 text-left transition-all min-w-0 ${picked ? 'border-terra bg-terra/10' : 'border-ink-charcoal/15 bg-card hover:bg-cream-pale'}`}
@@ -122,21 +126,27 @@ export default function PastMembersCard({ gatheringId, onAdded }) {
                       {sharedNames ? t('members.pastSharedGatherings', { names: sharedNames }) : ''}
                     </span>
                   </span>
-                  <span className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${picked ? 'bg-terra border-terra text-cream' : 'border-ink-charcoal/30 text-transparent'}`}>
-                    <Check className="w-3 h-3" />
-                  </span>
-                </button>
+                  {canAdd && (
+                    <span className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${picked ? 'bg-terra border-terra text-cream' : 'border-ink-charcoal/30 text-transparent'}`}>
+                      <Check className="w-3 h-3" />
+                    </span>
+                  )}
+                </RowTag>
               );
             })}
           </div>
-          <div className="flex items-center gap-3 pt-1">
-            <Button type="button" onClick={handleAdd} disabled={!selected.length || busy} className="shrink-0">
-              <Check /> {t('members.pastAddSelected')}
-            </Button>
-            {selected.length > 0 && (
-              <span className="text-xs text-ink-deep/55">{t('members.pastSelectedCount', { count: selected.length })}</span>
-            )}
-          </div>
+          {canAdd ? (
+            <div className="flex items-center gap-3 pt-1">
+              <Button type="button" onClick={handleAdd} disabled={!selected.length || busy} className="shrink-0">
+                <Check /> {t('members.pastAddSelected')}
+              </Button>
+              {selected.length > 0 && (
+                <span className="text-xs text-ink-deep/55">{t('members.pastSelectedCount', { count: selected.length })}</span>
+              )}
+            </div>
+          ) : (
+            <p className="text-xs text-ink-deep/55 pt-1">{t('members.pastOnlyHosts')}</p>
+          )}
         </div>
       )}
     </section>

@@ -3,10 +3,14 @@
 // previous travel companions without sending an invite link.
 //
 // A candidate must be a REAL app user: member rows whose user_id is a pending
-// placeholder ("pending-<timestamp>", created by the legacy manual add flow) or
-// an email address (beta imports stored the email in user_id) are not accounts
-// and are dropped. Resolving the User record also gives us the current global
-// display name and photo, so the list never shows a stale per-gathering name.
+// placeholder ("pending-<timestamp>", created by the legacy manual add flow) are
+// not accounts and are dropped. Beta-imported rows that stored an email address
+// instead of an account id are resolved to the account that owns that address,
+// so those companions still appear. Resolving the User record also gives us the
+// current global display name and photo, so the list never shows a stale
+// per-gathering name.
+
+import { resolveMyMembers } from './gatheringAcl.ts';
 
 const MAX_CONTACTS = 400;
 
@@ -14,6 +18,10 @@ export function firstNameOf(name, fallback) {
   const base = (name || fallback || '').trim();
   if (!base) return '';
   return base.split(/\s+/)[0];
+}
+
+function normalizeEmail(value) {
+  return (value || '').trim().toLowerCase();
 }
 
 function isStableUserId(uid) {
@@ -24,15 +32,37 @@ function isStableUserId(uid) {
   return true;
 }
 
-// Deduplicated candidates: one row per user account, newest membership wins for
-// any per-gathering fallback fields. With `includeSharedGatherings`, each row also
-// carries up to `MAX_SHARED_GATHERING_NAMES` names of the gatherings the two of you
-// have in common (for the "Shared gatherings: X, Y" context line).
 export const MAX_SHARED_GATHERING_NAMES = 3;
 
-export async function resolvePastContacts(base44, userId, { includeSharedGatherings = false } = {}) {
+// Resolve account records for a set of ids and a set of addresses in one pass.
+async function loadUsers(base44, uids, emails) {
+  const queries = [];
+  if (uids.length) queries.push(base44.asServiceRole.entities.User.filter({ id: { $in: uids } }));
+  if (emails.length) queries.push(base44.asServiceRole.entities.User.filter({ email: { $in: emails } }));
+  if (!queries.length) return [];
+  const results = await Promise.all(queries.map((q) => q.catch(() => [])));
+  const out = [];
+  for (const res of results) {
+    const list = Array.isArray(res) ? res : (res && res.items) || [];
+    out.push(...list);
+  }
+  return out;
+}
+
+// Deduplicated candidates: one row per person account. `myEmail` lets the
+// requester's own email-linked rows (beta imports stored the address in
+// user_id) be recognised and excluded. With `includeSharedGatherings`, each row
+// also carries up to `MAX_SHARED_GATHERING_NAMES` names of the gatherings the
+// two of you have in common (for the "Shared gatherings: X, Y" context line).
+export async function resolvePastContacts(base44, userId, { includeSharedGatherings = false, myEmail = '' } = {}) {
   if (!userId) return [];
-  const myRows = await base44.asServiceRole.entities.Member.filter({ user_id: userId }).catch(() => []);
+  const me = normalizeEmail(myEmail);
+
+  // My own memberships across EVERY gathering, including beta rows that only
+  // carry my email in user_id / contact_info — resolveMyMembers heals those to
+  // my account id, so history reachable only through an email-linked membership
+  // is included instead of being invisible.
+  const { members: myRows } = await resolveMyMembers(base44, { id: userId, email: me });
   const gatheringIds = [...new Set((myRows || []).map((m) => m.gathering_id).filter(Boolean))];
   if (!gatheringIds.length) return [];
 
@@ -42,47 +72,80 @@ export async function resolvePastContacts(base44, userId, { includeSharedGatheri
     )
   );
 
-  const byUid = new Map();
-  const sharedGidsByUid = new Map();
+  // One entry per person, keyed by account id — or by email for legacy rows that
+  // stored an address instead of an account id (resolved to an account below).
+  const byKey = new Map();
+  const gidsByKey = new Map();
   rowsByGathering.forEach((rows, i) => {
     const gid = gatheringIds[i];
     for (const m of rows || []) {
-      const uid = (m.user_id || '').trim();
-      if (!isStableUserId(uid) || uid === userId) continue;
       // Viewers never took part in the gathering, so they never traveled with you.
       if (m.role === 'viewer') continue;
-      const prev = byUid.get(uid);
+      const raw = (m.user_id || '').trim();
+      const email = normalizeEmail(m.email) || (raw.includes('@') ? normalizeEmail(raw) : '');
+      if (raw === userId) continue;               // me, by account id
+      if (email && me && email === me) continue;  // me, through an email-linked row
+      const stable = isStableUserId(raw);
+      const key = stable ? raw : (email ? `email:${email}` : '');
+      if (!key) continue;
+      const prev = byKey.get(key);
       if (!prev || (m.created_date || '') > (prev.created_date || '')) {
-        byUid.set(uid, {
-          user_id: uid,
+        byKey.set(key, {
+          uid: stable ? raw : '',
+          email,
           created_date: m.created_date || '',
           full_name: m.full_name || '',
           photo: m.photo || '',
-          email: (m.email || '').trim(),
         });
       }
-      if (!sharedGidsByUid.has(uid)) sharedGidsByUid.set(uid, new Set());
-      sharedGidsByUid.get(uid).add(gid);
+      if (!gidsByKey.has(key)) gidsByKey.set(key, new Set());
+      gidsByKey.get(key).add(gid);
     }
   });
+  if (!byKey.size) return [];
 
-  const uids = [...byUid.keys()].slice(0, MAX_CONTACTS);
-  if (!uids.length) return [];
-
-  let users = [];
-  try {
-    const res = await base44.asServiceRole.entities.User.filter({ id: { $in: uids } });
-    users = Array.isArray(res) ? res : (res && res.items) || [];
-  } catch {
-    users = [];
-  }
+  const uids = [...byKey.values()].map((v) => v.uid).filter(Boolean).slice(0, MAX_CONTACTS);
+  const emails = [...new Set([...byKey.values()].map((v) => v.email).filter(Boolean))].slice(0, MAX_CONTACTS);
+  const users = await loadUsers(base44, uids, emails);
   const userById = new Map();
-  for (const u of users) if (u && u.id) userById.set(u.id, u);
+  const userByEmail = new Map();
+  for (const u of users) {
+    if (!u || !u.id) continue;
+    userById.set(u.id, u);
+    const e = normalizeEmail(u.email);
+    if (e) userByEmail.set(e, u);
+  }
+
+  // One contact per account: the same person reached through two rows (account
+  // id and email) collapses into a single entry with their gatherings merged.
+  const contacts = new Map();
+  for (const [key, row] of byKey) {
+    const account = row.uid ? userById.get(row.uid) : (row.email ? userByEmail.get(row.email) : null);
+    // Accounts that no longer resolve to a User record are inactive/deleted
+    // users: they are excluded rather than rendered as nameless rows.
+    if (!account || account.id === userId) continue;
+    const gids = gidsByKey.get(key) || new Set();
+    const existing = contacts.get(account.id);
+    if (existing) {
+      for (const g of gids) existing.gids.add(g);
+      continue;
+    }
+    const name = (account.display_name || account.full_name || row.full_name || '').trim();
+    contacts.set(account.id, {
+      user_id: account.id,
+      full_name: name,
+      first_name: firstNameOf(name, (account.email || row.email || '').split('@')[0]),
+      photo: account.photo || row.photo || '',
+      email: normalizeEmail(account.email) || row.email,
+      gids: new Set(gids),
+    });
+  }
+  if (!contacts.size) return [];
 
   // Optional: resolve the shared gatherings' display names for the context line.
   const nameByGid = new Map();
   if (includeSharedGatherings) {
-    const allGids = [...new Set([...sharedGidsByUid.values()].flatMap((s) => [...s]))];
+    const allGids = [...new Set([...contacts.values()].flatMap((c) => [...c.gids]))];
     if (allGids.length) {
       try {
         const gRes = await base44.asServiceRole.entities.Gathering.filter({ id: { $in: allGids } });
@@ -96,34 +159,14 @@ export async function resolvePastContacts(base44, userId, { includeSharedGatheri
     }
   }
 
-  // Accounts that no longer resolve to a User record are inactive/deleted users:
-  // they are excluded rather than rendered as nameless rows.
-  return uids
-    .filter((uid) => userById.has(uid))
-    .map((uid) => {
-      const u = userById.get(uid);
-      const row = byUid.get(uid);
-      const name = (u.display_name || u.full_name || row.full_name || '').trim();
-      const contact: Record<string, any> = {
-        user_id: uid,
-        full_name: name,
-        first_name: firstNameOf(name, (u.email || row.email || '').split('@')[0]),
-        photo: u.photo || row.photo || '',
-        email: (u.email || row.email || '').trim().toLowerCase(),
-      };
-      if (includeSharedGatherings) {
-        const names = [...(sharedGidsByUid.get(uid) || [])]
-          .map((gid) => nameByGid.get(gid))
-          .filter(Boolean)
-          .sort((a, b) => a.localeCompare(b));
-        contact.shared_gathering_names = names.slice(0, MAX_SHARED_GATHERING_NAMES);
-      }
-      return contact;
-    });
-}
-
-function normalizeEmail(value) {
-  return (value || '').trim().toLowerCase();
+  return [...contacts.values()].map(({ gids, ...contact }) => {
+    if (!includeSharedGatherings) return contact;
+    const names = [...gids]
+      .map((gid) => nameByGid.get(gid))
+      .filter(Boolean)
+      .sort((a, b) => a.localeCompare(b));
+    return { ...contact, shared_gathering_names: names.slice(0, MAX_SHARED_GATHERING_NAMES) };
+  });
 }
 
 // Idempotent add: re-reads current membership, skips anyone already present (by

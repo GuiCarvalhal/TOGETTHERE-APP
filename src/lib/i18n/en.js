@@ -976,6 +976,7 @@ export const en = {
     pastSelectedCount: '{count} selected',
     pastAdded: '{count} added to this gathering',
     pastCouldNotAdd: 'Could not add the selected people',
+    pastOnlyHosts: 'Only the owner or an admin can add people from previous gatherings.',
   },
 
   roles: {

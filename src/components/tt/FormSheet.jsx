@@ -11,7 +11,7 @@ export default function FormSheet({ open, onOpenChange, title, children, maxWidt
   if (isMobile) {
     return (
       <Drawer open={open} onOpenChange={onOpenChange}>
-        <DrawerContent className="tt-card bg-card text-card-foreground rounded-t-[1.5rem] max-h-[92vh]">
+        <DrawerContent className="tt-card bg-card text-card-foreground rounded-t-[1.5rem] max-h-[92vh] flex flex-col">
           <DrawerHeader className="px-5 sm:px-6 pt-4 pb-2 text-left">
             <DrawerTitle className="font-display text-2xl font-bold text-ink-deep">{title}</DrawerTitle>
           </DrawerHeader>

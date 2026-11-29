@@ -226,9 +226,9 @@ export default function GatheringMembers() {
         <div className="space-y-5">
           <p className="text-sm text-ink-deep/70">{t('members.inviteDesc')}</p>
 
-          {canManage && (
-            <PastMembersCard gatheringId={gatheringId} onAdded={refresh} />
-          )}
+          {/* Always rendered, always ABOVE the invite links: the sheet must never
+              read as links-only, whatever the viewer's role or history. */}
+          <PastMembersCard gatheringId={gatheringId} onAdded={refresh} canAdd={canManage} />
 
           <div className="pt-5 border-t border-ink-charcoal/15" />
           <div className="flex items-center gap-2">

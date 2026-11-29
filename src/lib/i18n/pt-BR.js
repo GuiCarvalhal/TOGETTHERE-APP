@@ -960,6 +960,7 @@ export const ptBR = {
     pastSelectedCount: '{count} selecionados',
     pastAdded: '{count} adicionados a este encontro',
     pastCouldNotAdd: 'Não foi possível adicionar as pessoas selecionadas',
+    pastOnlyHosts: 'Só o organizador ou um administrador pode adicionar pessoas de viagens anteriores.',
   },
 
   roles: {
