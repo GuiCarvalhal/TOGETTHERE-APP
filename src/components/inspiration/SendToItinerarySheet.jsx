@@ -31,9 +31,12 @@ export default function SendToItinerarySheet({ open, onOpenChange, idea, days = 
     setTime('12:00');
     setError('');
     setSaving(false);
+    // A date the source itself carried wins ("booked 2026-05-03"), so the idea
+    // lands on the day the group already talked about.
+    const hinted = idea.extracted_date && days.includes(idea.extracted_date) ? idea.extracted_date : '';
     const today = dayKey(new Date().toISOString());
     const next = days.find((d) => d >= today) || days[days.length - 1] || '';
-    setDay(next);
+    setDay(hinted || next);
   }, [open, idea?.id]);
 
   const dayItems = useMemo(() => itemsOnDay(journeyItems, day), [journeyItems, day]);
@@ -82,6 +85,9 @@ export default function SendToItinerarySheet({ open, onOpenChange, idea, days = 
               <MapPin className="w-3 h-3 shrink-0" />
               <span className="truncate">{idea.location.city || idea.location.address}</span>
             </p>
+          )}
+          {idea.extracted_cost && (
+            <p className="text-[0.68rem] font-semibold text-ink-deep/55 mt-1">{idea.extracted_cost}</p>
           )}
         </div>
 

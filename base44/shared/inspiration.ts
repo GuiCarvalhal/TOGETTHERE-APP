@@ -369,7 +369,13 @@ export function buildJourneyPayloadFromInspiration(item: any, opts: { type?: str
     city: loc.city,
     tz: loc.tz,
   });
-  const notes = [item?.notes, item?.source_url].filter(Boolean).join('\n');
+  // The cost hint the source carried ("€ 45 por pessoa") travels with the
+  // segment, because the journey item has no price field of its own.
+  const notes = [
+    item?.notes,
+    item?.extracted_cost ? `Custo: ${item.extracted_cost}` : '',
+    item?.source_url,
+  ].filter(Boolean).join('\n');
   return buildStandardItemPayload({
     type: journeyType,
     title: item?.title,

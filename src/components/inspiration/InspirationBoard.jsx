@@ -35,6 +35,7 @@ export default function InspirationBoard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('all');
+  const [cat, setCat] = useState('');
   const [addOpen, setAddOpen] = useState(false);
   const [sendTarget, setSendTarget] = useState(null);
   const [busyVote, setBusyVote] = useState({});
@@ -69,23 +70,42 @@ export default function InspirationBoard() {
     all: items,
     mine: items.filter((i) => i.created_by_id === user?.id),
     top: active.filter((i) => votes(i).score > 0),
-    unreviewed: active.filter((i) => { const v = votes(i); return v.up === 0 && v.down === 0; }),
-    rejected: active.filter((i) => { const v = votes(i); return v.down > v.up; }),
+    unplanned: active,
   }), [items, user?.id]);
 
-  const filters = ['all', 'mine', 'top', 'unreviewed', 'rejected'].map((key) => ({
+  const filters = ['all', 'top', 'unplanned', 'mine'].map((key) => ({
     key,
     label: `${t(`inspiration.filters.${key}`)} ${buckets[key].length}`,
   }));
 
-  const visible = useMemo(() => [...(buckets[filter] || items)].sort((a, b) => {
-    const fa = a.status === 'filed' ? 1 : 0;
-    const fb = b.status === 'filed' ? 1 : 0;
-    if (fa !== fb) return fa - fb;
-    const byScore = votes(b).score - votes(a).score;
-    if (byScore) return byScore;
-    return new Date(b.created_date) - new Date(a.created_date);
-  }), [buckets, filter, items]);
+  const categoryFilters = [
+    { key: '', label: t('inspiration.filters.allTypes') },
+    ...['food', 'stay', 'activity', 'place'].map((k) => ({ key: k, label: t(`inspiration.types.${k}`) })),
+  ];
+
+  const visible = useMemo(() => [...(buckets[filter] || items)]
+    .filter((i) => !cat || i.type === cat)
+    .sort((a, b) => {
+      const fa = a.status === 'filed' ? 1 : 0;
+      const fb = b.status === 'filed' ? 1 : 0;
+      if (fa !== fb) return fa - fb;
+      const byScore = votes(b).score - votes(a).score;
+      if (byScore) return byScore;
+      return new Date(b.created_date) - new Date(a.created_date);
+    }), [buckets, filter, items, cat]);
+
+  // Decision lanes: with nothing narrowed down, the board answers "what still
+  // needs us?" — to review, being voted on, already planned — instead of one
+  // undifferentiated list. Any filter or category collapses back to a flat list.
+  const lanes = useMemo(() => {
+    if (filter !== 'all' || cat) return null;
+    const tally = (i) => votes(i).up + votes(i).down;
+    return [
+      { key: 'review', label: t('inspiration.lanes.review'), items: visible.filter((i) => i.status !== 'filed' && tally(i) === 0) },
+      { key: 'voted', label: t('inspiration.lanes.voted'), items: visible.filter((i) => i.status !== 'filed' && tally(i) > 0) },
+      { key: 'planned', label: t('inspiration.lanes.planned'), items: visible.filter((i) => i.status === 'filed') },
+    ].filter((lane) => lane.items.length > 0);
+  }, [visible, filter, cat, t]);
 
   const days = useMemo(() => {
     const set = new Set(journeyItems.map((i) => i.start_datetime && dayKey(i.start_datetime)).filter(Boolean));
@@ -188,6 +208,24 @@ export default function InspirationBoard() {
     silentRefresh?.();
   }
 
+  const renderCard = (idea) => (
+    <InspirationCard
+      key={idea.id}
+      idea={idea}
+      members={members}
+      myUserId={user?.id}
+      canVote={canParticipate}
+      canAdd={canParticipate}
+      voting={!!busyVote[idea.id]}
+      removing={removingId === idea.id}
+      nearest={nearestById[idea.id]}
+      onVote={(vote) => handleVote(idea, vote)}
+      onSend={() => setSendTarget(idea)}
+      onRemove={() => setRemoveTarget(idea)}
+      onOpenFiledDay={idea.filed_day ? () => openDay(idea.filed_day) : undefined}
+    />
+  );
+
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
@@ -219,6 +257,7 @@ export default function InspirationBoard() {
       </div>
 
       <FilterChips options={filters} value={filter} onChange={setFilter} />
+      <FilterChips options={categoryFilters} value={cat} onChange={setCat} />
 
       {!canParticipate && (
         <div className="tt-ink-panel p-3.5 flex items-start gap-3">
@@ -259,25 +298,22 @@ export default function InspirationBoard() {
               ) : undefined}
             />
           ) : (
-            <div className="space-y-3">
-              {visible.map((idea) => (
-                <InspirationCard
-                  key={idea.id}
-                  idea={idea}
-                  members={members}
-                  myUserId={user?.id}
-                  canVote={canParticipate}
-                  canAdd={canParticipate}
-                  voting={!!busyVote[idea.id]}
-                  removing={removingId === idea.id}
-                  nearest={nearestById[idea.id]}
-                  onVote={(vote) => handleVote(idea, vote)}
-                  onSend={() => setSendTarget(idea)}
-                  onRemove={() => setRemoveTarget(idea)}
-                  onOpenFiledDay={idea.filed_day ? () => openDay(idea.filed_day) : undefined}
-                />
-              ))}
-            </div>
+            lanes ? (
+              <div className="space-y-4">
+                {lanes.map((lane) => (
+                  <section key={lane.key} className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <h4 className="tt-label text-ink-deep/50">{lane.label}</h4>
+                      <span className="text-[0.65rem] font-semibold text-ink-deep/40">{lane.items.length}</span>
+                      <span className="flex-1 h-px bg-ink-charcoal/20" />
+                    </div>
+                    <div className="space-y-2.5">{lane.items.map(renderCard)}</div>
+                  </section>
+                ))}
+              </div>
+            ) : (
+              <div className="space-y-2.5">{visible.map(renderCard)}</div>
+            )
           )}
         </>
       )}

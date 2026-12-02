@@ -20,6 +20,11 @@ vi.mock('@/components/ui/button', () => ({
   Button: ({ children, className, variant, size, ...props }) =>
     React.createElement('button', { className, ...props }, children),
 }));
+// The shared Image component reads `window` at module scope (via @/lib/utils).
+// A plain <img> keeps the markup under test identical.
+vi.mock('@/components/ui/image', () => ({
+  Image: ({ src, className }) => React.createElement('img', { src, className }),
+}));
 
 import InspirationCard from '@/components/inspiration/InspirationCard';
 

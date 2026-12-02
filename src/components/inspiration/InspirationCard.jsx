@@ -1,10 +1,12 @@
 import React from 'react';
 import {
   Check, Loader2, MapPin, Navigation, Send, ThumbsDown, ThumbsUp, Trash2,
-  Utensils, BedDouble, Compass, Landmark, Sparkles, Link2,
+  Utensils, BedDouble, Compass, Landmark, Sparkles,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import MemberAvatar from '@/components/tt/MemberAvatar';
+import { Image } from '@/components/ui/image';
+import SourceBadge from '@/components/inspiration/SourceBadge';
 import { useI18n } from '@/lib/i18n';
 import { voteSummary } from '@/lib/inspirationVote';
 
@@ -16,18 +18,21 @@ const TYPE_ICON = {
   other: Sparkles,
 };
 
-// One idea in the group inbox: source + status badges, name, location, tags,
-// keep/pass votes with the voters' faces, and one full-width action to send it
-// to the itinerary. Two rows of controls so nothing overflows at 373px, and
-// every target is at least 36px tall.
+// One idea in the group inbox, built for a phone at 373px: a two-line title with
+// the source badge and the person who added it, one meta line (place · price ·
+// distance to the nearest planned stop), then the keep/pass pair and the single
+// send action. Every control stays at the 40px tap floor.
 export default function InspirationCard({ idea, members = [], myUserId, canVote, canAdd, voting, nearest, onVote, onSend, onRemove, onOpenFiledDay, removing }) {
   const { t } = useI18n();
   const { up, down, myVote, consensus, upUserIds } = voteSummary(idea, myUserId);
   const Icon = TYPE_ICON[idea.type] || Sparkles;
   const mine = !!myUserId && idea.created_by_id === myUserId;
   const voters = upUserIds.slice(0, 4).map((id) => members.find((m) => m.user_id === id)).filter(Boolean);
-  const locationLine = idea.location?.city || idea.location?.address || idea.location?.name || '';
+  const owner = members.find((m) => m.user_id === idea.created_by_id);
   const filed = idea.status === 'filed';
+  const thumb = idea.source_meta?.thumbnail || '';
+  const placeLine = idea.location?.city || idea.location?.address || idea.location?.name || '';
+  const meta = [placeLine, idea.extracted_cost].filter(Boolean).join(' · ');
 
   // h-10 / min-w-[56px]: a 40px tap target, the iOS floor for a control that
   // sits beside another one at 373px.
@@ -40,17 +45,23 @@ export default function InspirationCard({ idea, members = [], myUserId, canVote,
   }`;
 
   return (
-    <article className="tt-card-hairline p-3.5">
-      <div className="flex items-start gap-3">
-        <div className="w-10 h-10 rounded-xl bg-terra/12 border border-terra/25 flex items-center justify-center shrink-0">
-          <Icon className="w-4 h-4 text-terra-deep" />
-        </div>
+    <article className="tt-card-hairline p-3">
+      <div className="flex items-start gap-2.5">
+        {thumb ? (
+          <Image
+            src={thumb}
+            alt=""
+            fittingType="fill"
+            className="w-12 h-12 rounded-xl shrink-0 border border-foreground/10"
+          />
+        ) : (
+          <div className="w-12 h-12 rounded-xl bg-terra/12 border border-terra/25 flex items-center justify-center shrink-0">
+            <Icon className="w-4 h-4 text-terra-deep" />
+          </div>
+        )}
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="tt-stamp bg-foreground/5 text-ink-deep/70 border-foreground/10 !text-[0.6rem] !py-0.5">
-              <Link2 className="w-2.5 h-2.5" />
-              {idea.source_label || t(`inspiration.types.${idea.type || 'place'}`)}
-            </span>
+            <SourceBadge platform={idea.source_platform} label={idea.source_label} />
             {idea.status === 'needs_review' && (
               <span className="tt-stamp bg-amber-500/12 text-amber-700 dark:text-amber-400 border-amber-500/30 !text-[0.6rem] !py-0.5">
                 {t('inspiration.needsReview')}
@@ -70,32 +81,26 @@ export default function InspirationCard({ idea, members = [], myUserId, canVote,
               </span>
             ))}
           </div>
-          <h3 className="font-display text-[0.95rem] font-bold leading-snug text-ink-deep mt-1.5 line-clamp-2">{idea.title}</h3>
-          {locationLine && (
-            <p className="flex items-center gap-1 text-[0.7rem] text-ink-deep/55 mt-1 min-w-0">
-              <MapPin className="w-3 h-3 shrink-0" />
-              <span className="truncate">{locationLine}</span>
-            </p>
-          )}
-          {nearest && (
-            <p className="flex items-center gap-1 text-[0.7rem] text-ink-deep/45 mt-0.5 min-w-0">
-              <Navigation className="w-3 h-3 shrink-0" />
+          <h3 className="font-display text-[0.95rem] font-bold leading-snug text-ink-deep mt-1 line-clamp-2">{idea.title}</h3>
+          {(meta || nearest) && (
+            <p className="flex items-center gap-1 text-[0.7rem] text-ink-deep/55 mt-0.5 min-w-0">
+              {nearest ? <Navigation className="w-3 h-3 shrink-0" /> : <MapPin className="w-3 h-3 shrink-0" />}
               <span className="truncate">
-                {t('inspiration.nearStop', { distance: `${nearest.km} km`, title: nearest.title })}
+                {meta}
+                {meta && nearest ? ' · ' : ''}
+                {nearest ? t('inspiration.nearStop', { distance: `${nearest.km} km`, title: nearest.title }) : ''}
               </span>
             </p>
           )}
-          {!!(idea.tags || []).length && (
-            <div className="flex items-center gap-1 flex-wrap mt-1.5">
-              {(idea.tags || []).slice(0, 3).map((tag) => (
-                <span key={tag} className="px-1.5 py-0.5 rounded-full bg-foreground/5 text-[0.6rem] font-semibold text-ink-deep/55">#{tag}</span>
-              ))}
-            </div>
-          )}
         </div>
+        {owner && (
+          <span title={owner.display_name || owner.full_name || ''} className="shrink-0 rounded-full ring-2 ring-card mt-0.5">
+            <MemberAvatar member={owner} size="xs" />
+          </span>
+        )}
       </div>
 
-      <div className="mt-3 flex items-center gap-2">
+      <div className="mt-2.5 flex items-center gap-2">
         <button
           type="button"
           onClick={() => onVote('up')}
@@ -119,7 +124,7 @@ export default function InspirationCard({ idea, members = [], myUserId, canVote,
           {down}
         </button>
 
-        <span aria-live="polite" className={`text-[0.65rem] font-bold uppercase tracking-wide truncate ${
+        <span aria-live="polite" className={`text-[0.62rem] font-bold uppercase tracking-wide truncate ${
           consensus === 'ready' ? 'text-terra-deep'
             : consensus === 'rejected' ? 'text-ink-deep/40'
               : 'text-ink-deep/55'
@@ -131,7 +136,7 @@ export default function InspirationCard({ idea, members = [], myUserId, canVote,
         </span>
 
         {voters.length > 0 && (
-          <div className="ml-auto flex items-center -space-x-1.5">
+          <div className="ml-auto flex items-center -space-x-1.5 shrink-0">
             {voters.map((m) => (
               <span key={m.user_id} title={m.display_name || m.full_name || ''} className="rounded-full ring-2 ring-card">
                 <MemberAvatar member={m} size="xs" />

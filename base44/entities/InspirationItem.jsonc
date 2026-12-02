@@ -38,11 +38,54 @@
     },
     "canonical_url": {
       "type": "string",
-      "description": "Normalized URL (lowercase host, no www, tracking params and hash removed, sorted query) used only for duplicate detection."
+      "description": "Normalized URL used ONLY for duplicate detection: lowercase host, no www, tracking params and hash removed, and social links reduced to their content key (youtu.be/X, /shorts/X and watch?v=X are one video)."
     },
     "source_label": {
       "type": "string",
       "description": "Human source badge: instagram, tiktok, youtube, google maps, airbnb, booking, tripadvisor, or the bare host."
+    },
+    "source_platform": {
+      "type": "string",
+      "enum": [
+        "instagram",
+        "tiktok",
+        "youtube",
+        "pinterest",
+        "maps",
+        "web",
+        "other"
+      ],
+      "enumColors": [
+        "pink",
+        "gray",
+        "red",
+        "red",
+        "green",
+        "blue",
+        "gray"
+      ],
+      "description": "Platform detected from the shared URL. Drives the card's source badge and the icon shown for the idea."
+    },
+    "source_meta": {
+      "type": "object",
+      "description": "What the platform itself published about the link (public oEmbed for YouTube/TikTok): title, author, thumbnail, caption snippet, media_type (reel/post/video/short/pin/place/link). Empty when nothing could be read.",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string"
+        },
+        "thumbnail": {
+          "type": "string"
+        },
+        "caption": {
+          "type": "string"
+        },
+        "media_type": {
+          "type": "string"
+        }
+      }
     },
     "title": {
       "type": "string"
@@ -104,6 +147,15 @@
     },
     "notes": {
       "type": "string"
+    },
+    "extracted_cost": {
+      "type": "string",
+      "description": "Price hint found in the shared caption/text, normalized for display (e.g. '\u20ac 45', 'USD 40-60'). Carried into the itinerary segment's notes when the idea is filed."
+    },
+    "extracted_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Calendar date found in the shared caption/text (ISO yyyy-mm-dd). Used to pre-fill the day when sending the idea to the itinerary; never invented from a month name."
     },
     "status": {
       "type": "string",

@@ -180,6 +180,20 @@ test('every idea kind maps onto a real journey type', () => {
   assert.equal(defaultJourneyType(undefined), 'other');
 });
 
+test('a price the source carried travels into the segment notes', () => {
+  const payload = buildJourneyPayloadFromInspiration({
+    title: 'Sunset hike',
+    type: 'activity',
+    extracted_cost: '€ 45',
+    source_url: 'https://instagram.com/reel/CxYz123',
+  });
+  assert.ok(payload.notes.includes('Custo: € 45'));
+  assert.ok(payload.notes.includes('https://instagram.com/reel/CxYz123'));
+  // no cost, no empty line
+  const bare = buildJourneyPayloadFromInspiration({ title: 'Walk', type: 'activity' });
+  assert.ok(!bare.notes);
+});
+
 test('an idea with no location still files, without inventing a place', () => {
   const payload = buildJourneyPayloadFromInspiration({ title: 'Sunset at the pier', type: 'place' });
   assert.equal(payload.title, 'Sunset at the pier');
