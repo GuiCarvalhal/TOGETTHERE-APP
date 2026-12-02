@@ -25,6 +25,8 @@ import { ListChevronsDownUp, ListChevronsUpDown } from '@/components/tt/ListChev
 import SegmentedControl from '@/components/tt/SegmentedControl';
 import { useI18n } from '@/lib/i18n';
 import { sliceAgentData, shouldShowReloadHint } from '@/lib/agentSlice';
+import InspirationBoard from '@/components/inspiration/InspirationBoard';
+import AgentModeSwitch from '@/components/agent/AgentModeSwitch';
 
 const CAT_KEYS = [
   { key: 'all', tk: 'agent.catAll' },
@@ -78,6 +80,12 @@ export default function GatheringAgent() {
   const [loadingTasks, setLoadingTasks] = useState(true);
   const [journeyInitial, setJourneyInitial] = useState(null);
   const [journeyItems, setJourneyItems] = useState([]);
+  // Agente holds the PLANNING half of the app: "plan" is the group's idea board
+  // (import, voting, planning), "concierge" the AI brief. ?tab=ideas is the
+  // handoff target used by the Journey page's Ideas entry.
+  const [mode, setMode] = useState(() => (
+    new URLSearchParams(window.location.search).get('tab') === 'ideas' ? 'plan' : 'concierge'
+  ));
   const navigate = useNavigate();
   // Same device model as Journey/Expenses/Members: phone and tablet-portrait
   // keep the stacked brief; desktop (landscape tablet included) splits into the
@@ -145,6 +153,9 @@ export default function GatheringAgent() {
   );
 
   const isViewer = role === 'viewer';
+  // A viewer's Agente is the plan board: the idea board is read-only for them,
+  // and the AI concierge stays participant-only.
+  useEffect(() => { if (isViewer) setMode('plan'); }, [isViewer]);
 
   const storeKey = `tt-agent-data-${gatheringId}${dayScope ? `-${dayScope}` : ''}`;
   const generate = useCallback(async () => {
@@ -204,13 +215,13 @@ export default function GatheringAgent() {
     try { await base44.entities.Task.delete(t.id); loadTasks(); } catch { /* ignore */ }
   }
 
+  // Viewers still get the plan (the idea board is the group's shared planning
+  // surface, read-only for them); only the concierge is participants-only.
   if (isViewer) {
     return (
-      <div className="tt-card p-10 text-center max-w-md mx-auto">
-        <Sparkles className="w-10 h-10 text-terra mx-auto mb-4" />
-        <p className="font-display text-2xl mb-2 text-ink-deep">{t('agent.notAvailable')}</p>
-        <p className="text-ink-deep/60 text-sm">{t('agent.notAvailableBody')}</p>
-      </div>
+      <PageToolbar hideBar>
+        <InspirationBoard />
+      </PageToolbar>
     );
   }
 
@@ -269,8 +280,19 @@ export default function GatheringAgent() {
   const regenerateAction = (
     <Button onClick={generate} disabled={loading} size="sm" className="shrink-0" aria-label={t('agent.reload')}>
       {loading ? <Loader2 className="animate-spin" /> : <Sparkles />}
-      <span>{t('agent.reload')}</span>
+      <span className="hidden sm:inline">{t('agent.reload')}</span>
     </Button>
+  );
+  const modeSwitcher = (
+    <AgentModeSwitch
+      value={mode}
+      onChange={setMode}
+      label={t('agent.modeLabel')}
+      options={[
+        { key: 'plan', label: t('agent.modePlan') },
+        { key: 'concierge', label: t('agent.modeConcierge') },
+      ]}
+    />
   );
   const lengthSwitcher = (
     <SegmentedControl
@@ -408,8 +430,27 @@ export default function GatheringAgent() {
     : null;
 
   return (
-    <PageToolbar switcher={lengthSwitcher} images={images} setImages={setImages} mapOpen={mapOpen} setMapOpen={setMapOpen} showMapToggle mapRow={isDesktop ? null : mapRow} action={regenerateAction} filterRow={filterRow}>
+    <PageToolbar
+      switcher={modeSwitcher}
+      images={images}
+      setImages={setImages}
+      showImagesToggle={mode === 'concierge'}
+      mapOpen={mode === 'concierge' && mapOpen}
+      setMapOpen={setMapOpen}
+      showMapToggle={mode === 'concierge'}
+      mapRow={isDesktop ? null : mapRow}
+      action={mode === 'concierge' ? (
+        <div className="flex items-center gap-2 shrink-0">
+          {lengthSwitcher}
+          {regenerateAction}
+        </div>
+      ) : null}
+      filterRow={mode === 'concierge' ? filterRow : null}
+    >
       <div className="space-y-5">
+        {mode === 'plan' && <InspirationBoard />}
+
+        {mode === 'concierge' && (<>
         {dayScope && (
           <div className="tt-ink-panel p-3 flex items-center gap-3">
             <CalendarDays className="w-4 h-4 text-terra-coral shrink-0" />
@@ -518,6 +559,7 @@ export default function GatheringAgent() {
             {secGoodToKnow}
           </div>
         ))}
+        </>)}
       </div>
 
       {journeyInitial && (

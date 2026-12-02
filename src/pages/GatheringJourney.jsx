@@ -465,7 +465,7 @@ export default function GatheringJourney() {
                 </Button>
               )}
               {/* Ideas are readable by everyone, viewers included. */}
-              <Button variant="outline" onClick={() => navigate(`/gathering/${gatheringId}/inspiration`)}>
+              <Button variant="outline" onClick={() => navigate(`/gathering/${gatheringId}/agent?tab=ideas`)}>
                 <Lightbulb /> {t('inspiration.open')}
               </Button>
             </div>
@@ -553,7 +553,7 @@ export default function GatheringJourney() {
                 <p className="text-xs text-ink-deep/55 mt-0.5">{t('journey.inboxCtaBody')}</p>
               </div>
               <div className="flex items-center gap-2 shrink-0 ml-auto">
-                <Button size="sm" variant="outline" onClick={() => navigate(`/gathering/${gatheringId}/inspiration`)}>
+                <Button size="sm" variant="outline" onClick={() => navigate(`/gathering/${gatheringId}/agent?tab=ideas`)}>
                   <Lightbulb /> {t('inspiration.open')}
                 </Button>
                 <Button size="sm" onClick={() => navigate('/inbox')}>{t('journey.openInbox')}</Button>

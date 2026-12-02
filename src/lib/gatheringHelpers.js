@@ -28,7 +28,9 @@ export function canDeleteJourneyItem(role, item, currentMember) {
 }
 export function canAddExpense(role) { return role === 'owner' || role === 'admin' || role === 'member'; }
 export function canSeeExpenses(role) { return role === 'owner' || role === 'admin' || role === 'member'; }
-export function canSeeAgent(role) { return role === 'owner' || role === 'admin' || role === 'member'; }
+// The Agente page is the plan/intelligence layer: viewers read the group's plan
+// there (read-only idea board), so the tab is theirs too.
+export function canSeeAgent(role) { return role === 'owner' || role === 'admin' || role === 'member' || role === 'viewer'; }
 export function canManageGathering(role) { return role === 'owner'; }
 export function isParticipant(role) { return role === 'owner' || role === 'admin' || role === 'member'; }
 
