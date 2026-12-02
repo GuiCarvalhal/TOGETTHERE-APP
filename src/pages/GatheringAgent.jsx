@@ -27,6 +27,7 @@ import { useI18n } from '@/lib/i18n';
 import { sliceAgentData, shouldShowReloadHint } from '@/lib/agentSlice';
 import InspirationBoard from '@/components/inspiration/InspirationBoard';
 import AgentModeSwitch from '@/components/agent/AgentModeSwitch';
+import DayMapView from '@/components/agent/DayMapView';
 
 const CAT_KEYS = [
   { key: 'all', tk: 'agent.catAll' },
@@ -83,9 +84,14 @@ export default function GatheringAgent() {
   // Agente holds the PLANNING half of the app: "plan" is the group's idea board
   // (import, voting, planning), "concierge" the AI brief. ?tab=ideas is the
   // handoff target used by the Journey page's Ideas entry.
-  const [mode, setMode] = useState(() => (
-    new URLSearchParams(window.location.search).get('tab') === 'ideas' ? 'plan' : 'concierge'
-  ));
+  // ?tab=map is the handoff target used by the Journey page's per-day map
+  // button, so a day opens straight on its own map.
+  const [mode, setMode] = useState(() => {
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    if (tab === 'ideas') return 'plan';
+    if (tab === 'map') return 'map';
+    return 'concierge';
+  });
   const navigate = useNavigate();
   // Same device model as Journey/Expenses/Members: phone and tablet-portrait
   // keep the stacked brief; desktop (landscape tablet included) splits into the
@@ -126,9 +132,10 @@ export default function GatheringAgent() {
     mapOpen ? allSuggestions.map((s) => s.place) : []
   );
 
-  // Journey items for the base route map — fetched only when the panel opens.
+  // Journey items for the map surfaces (the concierge route panel and the
+  // day-split map) — fetched only while one of them is open.
   useEffect(() => {
-    if (!mapOpen) return;
+    if (!mapOpen && mode !== 'map') return;
     let active = true;
     (async () => {
       try {
@@ -138,7 +145,7 @@ export default function GatheringAgent() {
       } catch { /* ignore — base map just won't draw */ }
     })();
     return () => { active = false; };
-  }, [mapOpen, gatheringId]);
+  }, [mapOpen, mode, gatheringId]);
 
   // Runtime-only geocoding for journey items that lack native coords (most
   // legacy items carry only free-text location strings). Same shared engine as
@@ -290,6 +297,7 @@ export default function GatheringAgent() {
       label={t('agent.modeLabel')}
       options={[
         { key: 'plan', label: t('agent.modePlan') },
+        { key: 'map', label: t('dayMap.mode') },
         { key: 'concierge', label: t('agent.modeConcierge') },
       ]}
     />
@@ -449,6 +457,15 @@ export default function GatheringAgent() {
     >
       <div className="space-y-5">
         {mode === 'plan' && <InspirationBoard />}
+
+        {mode === 'map' && (
+          <DayMapView
+            items={journeyItems}
+            gatheringId={gatheringId}
+            destName={destName}
+            initialDay={dayScope}
+          />
+        )}
 
         {mode === 'concierge' && (<>
         {dayScope && (

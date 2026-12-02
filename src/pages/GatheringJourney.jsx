@@ -17,6 +17,7 @@ import { consumeJourneyDay, consumeJourneyReturn, FROM_JOURNEY_STATE, pickLandin
 import FullscreenMapLayer from '@/components/journey/FullscreenMapLayer';
 import JourneyExtensionCard from '@/components/journey/JourneyExtensionCard';
 import DayAgentButton from '@/components/journey/DayAgentButton';
+import DayMapButton from '@/components/journey/DayMapButton';
 import { useDeviceLayout } from '@/hooks/useDeviceLayout';
 import { useStickyBarHeight, deskTopOffset, deskPanelHeight } from '@/hooks/useStickyBarHeight';
 import useJourneyRoutes from '@/hooks/useJourneyRoutes';
@@ -485,7 +486,10 @@ export default function GatheringJourney() {
                     <JourneyDayHeader day={day} />
                   </div>
                   {!isViewer && (
-                    <DayAgentButton gatheringId={gatheringId} day={day} />
+                    <div className="flex items-center gap-2 shrink-0">
+                      <DayMapButton gatheringId={gatheringId} day={day} />
+                      <DayAgentButton gatheringId={gatheringId} day={day} />
+                    </div>
                   )}
                 </div>
                 <div className={pairRight ? 'grid grid-cols-3 gap-x-6 gap-y-3 items-stretch' : 'space-y-3'}>

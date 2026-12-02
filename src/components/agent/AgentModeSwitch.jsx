@@ -19,7 +19,7 @@ export default function AgentModeSwitch({ value, onChange, label, options }) {
             type="button"
             onClick={() => onChange(o.key)}
             aria-pressed={active}
-            className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-1 focus-visible:ring-offset-background ${active ? 'bg-terra text-cream' : 'text-foreground/60 hover:text-foreground'}`}
+            className={`px-2.5 py-1.5 rounded-full text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-1 focus-visible:ring-offset-background ${active ? 'bg-terra text-cream' : 'text-foreground/60 hover:text-foreground'}`}
           >
             {o.label}
           </button>
