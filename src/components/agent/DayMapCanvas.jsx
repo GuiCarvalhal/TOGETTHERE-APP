@@ -19,6 +19,14 @@ export default function DayMapCanvas({
   activeStopId = null,
   onSelectStop,
   overlay = null,
+  // 'cooperative' keeps a one-finger drag scrolling the page when the map sits
+  // inside the journey list; the full-screen map owns the screen, so it takes
+  // every gesture ('greedy') — the sheet above it still scrolls normally.
+  gestureHandling = 'cooperative',
+  // Padding the camera fits the stops into — a number (uniform) or Google's
+  // { top, right, bottom, left }. The full-screen layout passes the space its
+  // floating day sheet covers, so no pin is ever hidden behind it.
+  fitPadding = 44,
   className = 'h-[38vh] min-h-[240px] max-h-[420px]',
 }) {
   const { t } = useI18n();
@@ -34,7 +42,7 @@ export default function DayMapCanvas({
   const color = day?.color || '#D9503F';
   // Everything that changes the drawn day: which day, its colour, and the exact
   // pin set (id + rounded coords + number, in order).
-  const fingerprint = `${day?.key || ''}|${color}|${(stops || [])
+  const fingerprint = `${day?.key || ''}|${color}|${typeof fitPadding === 'number' ? fitPadding : JSON.stringify(fitPadding)}|${(stops || [])
     .map((s) => `${s.id}:${Number(s.lat).toFixed(4)},${Number(s.lng).toFixed(4)}:${s.seq}`)
     .join('|')}`;
 
@@ -54,9 +62,7 @@ export default function DayMapCanvas({
           fullscreenControl: false,
           zoomControl: true,
           clickableIcons: false,
-          // Cooperative: a one-finger drag scrolls the page, two fingers pan the
-          // map. Without it the day map swallows the page scroll on a phone.
-          gestureHandling: 'cooperative',
+          gestureHandling,
           center: { lat: 20, lng: 0 },
           zoom: 2,
         });
@@ -66,6 +72,8 @@ export default function DayMapCanvas({
       }
     })();
     return () => { cancelled = true; };
+    // Built once per mount: only the overlays are redrawn afterwards.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -114,7 +122,7 @@ export default function DayMapCanvas({
       map.setCenter(path[0]);
       map.setZoom(13);
     } else if (!bounds.isEmpty()) {
-      map.fitBounds(bounds, 44);
+      map.fitBounds(bounds, fitPadding);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, fingerprint]);

@@ -15,6 +15,7 @@ import JourneyDayMap from '@/components/journey/JourneyDayMap';
 import { invalidateHomeShell } from '@/lib/homeShellCache';
 import { consumeJourneyDay, consumeJourneyReturn, FROM_JOURNEY_STATE, pickLandingDay, todayKeyInTz } from '@/lib/journeyScrollTarget';
 import FullscreenMapLayer from '@/components/journey/FullscreenMapLayer';
+import JourneyMapFullscreen from '@/components/journey/JourneyMapFullscreen';
 import JourneyExtensionCard from '@/components/journey/JourneyExtensionCard';
 import DayAgentButton from '@/components/journey/DayAgentButton';
 import { useDeviceLayout } from '@/hooks/useDeviceLayout';
@@ -74,6 +75,11 @@ export default function GatheringJourney() {
   // route map (never a zoom/fit change — the overview stays put). Phones and
   // portrait tablets have no hover, so it stays null there.
   const [hoverId, setHoverId] = useState(null);
+  // Phone / portrait tablet: the map is opened as a FULL-SCREEN layer over the
+  // journey (the map is the surface, the day menu and stop sheet float on it).
+  // It is a session state, not the persisted map preference: closing it always
+  // returns to the itinerary, so a reload never lands on a map.
+  const [mapLayerOpen, setMapLayerOpen] = useState(false);
   // What the route map is showing right now: null = all days, or the one day
   // picked on its chips, with that day's stop numbers. The map reports it, so
   // the timeline numbers its cards from the very same list — a card and its pin
@@ -395,20 +401,6 @@ export default function GatheringJourney() {
       behavior: 'smooth',
     });
   };
-  const mapRow = (
-    <JourneyDayMap
-      items={filteredMapItems}
-      gatheringId={gatheringId}
-      tzMap={tzMap}
-      itemsPending={itemCoordsPending}
-      routeLegs={mapRoutes}
-      routesLoading={routesLoading}
-      routesStale={routesStale}
-      onToggleFullscreen={() => setMapFull(true)}
-      onFocusItem={focusItem}
-      onViewChange={setMapView}
-    />
-  );
   if (loading) return (
     <div className="space-y-5">
       <div className="space-y-2">
@@ -602,7 +594,7 @@ export default function GatheringJourney() {
   // (card 1/3 + extension 2/3 sharing the row height, aligned 1:1).
   return (
     <>
-    <PageToolbar scope={scope} setScope={setScope} images={effectiveImages} setImages={setImages} mapOpen={effectiveMapOpen} setMapOpen={(v) => { setMapOpen(v); if (!v) setMapFull(false); }} showMapToggle={!isViewer} showImagesToggle={!isViewer} mapRow={(isDesktop || mapFull) ? null : mapRow} onAdd={() => navigate(`/gathering/${gatheringId}/journey/new`)} canAdd={canAdd} switcher={viewerSwitcher} onRefreshRoutes={refreshRoutes} refreshingRoutes={routesLoading} filterRow={<FilterChips options={TYPE_FILTER_OPTIONS} value={typeFilter} onChange={setTypeFilter} />}>
+    <PageToolbar scope={scope} setScope={setScope} images={effectiveImages} setImages={setImages} mapOpen={isDesktop ? effectiveMapOpen : mapLayerOpen} setMapOpen={(v) => { if (isDesktop) { setMapOpen(v); if (!v) setMapFull(false); } else { setMapLayerOpen(v); } }} showMapToggle={!isViewer} showImagesToggle={!isViewer} mapRow={null} onAdd={() => navigate(`/gathering/${gatheringId}/journey/new`)} canAdd={canAdd} switcher={viewerSwitcher} onRefreshRoutes={refreshRoutes} refreshingRoutes={routesLoading} filterRow={<FilterChips options={TYPE_FILTER_OPTIONS} value={typeFilter} onChange={setTypeFilter} />}>
       {mapFull ? null : isDesktop && effectiveMapOpen ? (
         // Map ON. The card list stays a single column on the left and the map
         // becomes the right 2/3 panel, pinned under the measured toolbar with no
@@ -665,6 +657,29 @@ export default function GatheringJourney() {
         emptyLabel={t('recentlyDeleted.journeyEmpty')}
       />
     </PageToolbar>
+
+    {/* Phone / portrait tablet: the map opens FULL SCREEN, as the surface —
+        the day menu, legend and the selected day's sheet float over it. */}
+    {!isDesktop && (
+      <JourneyMapFullscreen
+        open={mapLayerOpen}
+        onClose={() => {
+          setMapLayerOpen(false);
+          // The layer is gone, so the timeline goes back to its own numbering
+          // (a day picked in the map must not leave the list numbered by it).
+          setMapView({ items: null, numbers: null });
+        }}
+        items={filteredMapItems}
+        gatheringId={gatheringId}
+        tzMap={tzMap}
+        itemsPending={itemCoordsPending}
+        routeLegs={mapRoutes}
+        routesLoading={routesLoading}
+        routesStale={routesStale}
+        onFocusItem={focusItem}
+        onViewChange={setMapView}
+      />
+    )}
 
     <FullscreenMapLayer
       open={mapFull}

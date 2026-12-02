@@ -27,7 +27,7 @@ export default function DayStopList({
         const time = s.at ? formatTimeTz(s.at, tzMap[s.id]) : '';
         const name = s.title || s.name;
         return (
-          <li key={s.id} className={`flex items-center gap-1 pr-1 transition-colors ${active ? 'bg-terra/10' : ''}`}>
+          <li key={s.id} data-stop-id={s.id} className={`flex items-center gap-1 pr-1 transition-colors ${active ? 'bg-terra/10' : ''}`}>
             <button
               type="button"
               onClick={() => onSelect(s.id)}
