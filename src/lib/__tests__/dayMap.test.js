@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildDayMaps, orderDayItems, dayColorAt, DAY_COLORS, optimizeDayStops,
-  dayTotals, reorderStops, itemPrimaryPoint, resolveActiveDayKey, UNSCHEDULED,
+  dayTotals, reorderStops, itemPrimaryPoint, resolveActiveDayKey, stopNumberMap, UNSCHEDULED,
 } from '@/lib/dayMap';
 
 const mk = (id, start, extra = {}) => ({
@@ -230,5 +230,28 @@ describe('optimization preview never damages the itinerary order', () => {
     const reset = reorderStops(zigzag, originalOrder);
     expect(reset.map((s) => s.id)).toEqual(originalOrder);
     expect(reset.map((s) => s.seq)).toEqual([1, 2, 3, 4]);
+  });
+});
+
+describe('pin and card share one number', () => {
+  const stopsOf = (items) => buildDayMaps(items)[0].stops;
+
+  it('numbers each stop by its position in the day, keyed by segment id', () => {
+    const nums = stopNumberMap(stopsOf([at('A', 40, 14), at('B', 40, 15)]));
+    expect(nums.get('A')).toBe(1);
+    expect(nums.get('B')).toBe(2);
+  });
+
+  it('renumbers with the preview order, so a pin never contradicts its card', () => {
+    const stops = stopsOf([at('A', 40, 14), at('B', 40, 15)]);
+    const nums = stopNumberMap(reorderStops(stops, ['B', 'A']));
+    expect(nums.get('B')).toBe(1);
+    expect(nums.get('A')).toBe(2);
+  });
+
+  it('carries only that day\'s items, for the fullscreen map', () => {
+    const days = buildDayMaps([at('A', 40, 14), mk('X', '2026-06-11T09:00:00Z')]);
+    expect(days[0].items.map((i) => i.id)).toEqual(['A']);
+    expect(days[1].items.map((i) => i.id)).toEqual(['X']);
   });
 });

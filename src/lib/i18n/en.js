@@ -1665,7 +1665,6 @@ export const en = {
 
   // Map by day — Agente's day-split planning map.
   dayMap: {
-    mode: 'Map',
     day: 'Day {n}',
     unscheduled: 'Unscheduled',
     stopsLabel: 'Stops',
@@ -1687,11 +1686,11 @@ export const en = {
     apply: 'Preview this order',
     reset: 'Reset order',
     previewNote: 'Preview only — your itinerary times stay unchanged.',
-    openJourney: 'Open in Journey',
+    allDays: 'All days',
+    daysLabel: 'Itinerary days',
     openStop: 'Open stop',
     lockStop: 'Lock {name}',
     unlockStop: 'Unlock {name}',
-    openDayAria: 'Open the day map in Agent',
     mapFailed: 'The day map could not load right now.',
   },
 

@@ -24,12 +24,22 @@ import { useI18n } from '@/lib/i18n';
 // keyed by its routable pair — passed straight through to the map. The Agent
 // page passes none, so its map keeps straight lines and makes no Directions
 // call of its own.
+//
+// Day-split slots (Journey page only, all optional):
+//  - `dayBar`: a strip rendered at the very top of the panel — the day chips.
+//  - `renderMap({ heightClass })`: replaces the journey route map with another
+//    surface (the single-day canvas) while keeping this panel's frame, notes
+//    strip and fullscreen control.
+//  - `footer`: a strip under the notes — the day's stats and optimization
+//    controls.
+// The Agent page passes none of them, so its map is unchanged.
 export default function JourneyMapPanel({
   items, gatheringId,
   suggestions = [], suggestionsWithoutCoords = 0, suggestionsPending = 0, itemsPending = 0,
   heightClass, highlightItemId = null, className = '', style,
   routeLegs = {}, routesLoading = false, routesStale = false,
   fullscreen = false, onToggleFullscreen,
+  dayBar = null, renderMap = null, footer = null,
 }) {
   const { t } = useI18n();
   const { offline } = useConnectivity();
@@ -51,6 +61,7 @@ export default function JourneyMapPanel({
 
   return (
     <div className={`relative flex flex-col overflow-hidden rounded-2xl border border-ink-charcoal/15 bg-card ${className}`} style={style}>
+      {dayBar && <div className="shrink-0">{dayBar}</div>}
       {!hasAnything ? (
         <div className="flex flex-1 flex-col items-center justify-center px-6 py-10 text-center">
           <MapPin className="w-6 h-6 text-terra/40 mb-1.5" />
@@ -62,15 +73,17 @@ export default function JourneyMapPanel({
           {/* The map fills the panel; the expand/restore control floats on the
               map itself (top-right), clear of Leaflet's own top-left controls. */}
           <div className="relative flex flex-1 flex-col min-h-0">
-            <JourneyRouteMap
-              bare
-              items={items}
-              gatheringId={gatheringId}
-              suggestions={suggestions}
-              routeLegs={routeLegs}
-              heightClass={heightClass}
-              highlightItemId={highlightItemId}
-            />
+            {renderMap ? renderMap({ heightClass }) : (
+              <JourneyRouteMap
+                bare
+                items={items}
+                gatheringId={gatheringId}
+                suggestions={suggestions}
+                routeLegs={routeLegs}
+                heightClass={heightClass}
+                highlightItemId={highlightItemId}
+              />
+            )}
             {onToggleFullscreen && (
               <button
                 type="button"
@@ -97,6 +110,7 @@ export default function JourneyMapPanel({
               ))}
             </div>
           )}
+          {footer && <div className="shrink-0">{footer}</div>}
         </>
       )}
     </div>

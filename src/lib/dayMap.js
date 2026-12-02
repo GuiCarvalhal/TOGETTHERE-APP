@@ -165,7 +165,8 @@ export function buildDayMaps(items, { tzMap = {} } = {}) {
   return keys.map((key, index) => {
     const stops = [];
     const unmapped = [];
-    orderDayItems(groups.get(key)).forEach((item) => {
+    const ordered = orderDayItems(groups.get(key));
+    ordered.forEach((item) => {
       if (!itemPrimaryPoint(item)) {
         unmapped.push({ id: item.id, title: item.title || '' });
         return;
@@ -180,6 +181,7 @@ export function buildDayMaps(items, { tzMap = {} } = {}) {
       stops,
       segments: daySegments(stops),
       unmapped,
+      items: ordered,
       totals: dayTotals(stops),
       area: dayArea(stops),
     };
@@ -200,6 +202,15 @@ export function resolveActiveDayKey(days, selectedKey) {
 // optimization preview reorders the day).
 export function renumber(stops) {
   return (stops || []).map((s, i) => ({ ...s, seq: i + 1 }));
+}
+
+// The number a stop shows on the map AND on its journey card: one map from the
+// segment id to the stop's position in the day, so the pin and the card can
+// never disagree — including when an optimization preview reorders the day.
+export function stopNumberMap(stops) {
+  const map = new Map();
+  (stops || []).forEach((s) => { if (s && s.itemId) map.set(s.itemId, s.seq); });
+  return map;
 }
 
 export function reorderStops(stops, orderIds) {

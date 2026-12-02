@@ -1648,7 +1648,6 @@ export const ptBR = {
 
   // Mapa por dia — o mapa de planejamento do Agente.
   dayMap: {
-    mode: 'Mapa',
     day: 'Dia {n}',
     unscheduled: 'Sem data',
     stopsLabel: 'Paradas',
@@ -1670,11 +1669,11 @@ export const ptBR = {
     apply: 'Pré-visualizar ordem',
     reset: 'Voltar à ordem original',
     previewNote: 'Só pré-visualização — os horários do roteiro não mudam.',
-    openJourney: 'Abrir no Roteiro',
+    allDays: 'Todos os dias',
+    daysLabel: 'Dias do roteiro',
     openStop: 'Abrir parada',
     lockStop: 'Travar {name}',
     unlockStop: 'Destravar {name}',
-    openDayAria: 'Abrir o mapa do dia no Agente',
     mapFailed: 'Não foi possível carregar o mapa do dia agora.',
   },
 

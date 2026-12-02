@@ -8,6 +8,11 @@ import { useI18n } from '@/lib/i18n';
 // object the pins are drawn from, so a card and its pin always agree. Tapping a
 // row highlights its pin (and vice versa); the chevron opens the segment.
 // Rows are 48px tall so every control clears the phone touch-target floor.
+//
+// Shown inside the journey map only while "Keep manual locks" is on: it is
+// where the user picks which stops must keep their position in the optimized
+// order. Pin → card sync itself works without it (a pin tap scrolls the
+// timeline card into view).
 export default function DayStopList({
   stops, color, activeStopId, onSelect, gatheringId, tzMap = {},
   locksOn = false, lockedIds = [], onToggleLock,

@@ -11,13 +11,12 @@ import { useItemStartTzMap } from '@/lib/useItemPlace';
 import JourneyCard from '@/components/tt/cards/JourneyCard';
 import JourneyDayHeader from '@/components/journey/JourneyDayHeader';
 import JourneyLegRow from '@/components/journey/JourneyLegRow';
-import JourneyMapPanel from '@/components/journey/JourneyMapPanel';
+import JourneyDayMap from '@/components/journey/JourneyDayMap';
 import { invalidateHomeShell } from '@/lib/homeShellCache';
 import { consumeJourneyDay, consumeJourneyReturn, FROM_JOURNEY_STATE, pickLandingDay, todayKeyInTz } from '@/lib/journeyScrollTarget';
 import FullscreenMapLayer from '@/components/journey/FullscreenMapLayer';
 import JourneyExtensionCard from '@/components/journey/JourneyExtensionCard';
 import DayAgentButton from '@/components/journey/DayAgentButton';
-import DayMapButton from '@/components/journey/DayMapButton';
 import { useDeviceLayout } from '@/hooks/useDeviceLayout';
 import { useStickyBarHeight, deskTopOffset, deskPanelHeight } from '@/hooks/useStickyBarHeight';
 import useJourneyRoutes from '@/hooks/useJourneyRoutes';
@@ -75,6 +74,11 @@ export default function GatheringJourney() {
   // route map (never a zoom/fit change — the overview stays put). Phones and
   // portrait tablets have no hover, so it stays null there.
   const [hoverId, setHoverId] = useState(null);
+  // What the route map is showing right now: null = all days, or the one day
+  // picked on its chips, with that day's stop numbers. The map reports it, so
+  // the timeline numbers its cards from the very same list — a card and its pin
+  // can never disagree, and the fullscreen layer shows the same subset.
+  const [mapView, setMapView] = useState({ items: null, numbers: null });
   // Route map expanded to the whole content area: the slim app bar and the page
   // toolbar stay in place, the map fills everything below them (over the
   // floating bottom tab bar). The same control on the map collapses it again.
@@ -372,16 +376,37 @@ export default function GatheringJourney() {
     return () => { if (raf) cancelAnimationFrame(raf); };
   }, [loading, prefsReady, returnItemId, targetDay, gatheringId]);
   const canAdd = canAddJourney(role);
-  const routeNumbers = itemRouteNumbers(effectiveMapOpen ? filteredMapItems : []);
+  // Numbers come from the map's own view — all days, or the one day its chips
+  // selected. Cards outside that view simply carry no number.
+  const routeNumbers = effectiveMapOpen
+    ? (mapView.numbers || itemRouteNumbers(filteredMapItems))
+    : itemRouteNumbers([]);
+  const mapViewItems = mapView.items || filteredMapItems;
+  // Map → timeline hand-off: tapping a pin brings its card into view, offset by
+  // the pinned bar's REAL bottom edge (toolbar + open map), never a guess.
+  const focusItem = (id) => {
+    setHoverId(id);
+    const el = document.querySelector(`[data-journey-item="${id}"]`);
+    if (!el) return;
+    const bar = document.querySelector('[data-sticky-toolbar]');
+    const offset = bar ? bar.getBoundingClientRect().bottom : 0;
+    window.scrollTo({
+      top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - offset - 12),
+      behavior: 'smooth',
+    });
+  };
   const mapRow = (
-    <JourneyMapPanel
+    <JourneyDayMap
       items={filteredMapItems}
       gatheringId={gatheringId}
+      tzMap={tzMap}
       itemsPending={itemCoordsPending}
       routeLegs={mapRoutes}
       routesLoading={routesLoading}
       routesStale={routesStale}
       onToggleFullscreen={() => setMapFull(true)}
+      onFocusItem={focusItem}
+      onViewChange={setMapView}
     />
   );
   if (loading) return (
@@ -486,10 +511,7 @@ export default function GatheringJourney() {
                     <JourneyDayHeader day={day} />
                   </div>
                   {!isViewer && (
-                    <div className="flex items-center gap-2 shrink-0">
-                      <DayMapButton gatheringId={gatheringId} day={day} />
-                      <DayAgentButton gatheringId={gatheringId} day={day} />
-                    </div>
+                    <DayAgentButton gatheringId={gatheringId} day={day} />
                   )}
                 </div>
                 <div className={pairRight ? 'grid grid-cols-3 gap-x-6 gap-y-3 items-stretch' : 'space-y-3'}>
@@ -603,15 +625,18 @@ export default function GatheringJourney() {
             className="col-span-2 min-w-0 sticky"
             style={{ top: 'var(--tt-desk-top)', height: deskPanelHeight() }}
           >
-            <JourneyMapPanel
+            <JourneyDayMap
               items={filteredMapItems}
               gatheringId={gatheringId}
+              tzMap={tzMap}
               itemsPending={itemCoordsPending}
               routeLegs={mapRoutes}
               routesLoading={routesLoading}
               routesStale={routesStale}
               highlightItemId={hoverId}
               onToggleFullscreen={() => setMapFull(true)}
+              onFocusItem={focusItem}
+              onViewChange={setMapView}
               className="h-full"
               heightClass="flex-1 min-h-0"
             />
@@ -643,7 +668,7 @@ export default function GatheringJourney() {
 
     <FullscreenMapLayer
       open={mapFull}
-      items={filteredMapItems}
+      items={mapViewItems}
       gatheringId={gatheringId}
       itemsPending={itemCoordsPending}
       routeLegs={mapRoutes}
