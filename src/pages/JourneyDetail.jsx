@@ -7,8 +7,8 @@ import { useI18n } from '@/lib/i18n';
 import { formatFullDateTz, formatTimeWithCountry } from '@/lib/formatPlaceTime';
 import { useItemStartTz, useItemStartCountry, useItemEndTz, useItemEndCountry } from '@/lib/useItemPlace';
 import { itemMapPoints } from '@/lib/journeyMap';
-import { Image } from '@/components/ui/image';
 import AttachmentChip from '@/components/tt/AttachmentChip';
+import { AttachmentImage } from '@/components/tt/AttachmentViewer';
 import AvatarStack from '@/components/tt/AvatarStack';
 import SegmentMap from '@/components/journey/SegmentMap';
 import Skeleton from '@/components/tt/Skeleton';
@@ -367,9 +367,12 @@ export default function JourneyDetail() {
           {images.length > 0 && (
             <div className="grid grid-cols-2 gap-2.5 mb-3">
               {images.map((url, i) => (
-                <a key={url + i} href={url} target="_blank" rel="noopener noreferrer" className="block aspect-square rounded-xl overflow-hidden border border-ink-charcoal/10 bg-cream-pale">
-                  <Image src={url} alt={t('journeyDetail.attachmentAlt', { n: i + 1 })} className="w-full h-full object-cover" fittingType="fill" />
-                </a>
+                <AttachmentImage
+                  key={url + i}
+                  fileRef={url}
+                  alt={t('journeyDetail.attachmentAlt', { n: i + 1 })}
+                  className="block aspect-square rounded-xl overflow-hidden border border-ink-charcoal/10 bg-cream-pale"
+                />
               ))}
             </div>
           )}

@@ -53,7 +53,9 @@ export default function JourneyCard({ item, leg, typeColor, icon: Icon, particip
   const placePhoto = usePlacePhoto(item, isFlight);
   // Only a flight inside its tracking window fetches anything (see the hook).
   const flightLive = useFlightLive(item);
-  const imageAtt = (item.attachments || []).find(isImg);
+  // Only a PUBLIC image can be a cover: a private attachment (an imported email)
+  // has no usable URL until it is signed, so it never becomes an <img> source.
+  const imageAtt = (item.attachments || []).find((u) => /^https?:\/\//i.test(u || '') && isImg(u));
   const cover = showImages ? (imageAtt || placePhoto) : null;
   const onCover = !!cover;
 
