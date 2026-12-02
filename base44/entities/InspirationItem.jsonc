@@ -1,0 +1,219 @@
+{
+  "name": "InspirationItem",
+  "type": "object",
+  "properties": {
+    "gathering_id": {
+      "type": "string"
+    },
+    "owner_user_id": {
+      "type": "string"
+    },
+    "member_user_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Read-ACL list (every gathering member's user id and email), stamped at create time exactly like JourneyItem.member_user_ids."
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "link",
+        "text",
+        "place",
+        "manual"
+      ],
+      "default": "link",
+      "enumColors": [
+        "blue",
+        "purple",
+        "green",
+        "gray"
+      ],
+      "description": "How the idea entered the inbox: a pasted URL, pasted text, a Google Places pick, or typed by hand."
+    },
+    "source_url": {
+      "type": "string",
+      "description": "The URL exactly as the user shared it, kept for the Open link. Never rewritten."
+    },
+    "canonical_url": {
+      "type": "string",
+      "description": "Normalized URL (lowercase host, no www, tracking params and hash removed, sorted query) used only for duplicate detection."
+    },
+    "source_label": {
+      "type": "string",
+      "description": "Human source badge: instagram, tiktok, youtube, google maps, airbnb, booking, tripadvisor, or the bare host."
+    },
+    "title": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "place",
+        "food",
+        "stay",
+        "activity",
+        "other"
+      ],
+      "default": "place",
+      "enumColors": [
+        "blue",
+        "pink",
+        "purple",
+        "green",
+        "gray"
+      ]
+    },
+    "location": {
+      "type": "object",
+      "description": "Resolved Google Place for the idea: { place_id, name, address, lat, lng, city, country }. Absent when nothing could be resolved.",
+      "properties": {
+        "place_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "address": {
+          "type": "string"
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "city": {
+          "type": "string"
+        },
+        "country": {
+          "type": "string"
+        }
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "confidence": {
+      "type": "number",
+      "description": "0-1 how sure the parse is: a picked place is 0.95, a resolved search 0.9, a link/text with no place 0.45 (needs review)."
+    },
+    "notes": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "parsed",
+        "needs_review",
+        "duplicate",
+        "failed",
+        "filed"
+      ],
+      "default": "parsed",
+      "enumColors": [
+        "gray",
+        "green",
+        "yellow",
+        "purple",
+        "red",
+        "blue"
+      ],
+      "description": "pending = still parsing (client placeholder only); parsed = ready to vote; needs_review = saved but no place resolved; duplicate = matched an existing idea; failed = nothing usable was parsed; filed = sent to the itinerary."
+    },
+    "vote_up_user_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Keep votes. A user is in at most one of the two vote arrays (the vote function enforces it)."
+    },
+    "vote_down_user_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "filed_item_id": {
+      "type": "string",
+      "description": "JourneyItem created from this idea."
+    },
+    "filed_day": {
+      "type": "string",
+      "format": "date",
+      "description": "Day the idea was sent to (YYYY-MM-DD). Empty when it went in undated."
+    }
+  },
+  "required": [
+    "gathering_id",
+    "title"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.member_user_ids": "{{user.id}}"
+        },
+        {
+          "data.member_user_ids": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "data.member_user_ids": {
+            "$in": [
+              "{{user.id}}"
+            ]
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -151,7 +151,7 @@ export async function autocompletePlaces(key, text, types) {
 // the most specific administrative division available. Used by getPlaceDetails
 // and resolveAirportPlace so flight cards show the real city (not the airport
 // name or IATA code). Returns '' when no suitable component exists.
-function cityFromComponents(components: any[]): string {
+export function cityFromComponents(components: any[]): string {
   if (!Array.isArray(components)) return '';
   // locality / postal_town are the reliable city sources. administrative_area_level_2
   // (longText only) is a fallback municipality; admin_area_level_1 (state/province)

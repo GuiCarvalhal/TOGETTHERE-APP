@@ -28,7 +28,7 @@ import PageToolbar from '@/components/tt/PageToolbar';
 import FilterChips from '@/components/tt/FilterChips';
 import ViewerMemberFilter from '@/components/tt/ViewerMemberFilter';
 import { Button } from '@/components/ui/button';
-import { Compass, Plus, Inbox } from 'lucide-react';
+import { Compass, Plus, Inbox, Lightbulb } from 'lucide-react';
 import Skeleton from '@/components/tt/Skeleton';
 import EmptyState from '@/components/tt/EmptyState';
 import { useI18n } from '@/lib/i18n';
@@ -456,6 +456,9 @@ export default function GatheringJourney() {
               <Button variant="outline" onClick={() => navigate('/inbox')}>
                 <Inbox /> {t('journey.openInbox')}
               </Button>
+              <Button variant="outline" onClick={() => navigate(`/gathering/${gatheringId}/inspiration`)}>
+                <Lightbulb /> {t('inspiration.open')}
+              </Button>
             </div>
           ) : undefined}
         />
@@ -532,7 +535,7 @@ export default function GatheringJourney() {
             ))}
           </Timeline>
           {canAdd && (
-            <div className="mt-6 tt-ink-panel p-3.5 flex items-center gap-3">
+            <div className="mt-6 tt-ink-panel p-3.5 flex flex-wrap items-center gap-3">
               <div className="w-9 h-9 rounded-lg bg-terra/15 border border-terra/25 flex items-center justify-center shrink-0">
                 <Inbox className="w-4 h-4 text-terra-coral" />
               </div>
@@ -540,7 +543,12 @@ export default function GatheringJourney() {
                 <p className="font-display text-sm font-bold text-ink-deep leading-tight">{t('journey.inboxCtaTitle')}</p>
                 <p className="text-xs text-ink-deep/55 mt-0.5">{t('journey.inboxCtaBody')}</p>
               </div>
-              <Button size="sm" onClick={() => navigate('/inbox')} className="shrink-0">{t('journey.openInbox')}</Button>
+              <div className="flex items-center gap-2 shrink-0 ml-auto">
+                <Button size="sm" variant="outline" onClick={() => navigate(`/gathering/${gatheringId}/inspiration`)}>
+                  <Lightbulb /> {t('inspiration.open')}
+                </Button>
+                <Button size="sm" onClick={() => navigate('/inbox')}>{t('journey.openInbox')}</Button>
+              </div>
             </div>
           )}
           <RecentlyDeletedRow
