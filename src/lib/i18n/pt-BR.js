@@ -774,6 +774,13 @@ export const ptBR = {
     plannedCount: { one: '{count} no roteiro', other: '{count} no roteiro' },
     readyCount: { one: '{count} pronta', other: '{count} prontas' },
     planningEmpty: 'Nada planejado ainda — envie uma ideia para começar o roteiro.',
+    planningHint: 'Toque em um dia para abri-lo no roteiro.',
+    openMembers: 'Abrir os membros do grupo',
+    membersCount: { one: '{count} viajante', other: '{count} viajantes' },
+    openDay: 'Abrir {day} no roteiro',
+    nearStop: '{distance} de {title}',
+    removeTitle: 'Remover esta ideia?',
+    removeBody: '"{title}" sai da caixa de ideias do grupo. O que já foi enviado ao roteiro continua lá.',
   },
 
   importEmail: {

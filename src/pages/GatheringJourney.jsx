@@ -13,7 +13,7 @@ import JourneyDayHeader from '@/components/journey/JourneyDayHeader';
 import JourneyLegRow from '@/components/journey/JourneyLegRow';
 import JourneyMapPanel from '@/components/journey/JourneyMapPanel';
 import { invalidateHomeShell } from '@/lib/homeShellCache';
-import { consumeJourneyReturn, FROM_JOURNEY_STATE, pickLandingDay, todayKeyInTz } from '@/lib/journeyScrollTarget';
+import { consumeJourneyDay, consumeJourneyReturn, FROM_JOURNEY_STATE, pickLandingDay, todayKeyInTz } from '@/lib/journeyScrollTarget';
 import FullscreenMapLayer from '@/components/journey/FullscreenMapLayer';
 import JourneyExtensionCard from '@/components/journey/JourneyExtensionCard';
 import DayAgentButton from '@/components/journey/DayAgentButton';
@@ -256,7 +256,11 @@ export default function GatheringJourney() {
   //  2. normal navigation into the journey → TODAY's day block (viewer-local);
   //  3. today is not on the list → the closest FUTURE day block;
   //  4. nothing ahead (a past-only list) → the top of the page, no scroll.
-  const targetDay = pickLandingDay(days, todayKeyInTz());
+  // A day handed over by the Ideas page wins over "today" for this one visit.
+  const [requestedDay] = useState(() => consumeJourneyDay());
+  const targetDay = requestedDay && days.includes(requestedDay)
+    ? requestedDay
+    : pickLandingDay(days, todayKeyInTz());
   const targetDayRef = useRef(null);
   // One landing per gathering. A 25s poll, a filter tap or a manual scroll must
   // never pull the reader back to the anchor.
@@ -448,14 +452,19 @@ export default function GatheringJourney() {
           icon={Compass}
           title={typeFilter !== 'all' ? t('journey.noSegmentsType') : (isViewer ? t('journey.noSegmentsViewer') : (effectiveScope === 'mine' ? t('journey.noSegmentsMine') : t('journey.noSegments')))}
           body={typeFilter !== 'all' ? t('journey.noSegmentsTypeBody') : (isViewer ? t('journey.noSegmentsViewerBody') : (effectiveScope === 'mine' ? t('journey.noSegmentsMineBody') : t('journey.noSegmentsBody')))}
-          action={canAdd && typeFilter === 'all' ? (
+          action={typeFilter === 'all' ? (
             <div className="flex flex-col items-center gap-2">
-              <Button onClick={() => navigate(`/gathering/${gatheringId}/journey/new`)}>
-                <Plus /> {t('journey.addFirstSegment')}
-              </Button>
-              <Button variant="outline" onClick={() => navigate('/inbox')}>
-                <Inbox /> {t('journey.openInbox')}
-              </Button>
+              {canAdd && (
+                <Button onClick={() => navigate(`/gathering/${gatheringId}/journey/new`)}>
+                  <Plus /> {t('journey.addFirstSegment')}
+                </Button>
+              )}
+              {canAdd && (
+                <Button variant="outline" onClick={() => navigate('/inbox')}>
+                  <Inbox /> {t('journey.openInbox')}
+                </Button>
+              )}
+              {/* Ideas are readable by everyone, viewers included. */}
               <Button variant="outline" onClick={() => navigate(`/gathering/${gatheringId}/inspiration`)}>
                 <Lightbulb /> {t('inspiration.open')}
               </Button>

@@ -12,6 +12,7 @@ import {
   normalizeInspirationInput,
   nextVoteState,
   voteSummary,
+  defaultJourneyType,
   buildJourneyPayloadFromInspiration,
 } from './inspiration.ts';
 
@@ -130,4 +131,61 @@ test('an idea maps onto the standard journey payload', () => {
   // a stay becomes a hotel segment, and the caller can override the type
   assert.equal(buildJourneyPayloadFromInspiration({ ...idea, type: 'stay' }).type, 'hotel');
   assert.equal(buildJourneyPayloadFromInspiration(idea, { type: 'other' }).type, 'other');
+});
+
+test('canonicalization is stable for the same link shared twice', () => {
+  const a = canonicalizeUrl('https://WWW.Example.com/path/?utm_source=a&id=7#top');
+  const b = canonicalizeUrl('https://example.com/path?id=7&fbclid=z');
+  assert.equal(a, b);
+  // a trailing slash and a bare query marker never split one idea in two
+  assert.equal(canonicalizeUrl('https://example.com/path/'), canonicalizeUrl('https://example.com/path'));
+  assert.equal(canonicalizeUrl('https://example.com/path?'), canonicalizeUrl('https://example.com/path'));
+});
+
+test('pasted text is named by its first sentence and needs review', () => {
+  const draft = normalizeInspirationInput({ text: 'Dinner at Trattoria da Enzo, go before 8pm' });
+  assert.equal(draft.source, 'text');
+  assert.equal(draft.title, 'Dinner at Trattoria da Enzo, go before 8pm');
+  assert.equal(draft.type, 'food');
+  assert.equal(draft.status, 'needs_review');
+  assert.equal(draft.location, null);
+  assert.ok(draft.confidence > 0.4);
+  // the kind the reader picked wins over the guess
+  assert.equal(normalizeInspirationInput({ text: 'Trattoria da Enzo', type: 'stay' }).type, 'stay');
+});
+
+test('duplicate titles ignore case, accents and extra spaces', () => {
+  const existing = [
+    { id: 'x', canonical_url: 'u', title: 'Sunset  Beach Bar', location: { city: 'Lisbon' } },
+    { id: 'y', canonical_url: 'v', title: 'Café Central', location: { city: 'Vienna' } },
+  ];
+  assert.equal(findDuplicate({ title: 'sunset beach bar', location: { city: 'lisbon' } }, existing)?.id, 'x');
+  assert.equal(findDuplicate({ title: 'cafe central', location: { city: 'Vienna' } }, existing)?.id, 'y');
+  // a genuinely different place in the same city stays separate
+  assert.equal(findDuplicate({ title: 'Harbour Oyster House', location: { city: 'Lisbon' } }, existing), null);
+});
+
+test('a pass can be turned into a keep without leaving a conflict', () => {
+  const next = nextVoteState({ vote_down_user_ids: ['u1', 'u2'] }, 'u1', 'up');
+  assert.deepEqual(next.vote_up_user_ids, ['u1']);
+  assert.deepEqual(next.vote_down_user_ids, ['u2']);
+  assert.equal(next.applied, 'up');
+});
+
+test('every idea kind maps onto a real journey type', () => {
+  assert.equal(defaultJourneyType('stay'), 'hotel');
+  assert.equal(defaultJourneyType('food'), 'activity');
+  assert.equal(defaultJourneyType('place'), 'activity');
+  assert.equal(defaultJourneyType('other'), 'other');
+  assert.equal(defaultJourneyType(undefined), 'other');
+});
+
+test('an idea with no location still files, without inventing a place', () => {
+  const payload = buildJourneyPayloadFromInspiration({ title: 'Sunset at the pier', type: 'place' });
+  assert.equal(payload.title, 'Sunset at the pier');
+  assert.equal(payload.type, 'activity');
+  assert.equal(payload.location_name, 'Sunset at the pier');
+  // a name is all we have: no coordinates are invented for it
+  assert.equal(payload.place?.lat, undefined);
+  assert.equal(payload.start_datetime, undefined);
 });

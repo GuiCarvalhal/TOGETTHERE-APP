@@ -103,6 +103,8 @@ export default function InspirationAddSheet({ open, onOpenChange, gatheringId, o
                 placeholder={t('inspiration.urlPlaceholder')}
                 inputMode="url"
                 autoComplete="off"
+                enterKeyHint="done"
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } }}
                 className="mt-1.5"
               />
             </div>
@@ -171,9 +173,12 @@ export default function InspirationAddSheet({ open, onOpenChange, gatheringId, o
 
         {error && <p className="text-sm text-destructive">{error}</p>}
 
-        <Button className="w-full" onClick={submit} disabled={!canSubmit || saving}>
-          {saving ? <><Loader2 className="animate-spin" /> {t('inspiration.saving')}</> : t('inspiration.save')}
-        </Button>
+        {/* The drawer scrolls; the primary action stays reachable at the bottom. */}
+        <div className="sticky bottom-0 -mx-1 px-1 pt-2 pb-1 bg-card">
+          <Button className="w-full" onClick={submit} disabled={!canSubmit || saving}>
+            {saving ? <><Loader2 className="animate-spin" /> {t('inspiration.saving')}</> : t('inspiration.save')}
+          </Button>
+        </div>
       </div>
     </FormSheet>
   );

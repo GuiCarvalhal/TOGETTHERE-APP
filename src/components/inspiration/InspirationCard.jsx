@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  Check, Loader2, MapPin, Send, ThumbsDown, ThumbsUp, Trash2,
+  Check, Loader2, MapPin, Navigation, Send, ThumbsDown, ThumbsUp, Trash2,
   Utensils, BedDouble, Compass, Landmark, Sparkles, Link2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -20,7 +20,7 @@ const TYPE_ICON = {
 // keep/pass votes with the voters' faces, and one full-width action to send it
 // to the itinerary. Two rows of controls so nothing overflows at 373px, and
 // every target is at least 36px tall.
-export default function InspirationCard({ idea, members = [], myUserId, canVote, canAdd, voting, onVote, onSend, onRemove, removing }) {
+export default function InspirationCard({ idea, members = [], myUserId, canVote, canAdd, voting, nearest, onVote, onSend, onRemove, onOpenFiledDay, removing }) {
   const { t } = useI18n();
   const { up, down, myVote, consensus, upUserIds } = voteSummary(idea, myUserId);
   const Icon = TYPE_ICON[idea.type] || Sparkles;
@@ -29,7 +29,9 @@ export default function InspirationCard({ idea, members = [], myUserId, canVote,
   const locationLine = idea.location?.city || idea.location?.address || idea.location?.name || '';
   const filed = idea.status === 'filed';
 
-  const voteClass = (active, tone) => `inline-flex items-center justify-center gap-1.5 h-9 min-w-[52px] px-2.5 rounded-full border text-xs font-bold transition-colors ${
+  // h-10 / min-w-[56px]: a 40px tap target, the iOS floor for a control that
+  // sits beside another one at 373px.
+  const voteClass = (active, tone) => `inline-flex items-center justify-center gap-1.5 h-10 min-w-[56px] px-2.5 rounded-full border text-xs font-bold transition-colors ${
     active
       ? tone === 'up'
         ? 'bg-emerald-600/12 border-emerald-600/35 text-emerald-700 dark:text-emerald-400'
@@ -54,17 +56,33 @@ export default function InspirationCard({ idea, members = [], myUserId, canVote,
                 {t('inspiration.needsReview')}
               </span>
             )}
-            {filed && (
+            {filed && (onOpenFiledDay ? (
+              <button
+                type="button"
+                onClick={onOpenFiledDay}
+                className="tt-stamp bg-sky-500/12 text-sky-700 dark:text-sky-400 border-sky-500/30 !text-[0.6rem] !py-0.5 hover:bg-sky-500/20 transition-colors"
+              >
+                <Check className="w-2.5 h-2.5" /> {t('inspiration.inItinerary')}
+              </button>
+            ) : (
               <span className="tt-stamp bg-sky-500/12 text-sky-700 dark:text-sky-400 border-sky-500/30 !text-[0.6rem] !py-0.5">
                 <Check className="w-2.5 h-2.5" /> {t('inspiration.inItinerary')}
               </span>
-            )}
+            ))}
           </div>
           <h3 className="font-display text-[0.95rem] font-bold leading-snug text-ink-deep mt-1.5 line-clamp-2">{idea.title}</h3>
           {locationLine && (
             <p className="flex items-center gap-1 text-[0.7rem] text-ink-deep/55 mt-1 min-w-0">
               <MapPin className="w-3 h-3 shrink-0" />
               <span className="truncate">{locationLine}</span>
+            </p>
+          )}
+          {nearest && (
+            <p className="flex items-center gap-1 text-[0.7rem] text-ink-deep/45 mt-0.5 min-w-0">
+              <Navigation className="w-3 h-3 shrink-0" />
+              <span className="truncate">
+                {t('inspiration.nearStop', { distance: `${nearest.km} km`, title: nearest.title })}
+              </span>
             </p>
           )}
           {!!(idea.tags || []).length && (
@@ -101,7 +119,7 @@ export default function InspirationCard({ idea, members = [], myUserId, canVote,
           {down}
         </button>
 
-        <span className={`text-[0.65rem] font-bold uppercase tracking-wide truncate ${
+        <span aria-live="polite" className={`text-[0.65rem] font-bold uppercase tracking-wide truncate ${
           consensus === 'ready' ? 'text-terra-deep'
             : consensus === 'rejected' ? 'text-ink-deep/40'
               : 'text-ink-deep/55'

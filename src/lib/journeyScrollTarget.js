@@ -64,3 +64,20 @@ export function pickLandingDay(days, todayKey) {
   if (dated.includes(todayKey)) return todayKey;
   return dated.find((key) => key > todayKey) || null;
 }
+
+// ── Requested day ───────────────────────────────────────────────────────────
+// The same one-shot pattern for a DAY: the Ideas page can hand the Journey a
+// specific day ("see this day in the itinerary"), so cross-navigation lands on
+// the day the reader chose instead of today. Read once on mount, then cleared,
+// so a later normal visit still lands on today.
+let pendingDay = null;
+
+export function markJourneyDay(day) {
+  pendingDay = isDayKey(day) ? day : null;
+}
+
+export function consumeJourneyDay() {
+  const day = pendingDay;
+  pendingDay = null;
+  return day;
+}

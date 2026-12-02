@@ -10,13 +10,15 @@ import FilterChips from '@/components/tt/FilterChips';
 import EmptyState from '@/components/tt/EmptyState';
 import Skeleton from '@/components/tt/Skeleton';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Eye, Lightbulb, Plus, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Eye, Lightbulb, Plus, RefreshCw, Users } from 'lucide-react';
 import InspirationCard from '@/components/inspiration/InspirationCard';
 import InspirationAddSheet from '@/components/inspiration/InspirationAddSheet';
 import SendToItinerarySheet from '@/components/inspiration/SendToItinerarySheet';
 import PlanningSummary from '@/components/inspiration/PlanningSummary';
-import { dayKey } from '@/lib/inspirationOrder';
+import { dayKey, haversineKm } from '@/lib/inspirationOrder';
 import { voteSummary, nextVoteState, canParticipate as canParticipateRole } from '@/lib/inspirationVote';
+import { markJourneyDay } from '@/lib/journeyScrollTarget';
+import RemoveIdeaDialog from '@/components/inspiration/RemoveIdeaDialog';
 
 // Group idea inbox: collect links/places, vote keep/pass, send the winners to
 // the itinerary. Lives inside the gathering shell next to Journey, so the
@@ -37,6 +39,7 @@ export default function GatheringInspiration() {
   const [sendTarget, setSendTarget] = useState(null);
   const [busyVote, setBusyVote] = useState({});
   const [removingId, setRemovingId] = useState('');
+  const [removeTarget, setRemoveTarget] = useState(null);
 
   const load = useCallback(async () => {
     setError('');
@@ -60,29 +63,29 @@ export default function GatheringInspiration() {
   const active = items.filter((i) => i.status !== 'filed');
   const readyCount = active.filter((i) => { const v = votes(i); return v.up >= 2 && v.score >= 2; }).length;
 
-  const filters = [
-    { key: 'all', label: t('inspiration.filters.all') },
-    { key: 'mine', label: t('inspiration.filters.mine') },
-    { key: 'top', label: t('inspiration.filters.top') },
-    { key: 'unreviewed', label: t('inspiration.filters.unreviewed') },
-    { key: 'rejected', label: t('inspiration.filters.rejected') },
-  ];
+  // One bucket per filter, computed once: the chips show their own count (so a
+  // filter never looks empty until you tap it) and the list reuses the bucket.
+  const buckets = useMemo(() => ({
+    all: items,
+    mine: items.filter((i) => i.created_by_id === user?.id),
+    top: active.filter((i) => votes(i).score > 0),
+    unreviewed: active.filter((i) => { const v = votes(i); return v.up === 0 && v.down === 0; }),
+    rejected: active.filter((i) => { const v = votes(i); return v.down > v.up; }),
+  }), [items, user?.id]);
 
-  const visible = useMemo(() => {
-    let list = items;
-    if (filter === 'mine') list = items.filter((i) => i.created_by_id === user?.id);
-    else if (filter === 'top') list = active.filter((i) => votes(i).score > 0);
-    else if (filter === 'unreviewed') list = active.filter((i) => { const v = votes(i); return v.up === 0 && v.down === 0; });
-    else if (filter === 'rejected') list = active.filter((i) => { const v = votes(i); return v.down > v.up; });
-    return [...list].sort((a, b) => {
-      const fa = a.status === 'filed' ? 1 : 0;
-      const fb = b.status === 'filed' ? 1 : 0;
-      if (fa !== fb) return fa - fb;
-      const byScore = votes(b).score - votes(a).score;
-      if (byScore) return byScore;
-      return new Date(b.created_date) - new Date(a.created_date);
-    });
-  }, [items, filter, user?.id]);
+  const filters = ['all', 'mine', 'top', 'unreviewed', 'rejected'].map((key) => ({
+    key,
+    label: `${t(`inspiration.filters.${key}`)} ${buckets[key].length}`,
+  }));
+
+  const visible = useMemo(() => [...(buckets[filter] || items)].sort((a, b) => {
+    const fa = a.status === 'filed' ? 1 : 0;
+    const fb = b.status === 'filed' ? 1 : 0;
+    if (fa !== fb) return fa - fb;
+    const byScore = votes(b).score - votes(a).score;
+    if (byScore) return byScore;
+    return new Date(b.created_date) - new Date(a.created_date);
+  }), [buckets, filter, items]);
 
   const days = useMemo(() => {
     const set = new Set(journeyItems.map((i) => i.start_datetime && dayKey(i.start_datetime)).filter(Boolean));
@@ -97,8 +100,45 @@ export default function GatheringInspiration() {
     return out;
   }, [journeyItems]);
 
+  // How far each idea sits from the closest planned stop, so the inbox reads
+  // against the real route ("0.8 km from Osteria") instead of as a bare list.
+  const nearestById = useMemo(() => {
+    const stops = journeyItems
+      .map((it) => ({
+        title: it.title,
+        lat: it.place?.lat ?? it.to_place?.lat,
+        lng: it.place?.lng ?? it.to_place?.lng,
+      }))
+      .filter((s) => typeof s.lat === 'number' && typeof s.lng === 'number');
+    const out = {};
+    if (!stops.length) return out;
+    items.forEach((idea) => {
+      const loc = idea.location;
+      if (typeof loc?.lat !== 'number' || typeof loc?.lng !== 'number') return;
+      let best = null;
+      stops.forEach((stop) => {
+        const km = haversineKm(loc, stop);
+        if (km != null && (!best || km < best.km)) best = { title: stop.title, km };
+      });
+      if (best) out[idea.id] = { ...best, km: Math.round(best.km * 10) / 10 };
+    });
+    return out;
+  }, [items, journeyItems]);
+
+  // Hand the journey a specific day, so "see this day" lands where the reader
+  // is looking instead of at today.
+  function openDay(day) {
+    markJourneyDay(day);
+    navigate(`/gathering/${gatheringId}/journey`);
+  }
+
   async function handleVote(idea, vote) {
-    if (!canParticipate || busyVote[idea.id] || !user?.id) return;
+    if (!canParticipate) {
+      // Never a silent no-op: a viewer who reaches a vote control is told why.
+      toast({ title: t('inspiration.viewerTitle'), description: t('inspiration.viewerBody') });
+      return;
+    }
+    if (busyVote[idea.id] || !user?.id) return;
     const previous = idea;
     const optimistic = nextVoteState(idea, user.id, vote);
 
@@ -126,6 +166,7 @@ export default function GatheringInspiration() {
     try {
       await base44.entities.InspirationItem.delete(idea.id);
       setItems((list) => list.filter((it) => it.id !== idea.id));
+      setRemoveTarget(null);
       toast({ title: t('inspiration.removed') });
     } catch {
       toast({ title: t('inspiration.removeFailed'), variant: 'destructive' });
@@ -165,7 +206,18 @@ export default function GatheringInspiration() {
         </Button>
         <div className="min-w-0">
           <p className="font-display text-base font-bold text-ink-deep leading-tight truncate">{t('inspiration.title')}</p>
-          <p className="text-[0.65rem] text-ink-deep/55 truncate">{t('inspiration.count', { count: active.length })}</p>
+          {/* The group itself is one tap away: ideas belong to these people. */}
+          <button
+            type="button"
+            onClick={() => navigate(`/gathering/${gatheringId}/members`)}
+            aria-label={t('inspiration.openMembers')}
+            className="flex items-center gap-1 text-[0.65rem] text-ink-deep/55 hover:text-ink-deep/85 transition-colors min-w-0"
+          >
+            <Users className="w-3 h-3 shrink-0" />
+            <span className="truncate">
+              {t('inspiration.count', { count: active.length })} · {t('inspiration.membersCount', { count: members.length })}
+            </span>
+          </button>
         </div>
         <div className="ml-auto flex items-center gap-2 shrink-0">
           <Button variant="outline" size="icon" onClick={load} aria-label={t('inspiration.refresh')} title={t('inspiration.refresh')}>
@@ -206,7 +258,7 @@ export default function GatheringInspiration() {
           />
         ) : (
           <>
-            <PlanningSummary days={days} journeyItems={journeyItems} readyCount={readyCount} />
+            <PlanningSummary days={days} journeyItems={journeyItems} readyCount={readyCount} onOpenDay={openDay} />
 
             {visible.length === 0 ? (
               <EmptyState
@@ -231,9 +283,11 @@ export default function GatheringInspiration() {
                     canAdd={canParticipate}
                     voting={!!busyVote[idea.id]}
                     removing={removingId === idea.id}
+                    nearest={nearestById[idea.id]}
                     onVote={(vote) => handleVote(idea, vote)}
                     onSend={() => setSendTarget(idea)}
-                    onRemove={() => handleRemove(idea)}
+                    onRemove={() => setRemoveTarget(idea)}
+                    onOpenFiledDay={idea.filed_day ? () => openDay(idea.filed_day) : undefined}
                   />
                 ))}
               </div>
@@ -255,6 +309,13 @@ export default function GatheringInspiration() {
         days={days}
         journeyItems={journeyItems}
         onFiled={handleFiled}
+      />
+      <RemoveIdeaDialog
+        idea={removeTarget}
+        open={!!removeTarget}
+        busy={!!removingId}
+        onOpenChange={(open) => { if (!open && !removingId) setRemoveTarget(null); }}
+        onConfirm={() => removeTarget && handleRemove(removeTarget)}
       />
     </div>
   );

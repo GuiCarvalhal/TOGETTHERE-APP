@@ -790,6 +790,13 @@ export const en = {
     plannedCount: { one: '{count} in itinerary', other: '{count} in itinerary' },
     readyCount: { one: '{count} ready', other: '{count} ready' },
     planningEmpty: 'Nothing planned yet — send an idea to start the itinerary.',
+    planningHint: 'Tap a day to open it in the itinerary.',
+    openMembers: 'Open the group members',
+    membersCount: { one: '{count} traveler', other: '{count} travelers' },
+    openDay: 'Open {day} in the itinerary',
+    nearStop: '{distance} from {title}',
+    removeTitle: 'Remove this idea?',
+    removeBody: '"{title}" leaves the group inbox. Anything already sent to the itinerary stays there.',
   },
 
   importEmail: {
