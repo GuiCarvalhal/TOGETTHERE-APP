@@ -1667,6 +1667,7 @@ export const en = {
   dayMap: {
     day: 'Day {n}',
     unscheduled: 'Unscheduled',
+    legendLabel: 'Day colours',
     stopsLabel: 'Stops',
     areaLabel: 'Area',
     travelLabel: 'Travel',

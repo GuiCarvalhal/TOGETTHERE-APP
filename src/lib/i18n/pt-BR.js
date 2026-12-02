@@ -1650,6 +1650,7 @@ export const ptBR = {
   dayMap: {
     day: 'Dia {n}',
     unscheduled: 'Sem data',
+    legendLabel: 'Cores dos dias',
     stopsLabel: 'Paradas',
     areaLabel: 'Região',
     travelLabel: 'Deslocamento',

@@ -18,6 +18,7 @@ export default function DayMapCanvas({
   stops,
   activeStopId = null,
   onSelectStop,
+  overlay = null,
   className = 'h-[38vh] min-h-[240px] max-h-[420px]',
 }) {
   const { t } = useI18n();
@@ -30,7 +31,7 @@ export default function DayMapCanvas({
   selectRef.current = onSelectStop;
   const [status, setStatus] = useState('loading');
 
-  const color = day?.color || '#E05A47';
+  const color = day?.color || '#D9503F';
   // Everything that changes the drawn day: which day, its colour, and the exact
   // pin set (id + rounded coords + number, in order).
   const fingerprint = `${day?.key || ''}|${color}|${(stops || [])
@@ -138,6 +139,11 @@ export default function DayMapCanvas({
   return (
     <div className={`relative w-full overflow-hidden bg-cream-pale ${className}`}>
       <div ref={holderRef} className="absolute inset-0" />
+      {/* Optional overlay (the day legend) — top-left, where the map's own marks
+          never are. The wrapper ignores pointers so a drag still pans the map. */}
+      {overlay && (
+        <div className="pointer-events-none absolute top-2 left-2 right-2 z-10 flex">{overlay}</div>
+      )}
       {status === 'loading' && (
         <div className="absolute inset-0 flex items-center justify-center bg-cream-pale">
           <Loader2 className="w-5 h-5 text-terra animate-spin" />

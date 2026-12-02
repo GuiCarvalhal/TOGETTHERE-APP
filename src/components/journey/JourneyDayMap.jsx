@@ -4,6 +4,7 @@ import JourneyMapPanel from '@/components/journey/JourneyMapPanel';
 import DayMapCanvas from '@/components/agent/DayMapCanvas';
 import DayMapControls from '@/components/agent/DayMapControls';
 import DayStopList from '@/components/journey/DayStopList';
+import DayMapLegend from '@/components/journey/DayMapLegend';
 import {
   buildDayMaps, optimizeDayStops, dayTotals, reorderStops, resolveActiveDayKey, stopNumberMap, UNSCHEDULED,
 } from '@/lib/dayMap';
@@ -32,15 +33,18 @@ function Stat({ label, value }) {
   );
 }
 
+// A day chip IS the day's colour: the dot when idle, the whole chip when
+// selected — so the chip, the trajectory and the pins always read as one day.
 function Chip({ active, color, onClick, children }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`shrink-0 inline-flex items-center gap-1.5 pl-2 pr-2.5 py-1.5 rounded-full text-xs font-semibold min-h-[36px] border transition-colors ${active ? 'bg-terra text-cream border-terra' : 'bg-foreground/5 text-foreground/65 border-transparent hover:text-foreground'}`}
+      style={active && color ? { backgroundColor: color, borderColor: color } : undefined}
+      className={`shrink-0 inline-flex items-center gap-1.5 pl-2 pr-2.5 py-1.5 rounded-full text-xs font-semibold min-h-[36px] border transition-colors ${active ? (color ? 'text-cream' : 'bg-terra text-cream border-terra') : 'bg-foreground/5 text-foreground/65 border-transparent hover:text-foreground'}`}
     >
-      {color && <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} aria-hidden />}
+      {color && !active && <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} aria-hidden />}
       {children}
     </button>
   );
@@ -124,7 +128,7 @@ export default function JourneyDayMap({
       {days.map((d) => (
         <Chip key={d.key} active={d.key === activeKey} color={d.color} onClick={() => pickDay(d.key)}>
           {d.key === UNSCHEDULED ? t('dayMap.unscheduled') : t('dayMap.day', { n: d.index + 1 })}
-          {d.key !== UNSCHEDULED && <span className="font-normal opacity-70">{fmt.formatDate(d.key)}</span>}
+          {d.key !== UNSCHEDULED && <span className="font-normal opacity-90">{fmt.formatDate(d.key)}</span>}
         </Chip>
       ))}
     </div>
@@ -221,6 +225,7 @@ export default function JourneyDayMap({
           stops={displayStops}
           activeStopId={highlightId}
           onSelectStop={selectStop}
+          overlay={<DayMapLegend days={days} activeKey={activeKey} />}
           className={`${hc || OVERLAY_VIEWPORT_CLASS} w-full`}
         />
       ) : null}

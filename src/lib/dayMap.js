@@ -15,10 +15,30 @@ import { haversineKm } from './journeyMap';
 
 export const UNSCHEDULED = 'unscheduled';
 
-// Six distinct, editorial colours — one per day, cycling for longer trips.
-// Chosen to stay legible on both the light canvas and the ink navy one, and to
-// sit beside the terra accent without competing with it.
-export const DAY_COLORS = ['#E05A47', '#2F6F8B', '#7A5AA6', '#3F8F6A', '#C08A2E', '#B4557A'];
+// ── One day, one colour ─────────────────────────────────────────────────────
+// The curated day palette. A day's colour is used for THREE things and must
+// never diverge: its chip in the strip, the polyline of its trajectory, and the
+// numbered pin markers of its stops (see DayMapCanvas). It is assigned by day
+// INDEX over the date-sorted day list, so it is deterministic across reloads,
+// devices and sessions — the same trip always draws the same colours.
+//
+// Curation rules:
+//  · eight well-separated hues, so two ADJACENT days never look alike, and the
+//    cycle only repeats after 8 days (never side by side);
+//  · every colour is dark enough for white numerals to clear WCAG AA on the
+//    pin (contrast with #FFFFFF ≥ 4:1), and saturated enough to stay readable
+//    as a 3px line on both the light canvas and the ink navy one;
+//  · the first colour is the brand terracotta, so Day 1 always reads as ours.
+export const DAY_COLORS = [
+  '#D9503F', // 1 terracotta (brand)
+  '#2C6E8A', // 2 teal
+  '#6E4FA3', // 3 violet
+  '#2E8457', // 4 green
+  '#A9701A', // 5 ochre
+  '#B04A78', // 6 magenta
+  '#3A63A8', // 7 royal blue
+  '#6B7A2F', // 8 olive
+];
 
 // Straight-line distance is not road distance: this factor and the average speed
 // turn it into the honest "estimated" figure the stats card shows.

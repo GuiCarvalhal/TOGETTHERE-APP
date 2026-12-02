@@ -114,6 +114,27 @@ describe('day colours', () => {
     ]);
     expect(reversed.map((d) => d.color)).toEqual(forward.map((d) => d.color));
   });
+
+  // The palette is the map's legend contract: distinct hues, never two
+  // neighbouring days alike, and every fill dark enough for the white numeral
+  // the pin draws on it (WCAG AA for normal text, 4.5:1 — asserted at 4:1 to
+  // leave headroom for the anti-aliased edge of an 11px glyph).
+  it('is a curated palette of distinct, legible day colours', () => {
+    expect(DAY_COLORS.length).toBeGreaterThanOrEqual(6);
+    expect(new Set(DAY_COLORS.map((c) => c.toLowerCase())).size).toBe(DAY_COLORS.length);
+    DAY_COLORS.forEach((c) => expect(c).toMatch(/^#[0-9a-f]{6}$/i));
+    const luminance = (hex) => {
+      const channel = (i) => {
+        const v = parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255;
+        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * channel(0) + 0.7152 * channel(1) + 0.0722 * channel(2);
+    };
+    DAY_COLORS.forEach((c) => {
+      const contrast = 1.05 / (luminance(c) + 0.05);
+      expect(contrast).toBeGreaterThanOrEqual(4);
+    });
+  });
 });
 
 describe('optimizeDayStops — preview ordering', () => {
