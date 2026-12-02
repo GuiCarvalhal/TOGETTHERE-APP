@@ -1,0 +1,108 @@
+{
+  "name": "MigrationAudit",
+  "type": "object",
+  "properties": {
+    "run_id": {
+      "type": "string",
+      "description": "Groups every row written by one migration run (header + one snapshot row per entity type + the result row)."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "header",
+        "snapshot",
+        "result"
+      ],
+      "default": "snapshot",
+      "enumColors": [
+        "blue",
+        "purple",
+        "green"
+      ],
+      "description": "header = run metadata and counts; snapshot = the pre-write state of one entity type, for rollback; result = what actually changed and the validation outcome."
+    },
+    "entity": {
+      "type": "string",
+      "description": "Entity type this row covers (Member, Gathering, JourneyItem, Activity, User)."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "snapshot",
+        "in_progress",
+        "validated",
+        "completed",
+        "blocked",
+        "rolled_back"
+      ],
+      "default": "snapshot",
+      "enumColors": [
+        "gray",
+        "yellow",
+        "blue",
+        "green",
+        "red",
+        "purple"
+      ],
+      "description": "Lifecycle of the run. blocked = a critical check failed and the retirement step was not taken."
+    },
+    "source_email": {
+      "type": "string"
+    },
+    "source_user_id": {
+      "type": "string"
+    },
+    "target_email": {
+      "type": "string"
+    },
+    "target_user_id": {
+      "type": "string"
+    },
+    "row_count": {
+      "type": "number",
+      "description": "How many records this row's payload covers."
+    },
+    "payload": {
+      "type": "object",
+      "description": "Snapshot: per-record original values of every field the migration rewrites, keyed by record id. Result: counts, conflicts and validation outcome. Never contains credentials or file bytes."
+    },
+    "notes": {
+      "type": "string"
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "finished_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "run_id",
+    "kind",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
