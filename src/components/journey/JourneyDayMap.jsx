@@ -5,7 +5,6 @@ import JourneyRouteMap from '@/components/journey/JourneyRouteMap';
 import DayMapCanvas from '@/components/agent/DayMapCanvas';
 import DayMapControls from '@/components/agent/DayMapControls';
 import DayStopList from '@/components/journey/DayStopList';
-import DayMapLegend from '@/components/journey/DayMapLegend';
 import {
   buildDayMaps, optimizeDayStops, dayTotals, reorderStops, resolveActiveDayKey, stopNumberMap, UNSCHEDULED,
 } from '@/lib/dayMap';
@@ -43,13 +42,19 @@ function Stat({ label, value }) {
 // A day chip IS the day's colour: the dot when idle, the whole chip when
 // selected — so the chip, the trajectory and the pins always read as one day.
 function Chip({ active, color, onClick, children }) {
+  // Every day button wears its day's colour even when idle: the buttons ARE the
+  // map's day legend (label, border and dot in the day colour; filled when
+  // selected), so there is no second, purely informational row of days.
+  const style = color
+    ? (active ? { backgroundColor: color, borderColor: color } : { borderColor: `${color}59`, color })
+    : undefined;
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      style={active && color ? { backgroundColor: color, borderColor: color } : undefined}
-      className={`shrink-0 inline-flex items-center gap-1.5 pl-2 pr-2.5 py-1.5 rounded-full text-xs font-semibold min-h-[36px] border transition-colors ${active ? (color ? 'text-cream' : 'bg-terra text-cream border-terra') : 'bg-foreground/5 text-foreground/65 border-transparent hover:text-foreground'}`}
+      style={style}
+      className={`shrink-0 inline-flex items-center gap-1.5 pl-2 pr-2.5 py-1.5 rounded-full text-xs font-semibold min-h-[36px] border transition-colors ${active ? (color ? 'text-cream' : 'bg-terra text-cream border-terra') : (color ? 'bg-card' : 'bg-foreground/5 text-foreground/65 border-transparent hover:text-foreground')}`}
     >
       {color && !active && <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} aria-hidden />}
       {children}
@@ -249,9 +254,6 @@ export default function JourneyDayMap({
             >
               <X className="w-5 h-5" />
             </button>
-            <div className="pointer-events-none min-w-0 flex-1 flex justify-end">
-              {day && <DayMapLegend days={days} activeKey={activeKey} />}
-            </div>
           </div>
           {chipsRow && (
             <div className="pointer-events-auto mx-2.5 mt-1.5 rounded-full border border-ink-charcoal/20 bg-card/95 overflow-hidden">
@@ -354,7 +356,6 @@ export default function JourneyDayMap({
           stops={displayStops}
           activeStopId={highlightId}
           onSelectStop={selectStop}
-          overlay={<DayMapLegend days={days} activeKey={activeKey} />}
           className={`${hc || OVERLAY_VIEWPORT_CLASS} w-full`}
         />
       ) : null}
