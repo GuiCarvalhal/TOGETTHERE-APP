@@ -1695,7 +1695,9 @@ export const ptBR = {
     unlockStop: 'Destravar {name}',
     mapFailed: 'Não foi possível carregar o mapa do dia agora.',
     clockDevice: 'Seu horário · {zone}',
-    clockPlaceHint: 'cada item mostra o horário do lugar',
+    clockPlaceHint: 'cada item mostra o horário local',
+    itemLocalTime: 'Horário local: {time}',
+    now: 'Agora',
   },
 
   cuisine: {

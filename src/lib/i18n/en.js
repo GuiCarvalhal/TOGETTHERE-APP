@@ -1713,6 +1713,8 @@ export const en = {
     mapFailed: 'The day map could not load right now.',
     clockDevice: 'Your time · {zone}',
     clockPlaceHint: 'each item shows its local time',
+    itemLocalTime: 'Event local time: {time}',
+    now: 'Now',
   },
 
   cuisine: {

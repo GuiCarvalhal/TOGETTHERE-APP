@@ -1,8 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Globe } from 'lucide-react';
-import { tzDateKey, tzAbbrAt } from '@/lib/formatPlaceTime';
-import { deviceTimeZone, zoneCityName, clockLabel, startPlaceCity } from '@/lib/agendaClock';
+import { tzDateKey, tzAbbrAt, formatTimeTz } from '@/lib/formatPlaceTime';
+import { deviceTimeZone, zoneCityName, clockLabel, startPlaceCountry } from '@/lib/agendaClock';
 import { JOURNEY_TYPES, itemParticipantUserIds } from '@/lib/gatheringHelpers';
 import { journeyIcon } from '@/lib/journeyIcons';
 import { dayColorAt } from '@/lib/dayMap';
@@ -136,6 +136,15 @@ export default function JourneyAgenda({ items = [], memberById = {}, gatheringId
   const zoneAbbr = tzAbbrAt(new Date().toISOString(), axisTz);
   const zoneLabel = zoneAbbr ? `${zoneCityName(axisTz)} · ${zoneAbbr}` : zoneCityName(axisTz);
   const model = useMemo(() => buildModel(items, tzMap, axisTz), [items, tzMap, axisTz]);
+  // A ticking "now" so the calendar can draw the current moment the way a diary
+  // does — one minute of resolution is all a calendar needs.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 60000);
+    return () => clearInterval(id);
+  }, []);
+  const todayKey = tzDateKey(now.toISOString(), axisTz);
+  const nowMinutes = minutesInTz(now.toISOString(), axisTz);
   // The day the reader was on is part of the surface's position: coming back
   // from a segment must not drop them on another day.
   const dayStoreKey = `tt-agenda-day:${gatheringId}`;
@@ -216,7 +225,10 @@ export default function JourneyAgenda({ items = [], memberById = {}, gatheringId
       {visibleDays.length > 0 && (
         // Sideways scroll only: the hour axis is pinned to the left while the
         // days move, and the page itself provides the vertical scroll.
-        <div className="overflow-x-auto tt-no-scrollbar">
+        // Only a scroller when there is something to scroll sideways: a box that
+        // declares overflow-x is a scroll container even with nothing to scroll,
+        // and on touch devices that is what swallows the page's vertical drag.
+        <div className={visibleDays.length > 1 ? 'overflow-x-auto overflow-y-hidden tt-no-scrollbar' : ''}>
           <div className="flex" style={{ minWidth: GUTTER + visibleDays.length * MIN_DAY_W }}>
             <div className="sticky left-0 z-10 shrink-0 border-r border-ink-charcoal/10 bg-background" style={{ width: GUTTER }}>
               <div className="border-b border-ink-charcoal/10" style={{ height: HEADER_H }} />
@@ -253,11 +265,11 @@ export default function JourneyAgenda({ items = [], memberById = {}, gatheringId
                     const Icon = journeyIcon(b.item.type);
                     const people = itemParticipantUserIds(b.item).map((uid) => memberById[uid]).filter(Boolean);
                     const laneW = 100 / b.laneCount;
-                    // The item's own clock, kept on the block so the axis hour
-                    // is never the only time the reader can see.
-                    const city = startPlaceCity(b.item);
-                    const placeClock = b.placeTz && b.placeTz !== axisTz
-                      ? `${city ? `${city} ` : ''}${clockLabel(minutesInTz(b.item.start_datetime, b.placeTz))}`
+                    // The axis already reads in the reader's own clock, so the
+                    // block carries ONLY the item's local time — spelled out,
+                    // with the same zone label the journey cards use (CEST-ITA).
+                    const placeClock = b.placeTz
+                      ? formatTimeTz(b.item.start_datetime, b.placeTz, startPlaceCountry(b.item))
                       : '';
                     return (
                       <Link
@@ -280,9 +292,11 @@ export default function JourneyAgenda({ items = [], memberById = {}, gatheringId
                             {b.item.title || t('common.untitled')}
                           </p>
                         </div>
-                        <p className="mt-0.5 text-[9.5px] leading-tight tabular-nums text-ink-deep/55 truncate">
-                          {clockLabel(b.start)}{placeClock ? ` · ${placeClock}` : ''}
-                        </p>
+                        {placeClock && (
+                          <p className="mt-0.5 text-[9.5px] leading-tight tabular-nums text-ink-deep/55 truncate">
+                            {t('dayMap.itemLocalTime', { time: placeClock })}
+                          </p>
+                        )}
                         {people.length > 0 && (
                           <div className="mt-1 flex items-center -space-x-1.5">
                             {people.slice(0, 3).map((p) => <MiniAvatar key={p.user_id} member={p} />)}
@@ -297,6 +311,21 @@ export default function JourneyAgenda({ items = [], memberById = {}, gatheringId
                       </Link>
                     );
                   })}
+                  {/* Now, like a diary: only on today's column, only inside the
+                      hours this grid is actually showing. */}
+                  {day.key === todayKey && nowMinutes >= from && nowMinutes <= to && (
+                    <div
+                      className="pointer-events-none absolute inset-x-0 z-10"
+                      style={{ top: (nowMinutes - from) * PX_PER_MIN }}
+                    >
+                      <div className="relative border-t-2 border-terra">
+                        <span className="absolute -left-0.5 -top-[5px] h-2 w-2 rounded-full bg-terra" />
+                        <span className="absolute -top-[9px] right-1 rounded-full bg-terra px-1.5 text-[9px] font-bold leading-[15px] tabular-nums text-cream">
+                          {t('dayMap.now')} {clockLabel(nowMinutes)}
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             ))}

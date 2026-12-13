@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import usePolling from '@/hooks/usePolling';
 import { useViewPrefs } from '@/hooks/useViewPrefs';
@@ -67,9 +67,24 @@ export default function GatheringAgenda() {
   }, [gatheringId]);
   usePolling(() => load(), 25000);
 
-  // Restore the calendar's own position once its content exists.
+  // Restore the calendar's own position once its content exists — but only if
+  // the reader has not already taken the scroll over: a restore that lands on
+  // top of their gesture is exactly what makes a page feel stuck.
+  const readerScrolled = useRef(false);
   useEffect(() => {
-    if (loading) return;
+    const mark = () => { readerScrolled.current = true; };
+    const opts = { passive: true };
+    window.addEventListener('wheel', mark, opts);
+    window.addEventListener('touchmove', mark, opts);
+    window.addEventListener('keydown', mark, opts);
+    return () => {
+      window.removeEventListener('wheel', mark);
+      window.removeEventListener('touchmove', mark);
+      window.removeEventListener('keydown', mark);
+    };
+  }, []);
+  useEffect(() => {
+    if (loading || readerScrolled.current) return;
     window.scrollTo({ top: incomingScroll ?? 0, left: 0, behavior: 'auto' });
   }, [loading, incomingScroll]);
 

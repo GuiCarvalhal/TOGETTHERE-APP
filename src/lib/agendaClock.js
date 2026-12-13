@@ -38,12 +38,16 @@ export function clockLabel(minutes) {
 
 const ROUTE_TYPES = ['flight', 'car', 'train', 'cruise'];
 
-// The city of the place an item STARTS in — what turns a bare "09:00" into
-// "Roma 09:00" without a country flag or a full address.
-export function startPlaceCity(item) {
-  if (!item) return '';
-  const place = ROUTE_TYPES.includes(item.type)
+function startPlace(item) {
+  if (!item) return null;
+  return ROUTE_TYPES.includes(item.type)
     ? (item.from_place || item.place || item.to_place)
     : (item.place || item.from_place || item.to_place);
-  return (place && place.city) || '';
+}
+
+// Country (alpha-2) of the place an item starts in — the second half of the
+// journey card's zone label ("CEST-ITA"), so the block speaks the app's language.
+export function startPlaceCountry(item) {
+  const place = startPlace(item);
+  return (place && place.country) || '';
 }
