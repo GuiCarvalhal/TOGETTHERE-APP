@@ -114,13 +114,12 @@ export default function GatheringJourney() {
   // uses it to size itself to the band under the toolbar on phones too.
   const barH = useStickyBarHeight();
   const isViewer = role === 'viewer';
-  // Viewers get forced Group scope, map OFF, images ON — the map/images
-  // toggles are hidden but the effective values still drive the content
-  // underneath (no stale map overlay, images always on).
+  // Viewers get forced Group scope and map OFF — those two drive the content
+  // underneath (no stale map overlay). Images stay the reader's own choice.
   const forced = isViewer ? journeyViewerForcedPrefs() : null;
   const effectiveScope = forced ? forced.scope : scope;
   const effectiveMapOpen = forced ? forced.mapOpen : mapOpen;
-  const effectiveImages = forced ? forced.images : images;
+  const effectiveImages = forced?.images ?? images;
 
   // Viewer member filter: in-memory off-ids keyed by gatheringId. A new
   // gathering starts with an empty off-set (all ON) — no reset render race.
