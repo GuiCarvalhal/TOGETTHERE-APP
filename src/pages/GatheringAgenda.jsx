@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import usePolling from '@/hooks/usePolling';
 import { useViewPrefs } from '@/hooks/useViewPrefs';
+import { useViewerMemberFilter } from '@/hooks/useViewerMemberFilter';
 import { useGathering } from '@/lib/gatheringContext';
 import { base44 } from '@/api/base44Client';
 import {
@@ -23,7 +24,6 @@ import { useI18n } from '@/lib/i18n';
 import { Compass } from 'lucide-react';
 
 const TYPE_FILTER_KEYS = [{ key: 'all', tk: 'common.all' }, ...JOURNEY_TYPES.map((t) => ({ key: t.key, tk: `journeyTypes.${t.key}` }))];
-const EMPTY_SET = new Set();
 
 // The journey as a calendar — its own route, so the calendar is part of the page
 // (the same app bar, gathering header, toolbar and bottom menu as the timeline)
@@ -47,7 +47,6 @@ export default function GatheringAgenda() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [typeFilter, setTypeFilter] = useState('all');
-  const [viewerOffByKey, setViewerOffByKey] = useState({});
   const [incomingScroll] = useState(() => (
     routeLocation.state?.fromJourney ? savedScroll(agendaScrollKey(gatheringId)) : null
   ));
@@ -94,13 +93,12 @@ export default function GatheringAgenda() {
   const canAdd = canAddJourney(role);
   const memberById = Object.fromEntries(members.map((m) => [m.user_id, m]));
 
-  const viewerOff = viewerOffByKey[gatheringId] || EMPTY_SET;
-  const toggleViewerOff = (uid) => {
-    const cur = viewerOffByKey[gatheringId] || new Set();
-    const next = new Set(cur);
-    if (next.has(uid)) next.delete(uid); else next.add(uid);
-    setViewerOffByKey({ ...viewerOffByKey, [gatheringId]: next });
-  };
+  // Same saved selection as the timeline (per reader and per gathering), so the
+  // calendar shows exactly the members the reader chose on the other surface.
+  const { offIds: viewerOff, toggle: toggleViewerOff } = useViewerMemberFilter(
+    gatheringId,
+    currentMember?.user_id || currentMember?.email,
+  );
 
   // Same visibility rules as the timeline: viewer roster, MINE, or GROUP.
   let visibleItems;

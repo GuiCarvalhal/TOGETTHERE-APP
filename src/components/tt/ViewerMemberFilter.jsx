@@ -9,8 +9,10 @@ import { eligibleRosterMembers } from '@/lib/gatheringHelpers';
 // on/off button (aria-pressed) with a 44px touch target. ON = ring + check
 // badge; OFF = faded opacity (distinguished beyond color). The row is bounded
 // (flex-1 min-w-0 overflow-x-auto) so many members scroll horizontally
-// without growing the page. State (off-ids) is managed by the parent and is
-// in-memory only — no backend writes, no shared pref changes.
+// without growing the page. State (off-ids) is managed by the parent through
+// useViewerMemberFilter, which saves the reader's choice per reader and per
+// gathering — so it survives moving between Journey, Agenda and an item's
+// detail. No backend writes, no shared Mine/Group pref changes.
 export default function ViewerMemberFilter({ members, offIds, onToggle }) {
   const { t } = useI18n();
   const eligible = eligibleRosterMembers(members);

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import usePolling from '@/hooks/usePolling';
 import { useViewPrefs } from '@/hooks/useViewPrefs';
+import { useViewerMemberFilter } from '@/hooks/useViewerMemberFilter';
 import { useGathering } from '@/lib/gatheringContext';
 import { base44 } from '@/api/base44Client';
 import { JOURNEY_TYPES, canAddJourney, canEditJourneyItem, journeyViewerForcedPrefs, itemParticipantUserIds, filterJourneyByMembers, eligibleRosterMembers } from '@/lib/gatheringHelpers';
@@ -44,8 +45,6 @@ const TYPE_COLOR = Object.fromEntries(JOURNEY_TYPES.map((t) => [t.key, t.color])
 const TYPE_FILTER_KEYS = [{ key: 'all', tk: 'common.all' }, ...JOURNEY_TYPES.map((t) => ({ key: t.key, tk: `journeyTypes.${t.key}` }))];
 
 function dayKey(d, tz) { return d ? tzDateKey(d, tz) : 'unscheduled'; }
-
-const EMPTY_SET = new Set();
 
 // Per-item participants as member objects — maps the shared
 // itemParticipantUserIds helper (same logic drives card avatars and the
@@ -120,19 +119,15 @@ export default function GatheringJourney() {
   const effectiveScope = forced ? forced.scope : scope;
   const effectiveImages = forced?.images ?? images;
 
-  // Viewer member filter: in-memory off-ids keyed by gatheringId. A new
-  // gathering starts with an empty off-set (all ON) — no reset render race.
-  // New participating members default ON (not in the off-set); removed members
-  // simply don't match (not in the active roster). No backend writes, no
-  // shared Mine/Group pref changes.
-  const [viewerOffByKey, setViewerOffByKey] = useState({});
-  const viewerOff = viewerOffByKey[gatheringId] || EMPTY_SET;
-  const toggleViewerOff = (uid) => {
-    const cur = viewerOffByKey[gatheringId] || new Set();
-    const next = new Set(cur);
-    if (next.has(uid)) next.delete(uid); else next.add(uid);
-    setViewerOffByKey({ ...viewerOffByKey, [gatheringId]: next });
-  };
+  // Viewer member filter: the choice of who the reader follows is saved per
+  // reader and per gathering (useViewerMemberFilter), so it survives moving
+  // between Journey, Agenda and an item's detail instead of resetting to
+  // "everyone". New participating members default ON; removed members simply
+  // don't match the active roster. No backend writes.
+  const { offIds: viewerOff, toggle: toggleViewerOff } = useViewerMemberFilter(
+    gatheringId,
+    currentMember?.user_id || currentMember?.email,
+  );
 
   async function load(silent) {
     if (!silent) { setLoading(true); setError(null); }
