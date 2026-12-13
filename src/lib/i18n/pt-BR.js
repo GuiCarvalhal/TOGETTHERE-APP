@@ -1493,6 +1493,8 @@ export const ptBR = {
     paidBy: 'Pago por',
     split: 'Dividido entre',
     noSplit: 'Ninguém dividiu ainda.',
+    // Cada linha é um grupo de despesa: uma família conta uma vez.
+    splitUnits: { one: '{count} grupo', other: '{count} grupos' },
     place: 'Local',
     receipt: 'Recibo',
     notFound: 'Esta despesa não existe mais',

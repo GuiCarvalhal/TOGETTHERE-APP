@@ -5,7 +5,7 @@ import { useExpensesData } from '@/hooks/useExpensesData';
 import { EXPENSE_CATEGORIES, canSeeExpenses, isParticipant } from '@/lib/gatheringHelpers';
 import DetailActionBar from '@/components/tt/DetailActionBar';
 import ExpenseForm from '@/components/expenses/ExpenseForm';
-import MemberAvatar from '@/components/tt/MemberAvatar';
+import UnitIdentity from '@/components/expenses/UnitIdentity';
 import AttachmentChip from '@/components/tt/AttachmentChip';
 import { Image } from '@/components/ui/image';
 import Skeleton from '@/components/tt/Skeleton';
@@ -93,6 +93,22 @@ export default function ExpenseDetail() {
   const splitRows = splits
     .map((s) => ({ split: s, member: memberById[s.member_id] }))
     .filter((r) => r.member && isParticipant(r.member.role));
+  // Rows are expense PARTIES, not people: a household with 2+ participants is
+  // ONE row whose members' splits are summed, so a family's cost is never read
+  // person by person — the same unit rule the expense form uses to pick who
+  // shares. Someone outside a family stays their own row.
+  const unitRows = [];
+  const rowByKey = {};
+  splitRows.forEach(({ split, member }) => {
+    const unit = d.unitOf?.(member.id) || null;
+    const key = unit?.key || member.id;
+    if (!rowByKey[key]) {
+      rowByKey[key] = { key, unit, members: [], amount: 0 };
+      unitRows.push(rowByKey[key]);
+    }
+    rowByKey[key].members.push(member);
+    rowByKey[key].amount += splitInBase(split);
+  });
   const disp = displayFor(exp);
   const CatIcon = CAT_ICON[exp.category] || Receipt;
   const catColor = CAT_COLOR[exp.category] || '#7a8290';
@@ -173,15 +189,9 @@ export default function ExpenseDetail() {
         <div className="tt-card-hairline p-4">
           <p className="tt-label text-ink-deep/40 mb-2.5">{t('expenseDetail.paidBy')}</p>
           {displayPayer ? (
-            <div className="flex items-center gap-3">
-              <MemberAvatar member={displayPayer} size="sm" />
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-ink-deep truncate">{displayPayer.full_name || '—'}</p>
-                {d.familyNameFor?.(displayPayer.id) && (
-                  <p className="text-xs text-ink-deep/50 truncate">{d.familyNameFor(displayPayer.id)}</p>
-                )}
-              </div>
-            </div>
+            // A payer inside a family is that family — the household is the
+            // party that paid, not one of its members.
+            <UnitIdentity unit={d.unitOf?.(displayPayer.id) || null} members={[displayPayer]} size="sm" />
           ) : (
             <p className="text-sm text-ink-deep/50">—</p>
           )}
@@ -191,19 +201,15 @@ export default function ExpenseDetail() {
         <div className="tt-card-hairline p-4">
           <div className="flex items-center justify-between mb-2.5">
             <p className="tt-label text-ink-deep/40">{t('expenseDetail.split')}</p>
-            {splitRows.length > 0 && <span className="text-xs text-ink-deep/45">{t('expenseCard.participationPeople', { count: splitRows.length })}</span>}
+            {unitRows.length > 0 && <span className="text-xs text-ink-deep/45">{t('expenseDetail.splitUnits', { count: unitRows.length })}</span>}
           </div>
-          {splitRows.length > 0 ? (
+          {unitRows.length > 0 ? (
             <ul className="space-y-2.5">
-              {splitRows.map(({ split, member }) => (
-                <li key={split.id} className="flex items-center gap-3">
-                  <MemberAvatar member={member} size="xs" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-ink-deep truncate">{member.full_name || '—'}</p>
-                    {d.familyNameFor?.(member.id) && <p className="text-[0.6875rem] text-ink-deep/45 truncate">{d.familyNameFor(member.id)}</p>}
-                  </div>
+              {unitRows.map((row) => (
+                <li key={row.key} className="flex items-center gap-3">
+                  <UnitIdentity unit={row.unit} members={row.members} />
                   <span className="text-sm font-semibold text-ink-deep whitespace-nowrap shrink-0">
-                    {fmt.formatCurrency(splitInBase(split), baseCurrency)}
+                    {fmt.formatCurrency(row.amount, baseCurrency)}
                   </span>
                 </li>
               ))}

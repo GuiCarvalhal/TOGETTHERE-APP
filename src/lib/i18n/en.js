@@ -1510,6 +1510,8 @@ export const en = {
     paidBy: 'Paid by',
     split: 'Split between',
     noSplit: 'No one is split on this yet.',
+    // Rows are parties, not people: a family counts once.
+    splitUnits: { one: '{count} group', other: '{count} groups' },
     place: 'Place',
     receipt: 'Receipt',
     notFound: 'This expense is gone',
