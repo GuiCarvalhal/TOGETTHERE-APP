@@ -129,10 +129,10 @@ describe('canInviteMembers — active participants can share invite links', () =
 });
 
 describe('journeyViewerForcedPrefs — viewer forced defaults', () => {
-  it('forces Group scope and map OFF, never the reader image preference', () => {
+  it('forces Group scope only, leaving map and images to the reader', () => {
     const p = journeyViewerForcedPrefs();
     expect(p.scope).toBe('group');
-    expect(p.mapOpen).toBe(false);
+    expect(p.mapOpen).toBeUndefined();
     expect(p.images).toBeUndefined();
   });
 });

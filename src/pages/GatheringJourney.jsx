@@ -114,11 +114,10 @@ export default function GatheringJourney() {
   // uses it to size itself to the band under the toolbar on phones too.
   const barH = useStickyBarHeight();
   const isViewer = role === 'viewer';
-  // Viewers get forced Group scope and map OFF — those two drive the content
-  // underneath (no stale map overlay). Images stay the reader's own choice.
+  // Viewers get forced Group scope (no own participation to filter by). The map
+  // and the images are the reader's own choice, so both follow the real prefs.
   const forced = isViewer ? journeyViewerForcedPrefs() : null;
   const effectiveScope = forced ? forced.scope : scope;
-  const effectiveMapOpen = forced ? forced.mapOpen : mapOpen;
   const effectiveImages = forced?.images ?? images;
 
   // Viewer member filter: in-memory off-ids keyed by gatheringId. A new
@@ -229,7 +228,7 @@ export default function GatheringJourney() {
   // writes a record — coords live in state + localStorage for the session.
   const destName = gathering?.destination_places?.[0]?.name || gathering?.destinations?.[0] || '';
   const { coords: itemCoords, pending: itemCoordsPending } = useJourneyItemCoords(
-    effectiveMapOpen ? visibleItems : [], destName
+    mapOpen ? visibleItems : [], destName
   );
   // Batch: keep the native-only item set while resolving (no per-pin flicker),
   // then swap in the augmented set once resolution finishes — a single map
@@ -264,7 +263,7 @@ export default function GatheringJourney() {
     loading: routesLoading,
     stale: routesStale,
     refresh: refreshRoutes,
-  } = useJourneyRoutes({ entries, mapLegs, mapEnabled: effectiveMapOpen });
+  } = useJourneyRoutes({ entries, mapLegs, mapEnabled: mapOpen });
   const byDay = {};
   entries.forEach((e) => {
     const k = dayKey(e.at, tzMap[e.item.id]);
@@ -400,7 +399,7 @@ export default function GatheringJourney() {
   const canAdd = canAddJourney(role);
   // Numbers come from the map's own view — all days, or the one day its chips
   // selected. Cards outside that view simply carry no number.
-  const routeNumbers = effectiveMapOpen
+  const routeNumbers = mapOpen
     ? (mapView.numbers || itemRouteNumbers(filteredMapItems))
     : itemRouteNumbers([]);
   const mapViewItems = mapView.items || filteredMapItems;
@@ -540,8 +539,8 @@ export default function GatheringJourney() {
                       <div
                         data-journey-item={entry.item.id}
                         className={pairRight ? 'col-span-1 min-w-0 [&>*]:h-full' : undefined}
-                        onMouseEnter={isDesktop && effectiveMapOpen ? () => setHoverId(entry.item.id) : undefined}
-                        onMouseLeave={isDesktop && effectiveMapOpen ? () => setHoverId(null) : undefined}
+                        onMouseEnter={isDesktop && mapOpen ? () => setHoverId(entry.item.id) : undefined}
+                        onMouseLeave={isDesktop && mapOpen ? () => setHoverId(null) : undefined}
                       >
                         <JourneyCard
                           item={entry.item}
@@ -550,7 +549,7 @@ export default function GatheringJourney() {
                           icon={journeyIcon(entry.item.type)}
                           participants={itemParticipants(entry.item, memberById)}
                           showImages={effectiveImages}
-                          routeNumber={effectiveMapOpen ? routeNumbers.get(entry.item.id) : undefined}
+                          routeNumber={mapOpen ? routeNumbers.get(entry.item.id) : undefined}
                           minHeightClass={isDesktop ? 'min-h-[10.5rem]' : undefined}
                           to={`/gathering/${gatheringId}/journey/${entry.item.id}`}
                           navState={FROM_JOURNEY_STATE}
@@ -610,8 +609,8 @@ export default function GatheringJourney() {
   // (card 1/3 + extension 2/3 sharing the row height, aligned 1:1).
   return (
     <>
-    <PageToolbar scope={scope} setScope={setScope} agendaOpen={false} setAgendaOpen={() => navigate(`/gathering/${gatheringId}/agenda`, { state: { fromJourney: true } })} showAgendaToggle mapOpen={isDesktop ? effectiveMapOpen : mapLayerOpen} setMapOpen={(v) => { if (isDesktop) { setMapOpen(v); if (!v) setMapFull(false); } else { setMapLayerOpen(v); } }} showMapToggle mapRow={null} onAdd={() => navigate(`/gathering/${gatheringId}/journey/new`)} canAdd={canAdd} switcher={viewerSwitcher} filtersActive={typeFilter !== 'all'} filterRow={<FilterChips options={TYPE_FILTER_OPTIONS} value={typeFilter} onChange={setTypeFilter} />}>
-      {mapFull ? null : isDesktop && effectiveMapOpen ? (
+    <PageToolbar scope={scope} setScope={setScope} agendaOpen={false} setAgendaOpen={() => navigate(`/gathering/${gatheringId}/agenda`, { state: { fromJourney: true } })} showAgendaToggle mapOpen={isDesktop ? mapOpen : mapLayerOpen} setMapOpen={(v) => { if (isDesktop) { setMapOpen(v); if (!v) setMapFull(false); } else { setMapLayerOpen(v); } }} showMapToggle mapRow={null} onAdd={() => navigate(`/gathering/${gatheringId}/journey/new`)} canAdd={canAdd} switcher={viewerSwitcher} filtersActive={typeFilter !== 'all'} filterRow={<FilterChips options={TYPE_FILTER_OPTIONS} value={typeFilter} onChange={setTypeFilter} />}>
+      {mapFull ? null : isDesktop && mapOpen ? (
         // Map ON. The card list stays a single column on the left and the map
         // becomes the right 2/3 panel, pinned under the measured toolbar with no
         // scroll of its own; only the card column scrolls. Hovering a card

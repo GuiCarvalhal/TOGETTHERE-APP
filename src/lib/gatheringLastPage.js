@@ -6,7 +6,10 @@
 
 import { canSeeAgent, canSeeExpenses } from '@/lib/gatheringHelpers';
 
-export const GATHERING_SECTIONS = ['agent', 'journey', 'expenses', 'members', 'settings'];
+// 'agenda' is the calendar view of the journey, but it is its own route, so it
+// is remembered on its own: a reader who plans in the calendar comes back to
+// the calendar, not to the timeline.
+export const GATHERING_SECTIONS = ['agent', 'journey', 'agenda', 'expenses', 'members', 'settings'];
 
 const KEY = (uid, gid) => `tt-gathering-lastpage:${uid}:${gid}`;
 

@@ -172,7 +172,7 @@ export default function GatheringsCaixa({
                     meta={meta}
                     role={roleOf(g.id)}
                     people={previews[g.id] || []}
-                    to={`/gathering/${g.id}/journey`}
+                    to={`/gathering/${g.id}`}
                   />
                 </div>
               ))}

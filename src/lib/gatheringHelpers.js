@@ -48,12 +48,13 @@ export function mineExpenses(expenses, currentMemberId) {
   return expenses.filter((e) => e.payer_member_id === currentMemberId);
 }
 
-// Journey viewer forced defaults: Group scope (no participation) and map OFF,
-// regardless of any stale stored preference. Images are NOT forced — they are
-// the reader's own app-wide display preference (Account > Preferences), so a
-// viewer who turned images off never sees them on again.
+// Journey viewer forced defaults: Group scope only (a viewer has no own
+// participation to filter by), regardless of any stale stored preference. The
+// map and the images are NOT forced — they are the reader's own choices, so a
+// viewer who opens the map gets it, and one who turned images off never sees
+// them on again.
 export function journeyViewerForcedPrefs() {
-  return { scope: 'group', mapOpen: false };
+  return { scope: 'group' };
 }
 
 // Per-item participant user_ids: the opt-in attendee_user_ids, or — when no

@@ -13,7 +13,7 @@ export default function PastGatheringRow({ gathering, dateLabel, last = false })
 
   return (
     <Link
-      to={`/gathering/${gathering.id}/journey`}
+      to={`/gathering/${gathering.id}`}
       className={`flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-foreground/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
         last ? '' : 'border-b border-ink-charcoal/10'
       }`}

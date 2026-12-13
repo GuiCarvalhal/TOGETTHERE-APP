@@ -127,7 +127,7 @@ export default function GatheringAgenda() {
       setScope={setScope}
       agendaOpen
       setAgendaOpen={() => navigate(`/gathering/${gatheringId}/journey`, { state: { fromAgenda: true } })}
-      showAgendaToggle={!isViewer}
+      showAgendaToggle
       onAdd={() => navigate(`/gathering/${gatheringId}/journey/new`)}
       canAdd={canAdd}
       switcher={viewerSwitcher}

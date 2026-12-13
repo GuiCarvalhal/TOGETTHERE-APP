@@ -28,7 +28,7 @@ export default function NowNextCaixa({ annotation, items = [], people = [], ongo
           </p>
         </div>
         <Link
-          to={`/gathering/${g.id}/journey`}
+          to={`/gathering/${g.id}`}
           className="shrink-0 inline-flex items-center gap-1 rounded-full bg-terra/10 text-terra-deep px-3 h-9 text-xs font-semibold hover:bg-terra/15 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {t('home.openGathering')}
