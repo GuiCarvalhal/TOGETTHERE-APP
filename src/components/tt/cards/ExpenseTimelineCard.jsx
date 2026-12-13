@@ -4,6 +4,7 @@ import { EXPENSE_CATEGORIES, isParticipant } from '@/lib/gatheringHelpers';
 import { useI18n } from '@/lib/i18n';
 import { Image } from '@/components/ui/image';
 import MemberAvatar from '@/components/tt/MemberAvatar';
+import AvatarStack from '@/components/tt/AvatarStack';
 
 const CAT_ICON = { food: UtensilsCrossed, lodging: Hotel, transport: Car, activities: Compass, other: Receipt };
 const CAT_COLOR = Object.fromEntries(EXPENSE_CATEGORIES.map((c) => [c.key, c.color]));
@@ -19,7 +20,7 @@ const CAT_COLOR = Object.fromEntries(EXPENSE_CATEGORIES.map((c) => [c.key, c.col
 // A receipt/place photo is the card's BACKGROUND (same treatment as Journey
 // cards: cover image + ink scrim), never a block stacked above the content.
 export default function ExpenseTimelineCard({
-  exp, payer, splits, members, onOpen, displayAmount, displayCurrency, showImages = true, participation,
+  exp, payer, payerUnit, splits, members, onOpen, displayAmount, displayCurrency, showImages = true, participation,
 }) {
   const { t, fmt } = useI18n();
   const memberById = Object.fromEntries((members || []).map((m) => [m.id, m]));
@@ -31,6 +32,9 @@ export default function ExpenseTimelineCard({
     .map((s) => memberById[s.member_id])
     .filter((m) => m && isParticipant(m.role));
   const displayPayer = payer && isParticipant(payer.role) ? payer : null;
+  // A payer inside a family is shown as the household (its people stacked), so
+  // the row never suggests one member paid for the whole family.
+  const payerFamily = displayPayer && payerUnit?.type === 'family' ? payerUnit : null;
   // Card image: prefer a receipt image; fall back to the persisted place photo
   // when there is no receipt or the receipt is a PDF (PDFs can't render as
   // <img>). Both URLs are stored on the expense at save time — no render calls.
@@ -79,11 +83,13 @@ export default function ExpenseTimelineCard({
           </>
         )}
         <div className="relative p-2.5 flex items-center gap-2.5">
-          {displayPayer && (
+          {payerFamily ? (
+            <div className="shrink-0"><AvatarStack people={payerFamily.members} max={2} size="sm" /></div>
+          ) : displayPayer ? (
             <div className={`rounded-full ring-2 shrink-0 ${onCover ? 'ring-white/80' : 'ring-card'}`}>
               <MemberAvatar member={displayPayer} size="sm" />
             </div>
-          )}
+          ) : null}
           <div className="min-w-0 flex-1">
             {/* 1 — title + converted value */}
             <div className="flex items-baseline gap-2">

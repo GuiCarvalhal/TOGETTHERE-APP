@@ -1465,6 +1465,7 @@ export const en = {
     noAmountsCurrency: 'No amounts to chart for this currency.',
     noData: 'No data',
     paidByMember: 'Paid by member',
+    paidBy: 'Paid by',
     byCategory: 'By category',
     ratesUnavailableMixed: 'Rates unavailable for some currencies ??? showing original amounts per currency.',
     pctOfTotal: '{pct}% of total',
@@ -1474,6 +1475,8 @@ export const en = {
     runningBalance: 'Running Balance',
     couldNotLoad: "Couldn't load balances",
     memberBalances: 'Member balances',
+    // One row per party: a family counts once.
+    balances: 'Balances',
     isOwed: 'is owed {amount}',
     owes: 'owes {amount}',
     settled: 'settled {amount}',

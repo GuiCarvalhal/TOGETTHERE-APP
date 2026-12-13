@@ -116,8 +116,16 @@ function PieChartMini({ data, colors, currency, fmt, t }) {
   );
 }
 
-export default function ExpenseGraphPanel({ expenses, memberById, expenseInBase, displayFor, baseCurrency, ratesAvailable, scope }) {
+export default function ExpenseGraphPanel({ expenses, memberById, expenseInBase, displayFor, baseCurrency, ratesAvailable, scope, unitOf }) {
   const { t, fmt } = useI18n();
+  // "Paid by" is grouped by expense PARTY: a household is one slice named by the
+  // family, so the chart never splits a family into its members.
+  const payerKey = (e) => unitOf?.(e.payer_member_id) || null;
+  const payerName = (e) => {
+    const u = payerKey(e);
+    if (u?.type === 'family') return u.name || t('expenseGraph.unknown');
+    return memberById[e.payer_member_id]?.full_name || t('expenseGraph.unknown');
+  };
   const scopeLabel = scope === 'mine' ? t('expenseGraph.yourPaid') : t('expenseGraph.allExpenses');
   const catLabel = (key) => t('expenseCategories.' + key) || t('expenseCategories.other');
 
@@ -145,8 +153,8 @@ export default function ExpenseGraphPanel({ expenses, memberById, expenseInBase,
     const byPayer = {};
     withDisplay.forEach(({ e, disp }) => {
       const amt = Number(disp.amount) || 0;
-      const key = e.payer_member_id;
-      if (!byPayer[key]) byPayer[key] = { name: memberById[key]?.full_name || t('expenseGraph.unknown'), value: 0 };
+      const key = payerKey(e)?.key || e.payer_member_id;
+      if (!byPayer[key]) byPayer[key] = { name: payerName(e), value: 0 };
       byPayer[key].value += amt;
     });
     const payerData = Object.values(byPayer).filter((d) => d.value > 0.005).sort((a, b) => b.value - a.value);
@@ -175,7 +183,7 @@ export default function ExpenseGraphPanel({ expenses, memberById, expenseInBase,
       <ViewportShell>
         <Header label={scopeLabel} total={total} currency={base} fmt={fmt} />
         <div className="flex-1 grid grid-cols-2 gap-2 min-h-0">
-          <ChartCard title={t('expenseGraph.paidByMember')} currency={base}>
+          <ChartCard title={t('expenseGraph.paidBy')} currency={base}>
             <PieChartMini data={payerData} colors={PALETTE} currency={base} fmt={fmt} t={t} />
           </ChartCard>
           <ChartCard title={t('expenseGraph.byCategory')} currency={base}>
@@ -200,8 +208,8 @@ export default function ExpenseGraphPanel({ expenses, memberById, expenseInBase,
   const byPayer = {};
   curExpenses.forEach((e) => {
     const amt = Number(e.amount) || 0;
-    const key = e.payer_member_id;
-    if (!byPayer[key]) byPayer[key] = { name: memberById[key]?.full_name || t('expenseGraph.unknown'), value: 0 };
+    const key = payerKey(e)?.key || e.payer_member_id;
+    if (!byPayer[key]) byPayer[key] = { name: payerName(e), value: 0 };
     byPayer[key].value += amt;
   });
   const payerData = Object.values(byPayer).filter((d) => d.value > 0.005).sort((a, b) => b.value - a.value);
@@ -252,7 +260,7 @@ export default function ExpenseGraphPanel({ expenses, memberById, expenseInBase,
         )}
       </div>
       <div className="flex-1 grid grid-cols-2 gap-2 min-h-0">
-        <ChartCard title={t('expenseGraph.paidByMember')} currency={activeCur}>
+        <ChartCard title={t('expenseGraph.paidBy')} currency={activeCur}>
           <PieChartMini data={payerData} colors={PALETTE} currency={activeCur} fmt={fmt} t={t} />
         </ChartCard>
         <ChartCard title={t('expenseGraph.byCategory')} currency={activeCur}>

@@ -264,6 +264,7 @@ export default function GatheringExpenses() {
                         key={exp.id}
                         exp={exp}
                         payer={memberById[exp.payer_member_id]}
+                        payerUnit={d.unitOf(exp.payer_member_id)}
                         splits={splitsByExpense[exp.id] || []}
                         members={members}
                         participation={participationOf(splitsByExpense[exp.id] || [], memberById, d.unitOf)}

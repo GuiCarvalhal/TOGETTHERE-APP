@@ -5,6 +5,8 @@ import { useI18n } from '@/lib/i18n';
 import { goBack } from '@/lib/goBack';
 import { isParticipant } from '@/lib/gatheringHelpers';
 import MemberAvatar from '@/components/tt/MemberAvatar';
+import AvatarStack from '@/components/tt/AvatarStack';
+import { firstName } from '@/components/expenses/UnitIdentity';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Skeleton from '@/components/tt/Skeleton';
 import EmptyState from '@/components/tt/EmptyState';
@@ -33,14 +35,21 @@ export default function ExpenseStatement() {
     </div>
   );
 
-  const { participantMembers, memberById, expenses, splits, baseCurrency, expenseInBase, splitInBase, unitIdsOf, familyNameFor, balanceFor } = d;
+  const { memberById, expenses, splits, baseCurrency, expenseInBase, splitInBase, unitIdsOf, familyNameFor, balanceFor, units, unitOf } = d;
   const member = memberById[selectedMember];
-  const firstName = member?.full_name?.split(' ')[0] || t('profileView.member');
+  // A statement belongs to a PARTY, not a person: a family is one party, so it is
+  // named by the household and its people are listed by first name only.
+  const unit = unitOf?.(selectedMember) || null;
+  const isFamily = unit?.type === 'family';
+  const unitNames = isFamily ? unit.members.map(firstName).filter(Boolean).join(', ') : '';
+  const displayName = isFamily ? (unit.name || unitNames || '—') : (member?.full_name || t('profileView.member'));
+  // The picker selects a party; a family keeps a representative member id in the
+  // URL so the statement math (already unit-wide) stays unchanged.
+  const selectValue = unit ? unit.members[0].id : selectedMember;
 
   // Family unit: a household's paid/share/net are reported whole for each of
   // its members, so a share assigned to the family is never halved on screen.
   const unitIds = new Set(unitIdsOf(selectedMember));
-  const familyName = familyNameFor(selectedMember);
   const paid = expenses.filter((e) => unitIds.has(e.payer_member_id));
   const unitSplits = splits.filter((s) => unitIds.has(s.member_id));
   const shareExpIds = new Set(unitSplits.map((s) => s.expense_id));
@@ -57,7 +66,10 @@ export default function ExpenseStatement() {
     // Viewers never appear in an expense list: a legacy viewer payer is kept in
     // the balance math but filtered from the displayed payer name.
     const payerMember = memberById[exp.payer_member_id];
-    const payerName = payerMember && isParticipant(payerMember.role) ? payerMember.full_name : '—';
+    // A payer inside a family is named by the household, never by one member.
+    const payerName = payerMember && isParticipant(payerMember.role)
+      ? (familyNameFor(exp.payer_member_id) || payerMember.full_name)
+      : '—';
     return (
     <div className="tt-card p-3 flex items-center gap-3">
       <div className="min-w-0 flex-1">
@@ -82,14 +94,21 @@ export default function ExpenseStatement() {
       {/* Member selector + summary */}
       <section className="tt-card p-4 space-y-3">
         <div className="flex items-center gap-3">
-          <MemberAvatar member={member} size="md" />
+          {isFamily ? <AvatarStack people={unit.members} max={3} size="md" /> : <MemberAvatar member={member} size="md" />}
           <Select
-            value={selectedMember}
+            value={selectValue}
             onValueChange={(v) => { setSelectedMember(v); navigate(`/gathering/${id}/expenses/statement/${v}`, { replace: true }); }}
           >
             <SelectTrigger className="bg-cream-pale border-ink-charcoal/20 text-ink-deep flex-1 h-10"><SelectValue /></SelectTrigger>
             <SelectContent>
-              {participantMembers.map((m) => <SelectItem key={m.id} value={m.id}>{m.full_name}</SelectItem>)}
+              {/* Parties, not people: a family is one option, named by the family. */}
+              {units.map((u) => (
+                <SelectItem key={u.key} value={u.members[0].id}>
+                  {u.type === 'family'
+                    ? (u.name || u.members.map(firstName).filter(Boolean).join(', '))
+                    : (u.members[0].full_name || t('account.member'))}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
@@ -110,17 +129,17 @@ export default function ExpenseStatement() {
           </div>
         </div>
         <p className="text-xs text-ink-deep/55">
-          {net > 0.01 ? t('expenseStatement.isOwed', { name: firstName, amount: fmt.formatCurrency(net, baseCurrency) }) : net < -0.01 ? t('expenseStatement.owes', { name: firstName, amount: fmt.formatCurrency(Math.abs(net), baseCurrency) }) : t('expenseStatement.settledUp', { name: firstName })}
+          {net > 0.01 ? t('expenseStatement.isOwed', { name: displayName, amount: fmt.formatCurrency(net, baseCurrency) }) : net < -0.01 ? t('expenseStatement.owes', { name: displayName, amount: fmt.formatCurrency(Math.abs(net), baseCurrency) }) : t('expenseStatement.settledUp', { name: displayName })}
         </p>
-        {familyName && (
-          <p className="text-[0.6875rem] text-ink-deep/45">{t('expenseStatement.familyNote', { name: familyName })}</p>
+        {isFamily && unitNames && (
+          <p className="text-[0.6875rem] text-ink-deep/45 truncate">{unitNames}</p>
         )}
       </section>
 
       <section>
-        <h3 className="tt-label text-foreground/50 mb-2.5">{t('expenseStatement.paidBy', { name: firstName })}</h3>
+        <h3 className="tt-label text-foreground/50 mb-2.5">{t('expenseStatement.paidBy', { name: displayName })}</h3>
         {paid.length === 0 ? (
-          <EmptyState icon={FileText} title={t('expenseStatement.nothingPaid')} body={t('expenseStatement.nothingPaidBody', { name: firstName })} />
+          <EmptyState icon={FileText} title={t('expenseStatement.nothingPaid')} body={t('expenseStatement.nothingPaidBody', { name: displayName })} />
         ) : (
           <div className="space-y-3">
             {paid.map((exp) => <Row key={exp.id} exp={exp} showShare={exp.payer_member_id !== selectedMember} />)}
@@ -129,9 +148,9 @@ export default function ExpenseStatement() {
       </section>
 
       <section>
-        <h3 className="tt-label text-foreground/50 mb-2.5">{t('expenseStatement.sharedWith', { name: firstName })}</h3>
+        <h3 className="tt-label text-foreground/50 mb-2.5">{t('expenseStatement.sharedWith', { name: displayName })}</h3>
         {sharedWith.length === 0 ? (
-          <EmptyState icon={FileText} title={t('expenseStatement.noShared')} body={t('expenseStatement.noSharedBody', { name: firstName })} />
+          <EmptyState icon={FileText} title={t('expenseStatement.noShared')} body={t('expenseStatement.noSharedBody', { name: displayName })} />
         ) : (
           <div className="space-y-3">
             {sharedWith.map((exp) => <Row key={exp.id} exp={exp} showShare />)}

@@ -1448,6 +1448,7 @@ export const ptBR = {
     noAmountsCurrency: 'Nenhum valor para gr??fico nesta moeda.',
     noData: 'Sem dados',
     paidByMember: 'Pago por membro',
+    paidBy: 'Pago por',
     byCategory: 'Por categoria',
     ratesUnavailableMixed: 'Taxas indispon??veis para algumas moedas ??? mostrando valores originais por moeda.',
     pctOfTotal: '{pct}% do total',
@@ -1457,6 +1458,8 @@ export const ptBR = {
     runningBalance: 'Saldo acumulado',
     couldNotLoad: 'N??o foi poss??vel carregar os saldos',
     memberBalances: 'Saldos dos membros',
+    // Cada linha é um grupo: a família conta uma vez.
+    balances: 'Saldos',
     isOwed: 'est?? credor de {amount}',
     owes: 'deve {amount}',
     settled: 'acertado {amount}',

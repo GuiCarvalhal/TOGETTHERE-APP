@@ -211,6 +211,7 @@ export function useExpensesData() {
     participantMembers, memberById, expenseById,
     expenseInBase, splitInBase, displayFor,
     balances, settle, splitsByExpense,
+    units: unitIndex.units,
     unitIdsOf, unitOf, familyNameFor, balanceFor,
   };
 }

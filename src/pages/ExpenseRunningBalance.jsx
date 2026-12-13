@@ -11,6 +11,7 @@ import AvatarStack from '@/components/tt/AvatarStack';
 import CurrencySelect from '@/components/expenses/CurrencySelect';
 import DetailActionBar from '@/components/tt/DetailActionBar';
 import ExpenseGraphPanel from '@/components/expenses/ExpenseGraphPanel';
+import { firstName } from '@/components/expenses/UnitIdentity';
 import { Button } from '@/components/ui/button';
 import Skeleton from '@/components/tt/Skeleton';
 import {
@@ -48,7 +49,7 @@ export default function ExpenseRunningBalance() {
     </div>
   );
 
-  const { participantMembers, settle, baseCurrency, changeBaseCurrency, currencyOptions, ratesAvailable, ratesLoading, ratesAsOf, balanceFor, unitOf, currentMember, expenses, memberById, expenseInBase, displayFor } = d;
+  const { units, settle, baseCurrency, changeBaseCurrency, currencyOptions, ratesAvailable, ratesLoading, ratesAsOf, balanceFor, unitOf, currentMember, expenses, memberById, expenseInBase, displayFor } = d;
 
   // Gathering-level edit/delete: same gate as the settings page (owner only) and
   // the same delete function it calls, so nothing about permissions changes.
@@ -147,6 +148,7 @@ export default function ExpenseRunningBalance() {
           baseCurrency={baseCurrency}
           ratesAvailable={ratesAvailable}
           scope={scope}
+          unitOf={unitOf}
         />
       )}
 
@@ -157,24 +159,28 @@ export default function ExpenseRunningBalance() {
       </p>
 
       <section>
-        <h3 className="tt-label text-foreground/50 mb-2.5">{t('expenseBalance.memberBalances')}</h3>
+        <h3 className="tt-label text-foreground/50 mb-2.5">{t('expenseBalance.balances')}</h3>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {participantMembers.map((m) => {
-            // Each member of a family sees the household's whole balance.
-            const bal = balanceFor(m.id) || 0;
-            const family = unitOf(m.id)?.type === 'family' ? unitOf(m.id) : null;
+          {/* ONE card per expense PARTY: a household is a single card carrying its
+              whole balance (its members' balances summed), never one card per
+              person — so a family is never read as separate individuals. */}
+          {units.map((u) => {
+            const rep = u.members[0];
+            const isFamily = u.type === 'family';
+            const names = u.members.map(firstName).filter(Boolean).join(', ');
+            const bal = balanceFor(rep.id) || 0;
             const positive = bal > 0.01;
             const negative = bal < -0.01;
             return (
               <button
-                key={m.id}
-                onClick={() => navigate(`/gathering/${id}/expenses/statement/${m.id}`)}
+                key={u.key}
+                onClick={() => navigate(`/gathering/${id}/expenses/statement/${rep.id}`)}
                 className="tt-card p-3.5 flex items-center gap-3 text-left hover:border-terra/30 transition-colors"
               >
-                <MemberAvatar member={m} size="md" />
+                {isFamily ? <AvatarStack people={u.members} max={3} size="md" /> : <MemberAvatar member={rep} size="md" />}
                 <div className="min-w-0">
-                  <p className="font-semibold text-ink-deep text-sm truncate">{m.full_name}</p>
-                  {family && <p className="text-[0.625rem] text-ink-deep/45 truncate">{family.name}</p>}
+                  <p className="font-semibold text-ink-deep text-sm truncate">{isFamily ? (u.name || names || '—') : (rep.full_name || '—')}</p>
+                  {isFamily && names && <p className="text-[0.625rem] text-ink-deep/45 truncate">{names}</p>}
                   <p className={`text-sm font-semibold ${positive ? 'text-terra-deep' : negative ? 'text-ink-deep/70' : 'text-ink-deep/40'}`}>
                     {positive ? t('expenseBalance.isOwed', { amount: fmt.formatCurrency(Math.abs(bal), baseCurrency) }) : negative ? t('expenseBalance.owes', { amount: fmt.formatCurrency(Math.abs(bal), baseCurrency) }) : t('expenseBalance.settled', { amount: fmt.formatCurrency(Math.abs(bal), baseCurrency) })}
                   </p>
