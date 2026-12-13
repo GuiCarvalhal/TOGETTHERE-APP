@@ -1711,6 +1711,8 @@ export const en = {
     lockStop: 'Lock {name}',
     unlockStop: 'Unlock {name}',
     mapFailed: 'The day map could not load right now.',
+    clockDevice: 'Your time · {zone}',
+    clockPlaceHint: 'each item shows its local time',
   },
 
   cuisine: {

@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { tzDateKey } from '@/lib/formatPlaceTime';
+import { Globe } from 'lucide-react';
+import { tzDateKey, tzAbbrAt } from '@/lib/formatPlaceTime';
+import { deviceTimeZone, zoneCityName, clockLabel, startPlaceCity } from '@/lib/agendaClock';
 import { JOURNEY_TYPES, itemParticipantUserIds } from '@/lib/gatheringHelpers';
 import { journeyIcon } from '@/lib/journeyIcons';
 import { dayColorAt } from '@/lib/dayMap';
@@ -26,9 +28,16 @@ import { useI18n } from '@/lib/i18n';
 //  · desktop / landscape tablet — "All days" is offered so the whole journey
 //    reads side by side.
 //
-// A block carries only its type (icon + tint), its title and the participants.
-// Items with no start time cannot sit on an axis: they are listed as chips
-// above the grid instead of being dropped.
+// A block carries only its type (icon + tint), its title, its two clocks and the
+// participants. Items with no start time cannot sit on an axis: they are listed
+// as chips above the grid instead of being dropped.
+//
+// THE CLOCK: the axis runs on the VIEWER'S device timezone, because the question
+// a calendar answers is "when is this for me". That is stated on the surface
+// (the zone chip pinned under the day menu) and every block still shows the
+// item's own place time ("09:00 Roma") next to the axis hour, so a reader in
+// Brazil sees a 09:00 flight in Rome sitting at 05:00 with neither clock hidden.
+// Days are grouped in that same clock, so a red-eye can land on the day before.
 const ALL = '__all__';
 const HOUR_PX = 56;
 const PX_PER_MIN = HOUR_PX / 60;
@@ -73,20 +82,27 @@ function assignLanes(blocks) {
   return byDay;
 }
 
-function buildModel(items, tzMap) {
+function buildModel(items, tzMap, axisTz) {
   const timed = [];
   const untimed = [];
   items.forEach((it) => {
     if (!it.start_datetime) { untimed.push(it); return; }
-    const tz = tzMap[it.id];
-    const day = tzDateKey(it.start_datetime, tz);
-    const start = minutesInTz(it.start_datetime, tz);
-    let end = it.end_datetime ? minutesInTz(it.end_datetime, tz) : start + 60;
-    // An item ending on another day (a stay) runs to the end of its start day.
-    const continues = it.end_datetime ? tzDateKey(it.end_datetime, tz) !== day : false;
-    if (continues) end = 1440;
-    if (end <= start) end = Math.min(1440, start + 60);
-    timed.push({ item: it, day, start, end, continues });
+    // The DAY and the POSITION are both read on the axis clock (the viewer's),
+    // so the grid answers "when is this for me". The item's own place clock
+    // travels with the block as its second line.
+    const day = tzDateKey(it.start_datetime, axisTz);
+    const start = minutesInTz(it.start_datetime, axisTz);
+    // Height is REAL elapsed time, from the stored instants — never the
+    // difference of two wall clocks: a Rome→Dubai flight must not look longer
+    // than it is just because the two clocks disagree.
+    const startMs = new Date(it.start_datetime).getTime();
+    const endMs = it.end_datetime ? new Date(it.end_datetime).getTime() : 0;
+    const elapsed = endMs > startMs ? Math.round((endMs - startMs) / 60000) : 0;
+    let end = elapsed ? start + elapsed : start + 60;
+    // An item running past midnight (a stay, a red-eye) fills its start day.
+    const continues = end > 1440;
+    end = Math.min(1440, Math.max(end, start + 30));
+    timed.push({ item: it, day, start, end, continues, placeTz: tzMap[it.id] || null });
   });
 
   const keys = [...new Set(timed.map((b) => b.day))].sort();
@@ -115,7 +131,11 @@ function MiniAvatar({ member }) {
 
 export default function JourneyAgenda({ items = [], memberById = {}, gatheringId, tzMap = {}, wide = false, stickyTop }) {
   const { t, fmt } = useI18n();
-  const model = useMemo(() => buildModel(items, tzMap), [items, tzMap]);
+  // The axis runs on the viewer's own clock, and says so (see the zone chip).
+  const axisTz = useMemo(() => deviceTimeZone(), []);
+  const zoneAbbr = tzAbbrAt(new Date().toISOString(), axisTz);
+  const zoneLabel = zoneAbbr ? `${zoneCityName(axisTz)} · ${zoneAbbr}` : zoneCityName(axisTz);
+  const model = useMemo(() => buildModel(items, tzMap, axisTz), [items, tzMap, axisTz]);
   // The day the reader was on is part of the surface's position: coming back
   // from a segment must not drop them on another day.
   const dayStoreKey = `tt-agenda-day:${gatheringId}`;
@@ -146,21 +166,28 @@ export default function JourneyAgenda({ items = [], memberById = {}, gatheringId
   return (
     <div>
       {model.days.length > 0 && (
-        <div
-          className="-mx-4 sm:-mx-6 sticky z-20 flex items-center gap-1.5 overflow-x-auto tt-no-scrollbar border-b border-ink-charcoal/15 bg-background px-4 sm:px-6 py-2"
-          style={{ top: stickyTop }}
-          role="group"
-          aria-label={t('dayMap.daysLabel')}
-        >
-          {wide && (
-            <DayChip active={activeKey === ALL} onClick={() => pickDay(ALL)}>{t('dayMap.allDays')}</DayChip>
-          )}
-          {model.days.map((d) => (
-            <DayChip key={d.key} active={d.key === activeKey} color={d.color} onClick={() => pickDay(d.key)}>
-              {t('dayMap.day', { n: d.index + 1 })}
-              <span className="font-normal opacity-90">{fmt.formatDate(d.key)}</span>
-            </DayChip>
-          ))}
+        <div className="-mx-4 sm:-mx-6 sticky z-20 border-b border-ink-charcoal/15 bg-background" style={{ top: stickyTop }}>
+          <div
+            className="flex items-center gap-1.5 overflow-x-auto tt-no-scrollbar px-4 sm:px-6 py-2"
+            role="group"
+            aria-label={t('dayMap.daysLabel')}
+          >
+            {wide && (
+              <DayChip active={activeKey === ALL} onClick={() => pickDay(ALL)}>{t('dayMap.allDays')}</DayChip>
+            )}
+            {model.days.map((d) => (
+              <DayChip key={d.key} active={d.key === activeKey} color={d.color} onClick={() => pickDay(d.key)}>
+                {t('dayMap.day', { n: d.index + 1 })}
+                <span className="font-normal opacity-90">{fmt.formatDate(d.key)}</span>
+              </DayChip>
+            ))}
+          </div>
+          {/* Which clock the axis is on — stated, never assumed. */}
+          <div className="flex items-center gap-1.5 px-4 sm:px-6 pb-2 text-[10px] text-ink-deep/55">
+            <Globe className="w-3 h-3 shrink-0" />
+            <span className="font-semibold text-ink-deep/70 truncate">{t('dayMap.clockDevice', { zone: zoneLabel })}</span>
+            <span className="hidden sm:inline truncate">· {t('dayMap.clockPlaceHint')}</span>
+          </div>
         </div>
       )}
 
@@ -226,6 +253,12 @@ export default function JourneyAgenda({ items = [], memberById = {}, gatheringId
                     const Icon = journeyIcon(b.item.type);
                     const people = itemParticipantUserIds(b.item).map((uid) => memberById[uid]).filter(Boolean);
                     const laneW = 100 / b.laneCount;
+                    // The item's own clock, kept on the block so the axis hour
+                    // is never the only time the reader can see.
+                    const city = startPlaceCity(b.item);
+                    const placeClock = b.placeTz && b.placeTz !== axisTz
+                      ? `${city ? `${city} ` : ''}${clockLabel(minutesInTz(b.item.start_datetime, b.placeTz))}`
+                      : '';
                     return (
                       <Link
                         key={b.item.id}
@@ -247,6 +280,9 @@ export default function JourneyAgenda({ items = [], memberById = {}, gatheringId
                             {b.item.title || t('common.untitled')}
                           </p>
                         </div>
+                        <p className="mt-0.5 text-[9.5px] leading-tight tabular-nums text-ink-deep/55 truncate">
+                          {clockLabel(b.start)}{placeClock ? ` · ${placeClock}` : ''}
+                        </p>
                         {people.length > 0 && (
                           <div className="mt-1 flex items-center -space-x-1.5">
                             {people.slice(0, 3).map((p) => <MiniAvatar key={p.user_id} member={p} />)}
