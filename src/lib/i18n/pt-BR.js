@@ -261,6 +261,10 @@ export const ptBR = {
       // O portão vem no feed ou não vem: nunca prometa um horário para ele.
       flightGateNotYet: 'No horário · portão ainda não divulgado',
       flightGateNotYetWithTerminal: 'No horário · terminal {terminal} · portão ainda não divulgado',
+      // Aeroportos cujo feed nunca traz portão (hubs dos EUA): o portão não
+      // está atrasado, ele não existe nos dados — então apontamos o painel.
+      flightGateOnBoard: 'No horário · portão no painel do aeroporto',
+      flightGateOnBoardWithTerminal: 'No horário · terminal {terminal} · portão no painel do aeroporto',
       flightNoFeed: 'Sem status ao vivo · confira o portão no painel do aeroporto',
       flightNoLive: 'Sem status ao vivo neste aeroporto · confira o portão no painel',
       flightNoLiveWithTerminal: 'Sem status ao vivo neste aeroporto · terminal {terminal} · confira o portão no painel',
@@ -1378,6 +1382,7 @@ export const ptBR = {
     noUpdate: 'Sem atualização',
     noUpdateHint: 'Passou do horário previsto e a companhia não publicou um novo status. Horário e terminal são os últimos divulgados.',
     gateNotPublished: 'Portão não publicado',
+    gateOnBoard: 'Portão no painel do aeroporto',
     status: {
       scheduled: 'Programado',
       checkIn: 'Check-in',

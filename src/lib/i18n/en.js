@@ -276,6 +276,10 @@ export const en = {
       // it: the airline may publish it much earlier, or never through this feed.
       flightGateNotYet: 'On time · gate not published yet',
       flightGateNotYetWithTerminal: 'On time · terminal {terminal} · gate not published yet',
+      // Airports whose feed never carries a gate (US hubs): the gate is not
+      // late, it is simply not in the data, so point at the airport board.
+      flightGateOnBoard: 'On time · gate on the airport board',
+      flightGateOnBoardWithTerminal: 'On time · terminal {terminal} · gate on the airport board',
       // No live feed at all for this flight (e.g. the segment stores the
       // airline's booking code instead of a flight number).
       flightNoFeed: 'No live status · check the gate on the airport board',
@@ -1395,6 +1399,7 @@ export const en = {
     noUpdate: 'No update yet',
     noUpdateHint: 'Past the scheduled time and the airline has not posted a new status. Times and terminal are the last published.',
     gateNotPublished: 'Gate not published',
+    gateOnBoard: 'Gate on the airport board',
     status: {
       scheduled: 'Scheduled',
       checkIn: 'Check-in',

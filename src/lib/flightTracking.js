@@ -66,6 +66,18 @@ export function freshness({ updatedMs, nowMs = Date.now() } = {}) {
   return { level, minutes };
 }
 
+// Whether the flight feed can publish a GATE for a departure in this country.
+// AeroDataBox publishes gates at European airports (AMS 134/140, FRA 135/139)
+// but has no gate data at all for the US: eight US hubs (MIA, JFK, LAX, ATL,
+// ORD, DFW, BOS, MCO) returned zero gates across 1,000+ departures. So for a US
+// departure the gate is not "late" — it never arrives, and the app must send
+// the reader to the airport board instead of promising one.
+const NO_GATE_COUNTRIES = new Set(['US', 'USA']);
+
+export function providerHasGates(country) {
+  return !NO_GATE_COUNTRIES.has(String(country || '').trim().toUpperCase());
+}
+
 const toRad = (deg) => (deg * Math.PI) / 180;
 const toDeg = (rad) => (rad * 180) / Math.PI;
 const toVec = (lat, lng) => {

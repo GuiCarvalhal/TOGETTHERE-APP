@@ -1,6 +1,6 @@
 import { formatTimeOnly, tzLabel } from './formatPlaceTime';
 import { flightStatusKey, OPERATIONAL_STATUSES } from './flightStatusLabel';
-import { fieldConfidence } from './flightTracking';
+import { fieldConfidence, providerHasGates } from './flightTracking';
 import { formatDistanceMeters } from './journeyDistance';
 import { alpha2ToAlpha3 } from './isoCountries';
 
@@ -249,6 +249,8 @@ function flightBullets({ item, live, unit, t, now }) {
   const arrTz = text(item.to_place?.tz) || text(live?.destination?.tz);
   // Alpha-3 country of the departure airport, for the "PST-USA" zone label.
   const depCountry = text(item.from_place?.country_alpha3) || alpha2ToAlpha3(item.from_place?.country);
+  // Whether a gate can come from this departure airport's feed at all.
+  const gatesAvailable = providerHasGates(text(item.from_place?.country) || depCountry);
   const flight = live?.flight || null;
   const dep = flight?.departure || null;
   const terminal = text(dep?.terminal);
@@ -322,11 +324,12 @@ function flightBullets({ item, live, unit, t, now }) {
     } else if (statusKey) {
       // The feed answered and the gate is simply not out yet: report the
       // terminal when there is one, without inventing an hour for the gate.
-      primary.push({
-        id: 'status',
-        icon: 'status',
-        text: t(terminal ? 'home.brief.flightGateNotYetWithTerminal' : 'home.brief.flightGateNotYet', { terminal }),
-      });
+      // At airports whose feed never carries a gate, "not published yet" is a
+      // promise the data will never keep, so it points at the airport board.
+      const key = !gatesAvailable
+        ? (terminal ? 'home.brief.flightGateOnBoardWithTerminal' : 'home.brief.flightGateOnBoard')
+        : (terminal ? 'home.brief.flightGateNotYetWithTerminal' : 'home.brief.flightGateNotYet');
+      primary.push({ id: 'status', icon: 'status', text: t(key, { terminal }) });
     } else {
       // No live feed at all for this flight (the airline's booking code was
       // stored instead of a flight number, or the provider has no match yet):

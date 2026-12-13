@@ -6,7 +6,7 @@ import { useI18n } from '@/lib/i18n';
 import { formatOffsetLocal, formatOffsetTime } from '@/lib/formatPlaceTime';
 import { flightStatusKey, FLIGHT_STATUS_TONE, OPERATIONAL_STATUSES } from '@/lib/flightStatusLabel';
 import {
-  chipKey, fieldConfidence, freshness, trackingPhase,
+  chipKey, fieldConfidence, freshness, providerHasGates, trackingPhase,
 } from '@/lib/flightTracking';
 
 // Provider local strings look like "2026-11-26 23:15-03:00".
@@ -43,6 +43,10 @@ export default function FlightStatusCard({ flightNumber, date, departureAt, orig
   // any network call.
   const depTz = originTimezone || null;
   const arrTz = destinationTimezone || null;
+  // Some departure airports never publish a gate through this feed (see
+  // providerHasGates): there the gate line points at the airport board instead
+  // of claiming the gate is "not published yet".
+  const gatesAvailable = providerHasGates(originCountry);
 
   // The function owns the refresh cadence (6h, or every load inside the 4h
   // departure window), so opening this card costs nothing until the window
@@ -168,8 +172,8 @@ export default function FlightStatusCard({ flightNumber, date, departureAt, orig
           <p className="text-xs text-ink-deep/55">{dep.airport || dep.iata || '—'}</p>
           <p className="text-xs text-ink-deep/65 mt-1 flex items-center gap-1"><Clock className="w-3 h-3 shrink-0" />{formatOffsetLocal(dep.actual || dep.revised || dep.scheduled, depTz, originCountry) || '—'}</p>
           {(dep.actual || dep.revised) && dep.scheduled && (dep.actual || dep.revised) !== dep.scheduled && <p className="text-[0.625rem] text-ink-deep/40 mt-0.5">{t('flightStatus.sched', { time: formatOffsetTime(dep.scheduled, depTz, originCountry) })}</p>}
-          {(dep.terminal || dep.gate) && (
-            <p className="text-xs font-semibold text-ink-deep mt-1.5">{dep.terminal && t('flightStatus.terminal', { terminal: dep.terminal })}{dep.terminal && dep.gate && ' · '}{dep.gate && t('flightStatus.gate', { gate: dep.gate })}{!dep.gate && !moving && <>{dep.terminal && ' · '}<span className="font-normal text-ink-deep/50">{t('flightStatus.gateNotPublished')}</span></>}{gateConf !== 'none' && <span className="font-normal text-ink-deep/45"> · {t(`flightStatus.confidence.${gateConf}`)}</span>}</p>
+          {(dep.terminal || dep.gate || !gatesAvailable) && (
+            <p className="text-xs font-semibold text-ink-deep mt-1.5">{dep.terminal && t('flightStatus.terminal', { terminal: dep.terminal })}{dep.terminal && dep.gate && ' · '}{dep.gate && t('flightStatus.gate', { gate: dep.gate })}{!dep.gate && !moving && <>{dep.terminal && ' · '}<span className="font-normal text-ink-deep/50">{t(gatesAvailable ? 'flightStatus.gateNotPublished' : 'flightStatus.gateOnBoard')}</span></>}{gateConf !== 'none' && <span className="font-normal text-ink-deep/45"> · {t(`flightStatus.confidence.${gateConf}`)}</span>}</p>
           )}
         </div>
         <div className="tt-ink-panel p-3 min-w-0">
