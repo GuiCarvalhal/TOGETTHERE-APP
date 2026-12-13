@@ -66,6 +66,7 @@ export default function JourneyDayMap({
   items = [], gatheringId, tzMap = {},
   routeLegs = {}, routesLoading = false, routesStale = false, itemsPending = 0,
   highlightItemId = null, onToggleFullscreen, onFocusItem, onViewChange,
+  onRefreshRoutes, refreshingRoutes = false,
   className = '', heightClass, fullscreen = false,
   floating = false, onClose,
 }) {
@@ -345,6 +346,8 @@ export default function JourneyDayMap({
       routesStale={day ? false : routesStale}
       highlightItemId={highlightId}
       onToggleFullscreen={onToggleFullscreen}
+      onRefreshRoutes={onRefreshRoutes}
+      refreshingRoutes={refreshingRoutes}
       fullscreen={fullscreen}
       className={className}
       heightClass={heightClass}

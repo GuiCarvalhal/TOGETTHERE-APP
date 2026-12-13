@@ -699,6 +699,8 @@ export const en = {
     fullscreenMap: 'Expand map',
     exitFullscreenMap: 'Exit full screen',
     refreshRoutes: 'Refresh routes and travel times',
+    showAgenda: 'Calendar view',
+    showTimeline: 'Timeline view',
     showGraph: 'Show graph',
     hideGraph: 'Hide graph',
     showCoverImages: 'Show cover images',

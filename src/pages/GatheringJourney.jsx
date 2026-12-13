@@ -12,6 +12,7 @@ import JourneyCard from '@/components/tt/cards/JourneyCard';
 import JourneyDayHeader from '@/components/journey/JourneyDayHeader';
 import JourneyLegRow from '@/components/journey/JourneyLegRow';
 import JourneyDayMap from '@/components/journey/JourneyDayMap';
+import JourneyAgenda from '@/components/journey/JourneyAgenda';
 import { invalidateHomeShell } from '@/lib/homeShellCache';
 import { consumeJourneyDay, consumeJourneyReturn, FROM_JOURNEY_STATE, pickLandingDay, todayKeyInTz } from '@/lib/journeyScrollTarget';
 import FullscreenMapLayer from '@/components/journey/FullscreenMapLayer';
@@ -89,6 +90,10 @@ export default function GatheringJourney() {
   // toolbar stay in place, the map fills everything below them (over the
   // floating bottom tab bar). The same control on the map collapses it again.
   const [mapFull, setMapFull] = useState(false);
+  // Calendar view: the itinerary drawn on an hour axis, one column per day.
+  // One surface at a time — opening the calendar closes the map, and opening
+  // the map closes the calendar.
+  const [agendaOpen, setAgendaOpen] = useState(false);
   // Full screen map also collapses the gathering's cover header, so the map
   // owns every pixel below the app bar. Restored when the map shrinks back.
   const { setCompactHeader } = useOutletContext() || {};
@@ -594,8 +599,15 @@ export default function GatheringJourney() {
   // (card 1/3 + extension 2/3 sharing the row height, aligned 1:1).
   return (
     <>
-    <PageToolbar scope={scope} setScope={setScope} mapOpen={isDesktop ? effectiveMapOpen : mapLayerOpen} setMapOpen={(v) => { if (isDesktop) { setMapOpen(v); if (!v) setMapFull(false); } else { setMapLayerOpen(v); } }} showMapToggle={!isViewer} mapRow={null} onAdd={() => navigate(`/gathering/${gatheringId}/journey/new`)} canAdd={canAdd} switcher={viewerSwitcher} onRefreshRoutes={refreshRoutes} refreshingRoutes={routesLoading} filtersActive={typeFilter !== 'all'} filterRow={<FilterChips options={TYPE_FILTER_OPTIONS} value={typeFilter} onChange={setTypeFilter} />}>
-      {mapFull ? null : isDesktop && effectiveMapOpen ? (
+    <PageToolbar scope={scope} setScope={setScope} agendaOpen={agendaOpen} setAgendaOpen={(v) => { setAgendaOpen(v); if (v) { setMapOpen(false); setMapLayerOpen(false); setMapFull(false); } }} showAgendaToggle={!isViewer} mapOpen={isDesktop ? effectiveMapOpen : mapLayerOpen} setMapOpen={(v) => { setAgendaOpen(false); if (isDesktop) { setMapOpen(v); if (!v) setMapFull(false); } else { setMapLayerOpen(v); } }} showMapToggle={!isViewer} mapRow={null} onAdd={() => navigate(`/gathering/${gatheringId}/journey/new`)} canAdd={canAdd} switcher={viewerSwitcher} filtersActive={typeFilter !== 'all'} filterRow={<FilterChips options={TYPE_FILTER_OPTIONS} value={typeFilter} onChange={setTypeFilter} />}>
+      {mapFull ? null : agendaOpen && filteredItems.length > 0 ? (
+        <JourneyAgenda
+          items={filteredItems}
+          memberById={memberById}
+          gatheringId={gatheringId}
+          tzMap={tzMap}
+        />
+      ) : isDesktop && effectiveMapOpen ? (
         // Map ON. The card list stays a single column on the left and the map
         // becomes the right 2/3 panel, pinned under the measured toolbar with no
         // scroll of its own; only the card column scrolls. Hovering a card
@@ -625,6 +637,8 @@ export default function GatheringJourney() {
               routeLegs={mapRoutes}
               routesLoading={routesLoading}
               routesStale={routesStale}
+              onRefreshRoutes={refreshRoutes}
+              refreshingRoutes={routesLoading}
               highlightItemId={hoverId}
               onToggleFullscreen={() => setMapFull(true)}
               onFocusItem={focusItem}
@@ -676,6 +690,8 @@ export default function GatheringJourney() {
         routeLegs={mapRoutes}
         routesLoading={routesLoading}
         routesStale={routesStale}
+        onRefreshRoutes={refreshRoutes}
+        refreshingRoutes={routesLoading}
         onFocusItem={focusItem}
         onViewChange={setMapView}
       />

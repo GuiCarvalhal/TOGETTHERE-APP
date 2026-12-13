@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, Loader2, WifiOff, Maximize2, Minimize2 } from 'lucide-react';
+import { MapPin, Loader2, WifiOff, Maximize2, Minimize2, RefreshCw } from 'lucide-react';
 import JourneyRouteMap from '@/components/journey/JourneyRouteMap';
 import { itemWaypoints } from '@/lib/journeyMap';
 import { useConnectivity } from '@/lib/useConnectivity';
@@ -39,6 +39,7 @@ export default function JourneyMapPanel({
   heightClass, highlightItemId = null, className = '', style,
   routeLegs = {}, routesLoading = false, routesStale = false,
   fullscreen = false, onToggleFullscreen,
+  onRefreshRoutes, refreshingRoutes = false,
   dayBar = null, renderMap = null, footer = null,
 }) {
   const { t } = useI18n();
@@ -84,16 +85,34 @@ export default function JourneyMapPanel({
                 highlightItemId={highlightItemId}
               />
             )}
-            {onToggleFullscreen && (
-              <button
-                type="button"
-                onClick={onToggleFullscreen}
-                aria-label={fullscreen ? t('toolbar.exitFullscreenMap') : t('toolbar.fullscreenMap')}
-                title={fullscreen ? t('toolbar.exitFullscreenMap') : t('toolbar.fullscreenMap')}
-                className="absolute top-2.5 right-2.5 z-[1100] inline-flex items-center justify-center w-9 h-9 rounded-full bg-card text-ink-deep border border-ink-charcoal/20 shadow-[0_2px_10px_rgba(0,0,0,0.18)] hover:bg-cream-pale transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terra/40"
-              >
-                {fullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-              </button>
+            {(onToggleFullscreen || onRefreshRoutes) && (
+              <div className="absolute top-2.5 right-2.5 z-[1100] flex flex-col items-center gap-2">
+                {onToggleFullscreen && (
+                  <button
+                    type="button"
+                    onClick={onToggleFullscreen}
+                    aria-label={fullscreen ? t('toolbar.exitFullscreenMap') : t('toolbar.fullscreenMap')}
+                    title={fullscreen ? t('toolbar.exitFullscreenMap') : t('toolbar.fullscreenMap')}
+                    className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-card text-ink-deep border border-ink-charcoal/20 shadow-[0_2px_10px_rgba(0,0,0,0.18)] hover:bg-cream-pale transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terra/40"
+                  >
+                    {fullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                  </button>
+                )}
+                {/* Re-measure every leg on purpose: routes are session-cached, so
+                    this lives on the surface that draws them. */}
+                {onRefreshRoutes && (
+                  <button
+                    type="button"
+                    onClick={onRefreshRoutes}
+                    disabled={refreshingRoutes}
+                    aria-label={t('toolbar.refreshRoutes')}
+                    title={t('toolbar.refreshRoutes')}
+                    className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-card text-ink-deep border border-ink-charcoal/20 shadow-[0_2px_10px_rgba(0,0,0,0.18)] hover:bg-cream-pale transition disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terra/40"
+                  >
+                    <RefreshCw className={`w-4 h-4 ${refreshingRoutes ? 'animate-spin' : ''}`} />
+                  </button>
+                )}
+              </div>
             )}
           </div>
           {notes.length > 0 && (

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Map, BarChart3, RefreshCw, SlidersHorizontal } from 'lucide-react';
+import { Plus, Map, BarChart3, CalendarDays, SlidersHorizontal } from 'lucide-react';
 import StickyBar from '@/components/tt/StickyBar';
 import ScopeSwitcher from '@/components/tt/ScopeSwitcher';
 import { Button } from '@/components/ui/button';
@@ -38,7 +38,7 @@ import { useI18n } from '@/lib/i18n';
 // `leadAction` (optional): a control rendered FIRST in the right-hand action
 // group, before the toggles and the main action — used by the Expenses page so
 // its row reads scope · Balance · images · Add.
-export default function PageToolbar({ scope, setScope, mapOpen, setMapOpen, showMapToggle = false, mapRow = null, graphOpen, setGraphOpen, showGraphToggle = false, graphRow = null, onAdd, canAdd, addLabel = 'item', action, leadAction = null, filterRow, filtersActive = false, hideBar = false, switcher, onRefreshRoutes, refreshingRoutes = false, children }) {
+export default function PageToolbar({ scope, setScope, agendaOpen = false, setAgendaOpen, showAgendaToggle = false, mapOpen, setMapOpen, showMapToggle = false, mapRow = null, graphOpen, setGraphOpen, showGraphToggle = false, graphRow = null, onAdd, canAdd, addLabel = 'item', action, leadAction = null, filterRow, filtersActive = false, hideBar = false, switcher, children }) {
   const { t } = useI18n();
   // The filter strip is a second row the user OPENS: closed on every page entry,
   // so the pinned toolbar stays one calm line and the list starts right below it.
@@ -71,16 +71,18 @@ export default function PageToolbar({ scope, setScope, mapOpen, setMapOpen, show
           {leadAction}
           {/* Journey only: re-measure the routes and travel times (a forced
               Directions refresh, otherwise served from the session cache). */}
-          {onRefreshRoutes != null && (
+          {/* Journey only: swap the itinerary for the day-by-day calendar. */}
+          {showAgendaToggle && (
             <Button
               variant="outline"
               size="sm"
-              onClick={onRefreshRoutes}
-              disabled={refreshingRoutes}
-              aria-label={t('toolbar.refreshRoutes')}
-              title={t('toolbar.refreshRoutes')}
+              onClick={() => setAgendaOpen(!agendaOpen)}
+              aria-pressed={agendaOpen}
+              aria-label={agendaOpen ? t('toolbar.showTimeline') : t('toolbar.showAgenda')}
+              title={agendaOpen ? t('toolbar.showTimeline') : t('toolbar.showAgenda')}
+              className={agendaOpen ? 'bg-terra/10 text-terra-deep hover:bg-terra/15 border border-terra/25' : ''}
             >
-              <RefreshCw className={refreshingRoutes ? 'animate-spin' : ''} />
+              <CalendarDays />
             </Button>
           )}
           {showMapToggle && (

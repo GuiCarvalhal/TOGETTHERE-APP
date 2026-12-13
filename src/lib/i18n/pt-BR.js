@@ -683,6 +683,8 @@ export const ptBR = {
     fullscreenMap: 'Ampliar mapa',
     exitFullscreenMap: 'Sair da tela cheia',
     refreshRoutes: 'Recalcular rotas e tempos de viagem',
+    showAgenda: 'Visão de calendário',
+    showTimeline: 'Visão de linha do tempo',
     showGraph: 'Mostrar gr??fico',
     hideGraph: 'Ocultar gr??fico',
     showCoverImages: 'Mostrar imagens de capa',
