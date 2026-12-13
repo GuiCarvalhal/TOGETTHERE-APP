@@ -699,6 +699,8 @@ export const en = {
     hideGraph: 'Hide graph',
     showCoverImages: 'Show cover images',
     hideCoverImages: 'Hide cover images',
+    showFilters: 'Show filters',
+    hideFilters: 'Hide filters',
     add: 'Add',
   },
 

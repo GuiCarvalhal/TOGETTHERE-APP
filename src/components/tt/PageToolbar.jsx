@@ -1,5 +1,5 @@
-import React from 'react';
-import { Image as ImageIcon, ImageOff, Plus, Map, BarChart3, RefreshCw } from 'lucide-react';
+import React, { useState } from 'react';
+import { Image as ImageIcon, ImageOff, Plus, Map, BarChart3, RefreshCw, SlidersHorizontal } from 'lucide-react';
 import StickyBar from '@/components/tt/StickyBar';
 import ScopeSwitcher from '@/components/tt/ScopeSwitcher';
 import { Button } from '@/components/ui/button';
@@ -38,16 +38,35 @@ import { useI18n } from '@/lib/i18n';
 // `leadAction` (optional): a control rendered FIRST in the right-hand action
 // group, before the toggles and the main action — used by the Expenses page so
 // its row reads scope · Balance · images · Add.
-export default function PageToolbar({ scope, setScope, images, setImages, showImagesToggle = true, mapOpen, setMapOpen, showMapToggle = false, mapRow = null, graphOpen, setGraphOpen, showGraphToggle = false, graphRow = null, onAdd, canAdd, addLabel = 'item', action, leadAction = null, filterRow, hideBar = false, switcher, onRefreshRoutes, refreshingRoutes = false, children }) {
+export default function PageToolbar({ scope, setScope, images, setImages, showImagesToggle = true, mapOpen, setMapOpen, showMapToggle = false, mapRow = null, graphOpen, setGraphOpen, showGraphToggle = false, graphRow = null, onAdd, canAdd, addLabel = 'item', action, leadAction = null, filterRow, filtersActive = false, hideBar = false, switcher, onRefreshRoutes, refreshingRoutes = false, children }) {
   const { t } = useI18n();
+  // The filter strip is a second row the user OPENS: closed on every page entry,
+  // so the pinned toolbar stays one calm line and the list starts right below it.
+  const [filtersOpen, setFiltersOpen] = useState(false);
   if (hideBar) {
     return <div className="mt-5">{children}</div>;
   }
   const overlayRow = mapOpen ? mapRow : (graphOpen ? graphRow : null);
   return (
     <div>
-      <StickyBar footer={filterRow} mapRow={overlayRow}>
+      <StickyBar footer={filtersOpen ? filterRow : null} mapRow={overlayRow}>
         {switcher != null ? switcher : <ScopeSwitcher scope={scope} setScope={setScope} />}
+        {filterRow != null && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setFiltersOpen((v) => !v)}
+            aria-expanded={filtersOpen}
+            aria-label={filtersOpen ? t('toolbar.hideFilters') : t('toolbar.showFilters')}
+            title={filtersOpen ? t('toolbar.hideFilters') : t('toolbar.showFilters')}
+            className={`relative shrink-0 ${filtersOpen ? 'bg-terra/10 text-terra-deep hover:bg-terra/15 border border-terra/25' : ''}`}
+          >
+            <SlidersHorizontal />
+            {/* A filter keeps applying while the row is closed: the dot stops that
+                from becoming an invisible reason for a shorter list. */}
+            {!filtersOpen && filtersActive && <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-terra" />}
+          </Button>
+        )}
         <div className="ml-auto flex items-center gap-2 shrink-0">
           {leadAction}
           {/* Journey only: re-measure the routes and travel times (a forced

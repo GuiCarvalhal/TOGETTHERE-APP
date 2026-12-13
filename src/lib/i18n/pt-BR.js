@@ -683,6 +683,8 @@ export const ptBR = {
     hideGraph: 'Ocultar gr??fico',
     showCoverImages: 'Mostrar imagens de capa',
     hideCoverImages: 'Ocultar imagens de capa',
+    showFilters: 'Mostrar filtros',
+    hideFilters: 'Ocultar filtros',
     add: 'Adicionar',
   },
 

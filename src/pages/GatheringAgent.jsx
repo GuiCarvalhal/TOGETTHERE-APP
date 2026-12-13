@@ -446,6 +446,7 @@ export default function GatheringAgent() {
           {regenerateAction}
         </div>
       ) : null}
+      filtersActive={cat !== 'all'}
       filterRow={mode === 'concierge' ? filterRow : null}
     >
       <div className="space-y-5">

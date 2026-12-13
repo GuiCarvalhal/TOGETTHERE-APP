@@ -206,6 +206,7 @@ export default function GatheringExpenses() {
       showImagesToggle
       leadAction={balanceAction}
       action={addAction}
+      filtersActive={catFilter !== 'all'}
       filterRow={<FilterChips options={CAT_FILTER_OPTIONS} value={catFilter} onChange={setCatFilter} />}
     >
       <div className={isDesktop ? 'grid grid-cols-3 gap-6 items-start' : 'space-y-5'} style={isDesktop ? { '--tt-desk-top': deskTopOffset(barH) } : undefined}>

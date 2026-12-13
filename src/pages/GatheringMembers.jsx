@@ -172,7 +172,7 @@ export default function GatheringMembers() {
         <span className="hidden sm:inline">{t('members.invite')}</span>
         <span className="sm:hidden">{t('members.invite')}</span>
       </Button>
-    ) : undefined} filterRow={<FilterChips options={ROLE_FILTER_OPTIONS} value={roleFilter} onChange={setRoleFilter} />}>
+    ) : undefined} filtersActive={roleFilter !== 'all'} filterRow={<FilterChips options={ROLE_FILTER_OPTIONS} value={roleFilter} onChange={setRoleFilter} />}>
       {loading ? (
         <MembersSkeleton />
       ) : roleFiltered.length === 0 ? (
