@@ -57,7 +57,7 @@ export default function GatheringJourney() {
   const { t } = useI18n();
   const { gatheringId, gathering, members, currentMember, role, setFab } = useGathering();
   const TYPE_FILTER_OPTIONS = TYPE_FILTER_KEYS.map((o) => ({ key: o.key, label: t(o.tk) }));
-  const { scope, setScope, images, setImages, mapOpen, setMapOpen, ready: prefsReady } = useViewPrefs(gatheringId);
+  const { scope, setScope, images, mapOpen, setMapOpen, ready: prefsReady } = useViewPrefs(gatheringId);
   const navigate = useNavigate();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -594,7 +594,7 @@ export default function GatheringJourney() {
   // (card 1/3 + extension 2/3 sharing the row height, aligned 1:1).
   return (
     <>
-    <PageToolbar scope={scope} setScope={setScope} images={effectiveImages} setImages={setImages} mapOpen={isDesktop ? effectiveMapOpen : mapLayerOpen} setMapOpen={(v) => { if (isDesktop) { setMapOpen(v); if (!v) setMapFull(false); } else { setMapLayerOpen(v); } }} showMapToggle={!isViewer} showImagesToggle={!isViewer} mapRow={null} onAdd={() => navigate(`/gathering/${gatheringId}/journey/new`)} canAdd={canAdd} switcher={viewerSwitcher} onRefreshRoutes={refreshRoutes} refreshingRoutes={routesLoading} filtersActive={typeFilter !== 'all'} filterRow={<FilterChips options={TYPE_FILTER_OPTIONS} value={typeFilter} onChange={setTypeFilter} />}>
+    <PageToolbar scope={scope} setScope={setScope} mapOpen={isDesktop ? effectiveMapOpen : mapLayerOpen} setMapOpen={(v) => { if (isDesktop) { setMapOpen(v); if (!v) setMapFull(false); } else { setMapLayerOpen(v); } }} showMapToggle={!isViewer} mapRow={null} onAdd={() => navigate(`/gathering/${gatheringId}/journey/new`)} canAdd={canAdd} switcher={viewerSwitcher} onRefreshRoutes={refreshRoutes} refreshingRoutes={routesLoading} filtersActive={typeFilter !== 'all'} filterRow={<FilterChips options={TYPE_FILTER_OPTIONS} value={typeFilter} onChange={setTypeFilter} />}>
       {mapFull ? null : isDesktop && effectiveMapOpen ? (
         // Map ON. The card list stays a single column on the left and the map
         // becomes the right 2/3 panel, pinned under the measured toolbar with no

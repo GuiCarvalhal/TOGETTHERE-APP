@@ -77,7 +77,7 @@ export default function GatheringExpenses() {
   const d = useExpensesData();
   const CAT_FILTER_OPTIONS = CAT_FILTER_KEYS.map((o) => ({ key: o.key, label: t(o.tk) }));
   const { gatheringId, setFab, role, currentMember } = d;
-  const { scope, setScope, images, setImages } = useViewPrefs(gatheringId);
+  const { scope, setScope, images } = useViewPrefs(gatheringId);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [catFilter, setCatFilter] = useState('all');
@@ -201,9 +201,6 @@ export default function GatheringExpenses() {
     <PageToolbar
       scope={scope}
       setScope={setScope}
-      images={images}
-      setImages={setImages}
-      showImagesToggle
       leadAction={balanceAction}
       action={addAction}
       filtersActive={catFilter !== 'all'}

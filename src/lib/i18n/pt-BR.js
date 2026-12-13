@@ -495,6 +495,10 @@ export const ptBR = {
     paletteColorful: 'Colorida',
     paletteNeutral: 'Neutra',
     paletteDesc: 'A paleta Colorida mantém o clima quente de viagem. A Neutra é mais calma, com superfícies menos saturadas e elevação mais suave. Independente de Claro ou Escuro.',
+    coverImages: 'Imagens de capa',
+    coverImagesShow: 'Mostrar',
+    coverImagesHide: 'Ocultar',
+    coverImagesDesc: 'Vale para os cartões do Journey, Expenses e Agente. Ocultando, as listas ficam mais curtas e fáceis de escanear.',
     secPassportAwardsDesc: 'Todos os países onde você já esteve, os selos que conquista e os que ainda quer conhecer.',
   },
 

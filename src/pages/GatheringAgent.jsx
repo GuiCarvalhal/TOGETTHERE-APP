@@ -71,7 +71,7 @@ export default function GatheringAgent() {
   const { t, fmt } = useI18n();
   const { gatheringId, gathering, members, currentMember, role, setFab } = useGathering();
   const CATS = CAT_KEYS.map((c) => ({ ...c, label: t(c.tk) }));
-  const { images, setImages, mapOpen, setMapOpen, agentLength, setAgentLength } = useViewPrefs(gatheringId);
+  const { images, mapOpen, setMapOpen, agentLength, setAgentLength } = useViewPrefs(gatheringId);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -433,9 +433,6 @@ export default function GatheringAgent() {
   return (
     <PageToolbar
       switcher={modeSwitcher}
-      images={images}
-      setImages={setImages}
-      showImagesToggle={mode === 'concierge'}
       mapOpen={mode === 'concierge' && mapOpen}
       setMapOpen={setMapOpen}
       showMapToggle={mode === 'concierge'}

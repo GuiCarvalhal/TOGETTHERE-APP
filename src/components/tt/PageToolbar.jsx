@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Image as ImageIcon, ImageOff, Plus, Map, BarChart3, RefreshCw, SlidersHorizontal } from 'lucide-react';
+import { Plus, Map, BarChart3, RefreshCw, SlidersHorizontal } from 'lucide-react';
 import StickyBar from '@/components/tt/StickyBar';
 import ScopeSwitcher from '@/components/tt/ScopeSwitcher';
 import { Button } from '@/components/ui/button';
@@ -38,7 +38,7 @@ import { useI18n } from '@/lib/i18n';
 // `leadAction` (optional): a control rendered FIRST in the right-hand action
 // group, before the toggles and the main action — used by the Expenses page so
 // its row reads scope · Balance · images · Add.
-export default function PageToolbar({ scope, setScope, images, setImages, showImagesToggle = true, mapOpen, setMapOpen, showMapToggle = false, mapRow = null, graphOpen, setGraphOpen, showGraphToggle = false, graphRow = null, onAdd, canAdd, addLabel = 'item', action, leadAction = null, filterRow, filtersActive = false, hideBar = false, switcher, onRefreshRoutes, refreshingRoutes = false, children }) {
+export default function PageToolbar({ scope, setScope, mapOpen, setMapOpen, showMapToggle = false, mapRow = null, graphOpen, setGraphOpen, showGraphToggle = false, graphRow = null, onAdd, canAdd, addLabel = 'item', action, leadAction = null, filterRow, filtersActive = false, hideBar = false, switcher, onRefreshRoutes, refreshingRoutes = false, children }) {
   const { t } = useI18n();
   // The filter strip is a second row the user OPENS: closed on every page entry,
   // so the pinned toolbar stays one calm line and the list starts right below it.
@@ -105,19 +105,6 @@ export default function PageToolbar({ scope, setScope, images, setImages, showIm
               className={graphOpen ? 'bg-terra/10 text-terra-deep hover:bg-terra/15 border border-terra/25' : ''}
             >
               <BarChart3 />
-            </Button>
-          )}
-          {showImagesToggle && (
-            <Button
-              variant={images ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setImages(!images)}
-              aria-pressed={images}
-              aria-label={images ? t('toolbar.hideCoverImages') : t('toolbar.showCoverImages')}
-              className={images ? 'bg-terra/10 text-terra-deep hover:bg-terra/15 border border-terra/25' : ''}
-            >
-              {images ? <ImageIcon /> : <ImageOff />}
-              <span className="hidden sm:inline">{images ? t('toolbar.images') : t('toolbar.compact')}</span>
             </Button>
           )}
           {action != null ? action : (canAdd && (

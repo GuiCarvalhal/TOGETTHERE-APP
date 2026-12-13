@@ -511,6 +511,10 @@ export const en = {
     paletteColorful: 'Colorful',
     paletteNeutral: 'Neutral',
     paletteDesc: 'Colorful keeps the warm trip palette. Neutral is calmer, with lower-saturation surfaces and softer elevation. Separate from Light or Dark.',
+    coverImages: 'Cover images',
+    coverImagesShow: 'Show',
+    coverImagesHide: 'Hide',
+    coverImagesDesc: 'Applies to the cards in Journey, Expenses and Agente. Hiding them makes the lists shorter and faster to scan.',
     secPassportAwardsDesc: 'Every country you have been to, the badges you unlock, and the ones still on your list.',
   },
 

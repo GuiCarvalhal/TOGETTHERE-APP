@@ -166,7 +166,7 @@ export default function GatheringMembers() {
   const active = activeMember ? (members.find((m) => m.id === activeMember.id) || activeMember) : null;
 
   return (
-    <PageToolbar showImagesToggle={false} switcher={<DetailSwitcher mode={detailMode} setMode={setDetailMode} />} action={canInvite ? (
+    <PageToolbar switcher={<DetailSwitcher mode={detailMode} setMode={setDetailMode} />} action={canInvite ? (
       <Button variant="default" size="sm" onClick={() => setShareOpen(true)} className="shrink-0">
         <UserPlus />
         <span className="hidden sm:inline">{t('members.invite')}</span>

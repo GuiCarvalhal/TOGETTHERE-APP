@@ -3,6 +3,7 @@ import { useTheme } from '@/lib/theme';
 import { useI18n } from '@/lib/i18n';
 import LanguageSelector from '@/components/tt/LanguageSelector';
 import { useDistanceUnit } from '@/lib/distanceUnit';
+import { useShowImages } from '@/lib/showImages';
 import { Sun, Moon, Monitor } from 'lucide-react';
 
 const THEME_OPTS = [
@@ -26,10 +27,18 @@ const UNIT_OPTS = [
   { key: 'km', tk: 'account.unitKilometers' },
 ];
 
+// Cover images on the card lists — app-wide, not per trip: the page toolbars
+// carry page controls only, so this lives with the other display choices.
+const IMAGE_OPTS = [
+  { value: true, tk: 'account.coverImagesShow' },
+  { value: false, tk: 'account.coverImagesHide' },
+];
+
 export default function AccountPreferences() {
   const { t } = useI18n();
   const { mode, setMode, palette, setPalette } = useTheme();
   const { unit, setUnit } = useDistanceUnit();
+  const [showImages, setShowImages] = useShowImages();
 
   return (
     <div className="tt-card p-4 sm:p-5 space-y-4">
@@ -68,6 +77,25 @@ export default function AccountPreferences() {
           ))}
         </div>
         <p className="text-[0.6875rem] text-ink-deep/45 leading-snug">{t('account.paletteDesc')}</p>
+      </div>
+
+      {/* Cover images in the Journey, Expenses and Agente lists. */}
+      <div className="space-y-2 pt-4 border-t border-ink-charcoal/10">
+        <p className="text-xs font-semibold text-ink-deep/60">{t('account.coverImages')}</p>
+        <div className="grid grid-cols-2 gap-2">
+          {IMAGE_OPTS.map((o) => (
+            <button
+              key={String(o.value)}
+              type="button"
+              onClick={() => setShowImages(o.value)}
+              aria-pressed={showImages === o.value}
+              className={`min-h-[44px] rounded-xl border text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${showImages === o.value ? 'bg-terra/10 border-terra/30 text-terra-deep' : 'border-ink-charcoal/15 text-ink-deep/55 hover:bg-foreground/5'}`}
+            >
+              {t(o.tk)}
+            </button>
+          ))}
+        </div>
+        <p className="text-[0.6875rem] text-ink-deep/45 leading-snug">{t('account.coverImagesDesc')}</p>
       </div>
 
       <div className="space-y-2 pt-4 border-t border-ink-charcoal/10">
