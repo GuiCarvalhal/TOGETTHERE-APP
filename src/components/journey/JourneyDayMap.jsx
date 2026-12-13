@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MapPin, X, ChevronDown, ChevronUp } from 'lucide-react';
 import JourneyMapPanel from '@/components/journey/JourneyMapPanel';
+import Chip from '@/components/journey/DayChip';
 import JourneyRouteMap from '@/components/journey/JourneyRouteMap';
 import DayMapCanvas from '@/components/agent/DayMapCanvas';
 import DayMapControls from '@/components/agent/DayMapControls';
@@ -39,28 +40,9 @@ function Stat({ label, value }) {
   );
 }
 
-// A day chip IS the day's colour: the dot when idle, the whole chip when
-// selected — so the chip, the trajectory and the pins always read as one day.
-function Chip({ active, color, onClick, children }) {
-  // Every day button wears its day's colour even when idle: the buttons ARE the
-  // map's day legend (label, border and dot in the day colour; filled when
-  // selected), so there is no second, purely informational row of days.
-  const style = color
-    ? (active ? { backgroundColor: color, borderColor: color } : { borderColor: `${color}59`, color })
-    : undefined;
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      style={style}
-      className={`shrink-0 inline-flex items-center gap-1.5 pl-2 pr-2.5 py-1.5 rounded-full text-xs font-semibold min-h-[36px] border transition-colors ${active ? (color ? 'text-cream' : 'bg-terra text-cream border-terra') : (color ? 'bg-card' : 'bg-foreground/5 text-foreground/65 border-transparent hover:text-foreground')}`}
-    >
-      {color && !active && <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} aria-hidden />}
-      {children}
-    </button>
-  );
-}
+// Day chips come from the shared DayChip so the map and the calendar view show
+// the exact same day menu.
+
 
 export default function JourneyDayMap({
   items = [], gatheringId, tzMap = {},

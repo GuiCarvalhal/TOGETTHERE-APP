@@ -107,7 +107,9 @@ export default function GatheringJourney() {
   // Measured height of the pinned toolbar, so the desktop map layer pins with
   // the exact same offset — toolbar + map read as one fixed block and the map
   // never scrolls itself.
-  const barH = useStickyBarHeight(isDesktop);
+  // Measured on every layout: the desktop panels pin to it, and the calendar
+  // uses it to size itself to the band under the toolbar on phones too.
+  const barH = useStickyBarHeight();
   const isViewer = role === 'viewer';
   // Viewers get forced Group scope, map OFF, images ON — the map/images
   // toggles are hidden but the effective values still drive the content
@@ -601,12 +603,23 @@ export default function GatheringJourney() {
     <>
     <PageToolbar scope={scope} setScope={setScope} agendaOpen={agendaOpen} setAgendaOpen={(v) => { setAgendaOpen(v); if (v) { setMapOpen(false); setMapLayerOpen(false); setMapFull(false); } }} showAgendaToggle={!isViewer} mapOpen={isDesktop ? effectiveMapOpen : mapLayerOpen} setMapOpen={(v) => { setAgendaOpen(false); if (isDesktop) { setMapOpen(v); if (!v) setMapFull(false); } else { setMapLayerOpen(v); } }} showMapToggle={!isViewer} mapRow={null} onAdd={() => navigate(`/gathering/${gatheringId}/journey/new`)} canAdd={canAdd} switcher={viewerSwitcher} filtersActive={typeFilter !== 'all'} filterRow={<FilterChips options={TYPE_FILTER_OPTIONS} value={typeFilter} onChange={setTypeFilter} />}>
       {mapFull ? null : agendaOpen && filteredItems.length > 0 ? (
-        <JourneyAgenda
-          items={filteredItems}
-          memberById={memberById}
-          gatheringId={gatheringId}
-          tzMap={tzMap}
-        />
+        // The calendar fills the band between the pinned toolbar and the bottom
+        // dock (same math as the pinned map panel) and scrolls inside itself, so
+        // nothing of it can slide under the header.
+        <div
+          style={{
+            '--tt-agenda-top': `calc(${deskTopOffset(barH)} + 1.25rem)`,
+            '--tt-agenda-h': 'max(18rem, calc(100dvh - var(--tt-agenda-top) - 5rem - env(safe-area-inset-bottom)))',
+          }}
+        >
+          <JourneyAgenda
+            items={filteredItems}
+            memberById={memberById}
+            gatheringId={gatheringId}
+            tzMap={tzMap}
+            wide={isDesktop}
+          />
+        </div>
       ) : isDesktop && effectiveMapOpen ? (
         // Map ON. The card list stays a single column on the left and the map
         // becomes the right 2/3 panel, pinned under the measured toolbar with no
