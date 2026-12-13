@@ -29,12 +29,13 @@ export default function BottomTabBar({ gatheringId, role }) {
   return (
     <nav
       aria-label={t('tabs.sections')}
-      className="fixed inset-x-0 z-40 flex justify-center bottom-[calc(env(safe-area-inset-bottom)+3px)]"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-charcoal/15 bg-background/95 backdrop-blur-xl tt-safe-bottom"
     >
-      {/* Higher surface opacity + a hairline border instead of a drop shadow: the
-          page keeps scrolling behind the dock (blur retained), but labels stay
-          legible over it and the flat system is preserved. */}
-      <div className="flex items-center gap-1 px-2 py-1.5 rounded-full bg-background/90 backdrop-blur-xl border border-foreground/12 w-[90vw] max-w-md">
+      {/* Docked dock: edge to edge, one flat surface with a single hairline on
+          top. No floating pill, no shadow — the bar reads as the bottom of the
+          page instead of a layer over it, so nothing competes behind the labels.
+          The active tab is a short terracotta rule plus the filled icon. */}
+      <div className="mx-auto flex max-w-2xl items-stretch px-1">
         {tabs.map((t) => {
           const Icon = t.icon;
           const active = isActive(t.path);
@@ -43,11 +44,11 @@ export default function BottomTabBar({ gatheringId, role }) {
               key={t.key}
               to={t.to || `/gathering/${gatheringId}/${t.path}`}
               aria-current={active ? 'page' : undefined}
-              className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 min-h-[44px] min-w-[44px] rounded-full transition-colors ${active ? 'text-terra' : 'text-foreground/70 hover:text-foreground'}`}
+              className={`relative flex flex-1 flex-col items-center justify-center gap-1 min-h-[52px] min-w-[44px] pt-1.5 pb-1 transition-colors ${active ? 'text-terra' : 'text-foreground/60 hover:text-foreground'}`}
             >
-              {active && <span className="absolute inset-0 rounded-full bg-terra/15" />}
-              <Icon className="w-5 h-5 relative z-10" strokeWidth={active ? 2.4 : 2} />
-              <span className="text-[0.625rem] font-semibold tracking-tight relative z-10 whitespace-nowrap">{t.label}</span>
+              {active && <span className="absolute top-0 h-[2.5px] w-7 rounded-full bg-terra" />}
+              <Icon className="w-[22px] h-[22px]" strokeWidth={active ? 2.3 : 1.9} />
+              <span className="text-[0.625rem] font-semibold tracking-tight whitespace-nowrap">{t.label}</span>
             </Link>
           );
         })}
