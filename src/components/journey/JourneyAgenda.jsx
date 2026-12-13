@@ -9,23 +9,22 @@ import { Image } from '@/components/ui/image';
 import DayChip from '@/components/journey/DayChip';
 import { useI18n } from '@/lib/i18n';
 
-// Journey as a CALENDAR: one column per day, a shared hour axis, and every
+// The journey as a CALENDAR: one column per day, a shared hour axis, and every
 // segment drawn as a block spanning the time it occupies — the Outlook-style
 // agenda the timeline cannot express (two things at 10:00 must read as two
 // things at 10:00, not as two rows one under the other).
 //
-// The day menu is the MAP's own day menu (same DayChip, same colours, same
-// labels), directly under the filter bar:
+// It is a PAGE, not a card: the grid sits directly on the page canvas and the
+// page itself scrolls, so the calendar never looks like a widget floating inside
+// the journey. The day menu (the MAP's own DayChip menu) pins right under the
+// toolbar while the reader scrolls, and the hour axis stays pinned to the left
+// while the days scroll sideways.
+//
 //  · phone / portrait tablet — one day at a time. "All days" is deliberately
 //    absent: the timeline is already the all-days list, and a single column
 //    gives overlapping items the width they need.
 //  · desktop / landscape tablet — "All days" is offered so the whole journey
 //    reads side by side.
-//
-// The card fills the band between the pinned toolbar and the bottom dock and
-// scrolls inside itself, so no part of it can slide under the header. The hour
-// axis is pinned to the left while the days scroll horizontally, and each day's
-// header is pinned to the top while the hours scroll vertically.
 //
 // A block carries only its type (icon + tint), its title and the participants.
 // Items with no start time cannot sit on an axis: they are listed as chips
@@ -114,10 +113,19 @@ function MiniAvatar({ member }) {
   );
 }
 
-export default function JourneyAgenda({ items = [], memberById = {}, gatheringId, tzMap = {}, wide = false }) {
+export default function JourneyAgenda({ items = [], memberById = {}, gatheringId, tzMap = {}, wide = false, stickyTop }) {
   const { t, fmt } = useI18n();
   const model = useMemo(() => buildModel(items, tzMap), [items, tzMap]);
-  const [selectedKey, setSelectedKey] = useState(ALL);
+  // The day the reader was on is part of the surface's position: coming back
+  // from a segment must not drop them on another day.
+  const dayStoreKey = `tt-agenda-day:${gatheringId}`;
+  const [selectedKey, setSelectedKey] = useState(() => {
+    try { return sessionStorage.getItem(dayStoreKey) || ALL; } catch { return ALL; }
+  });
+  const pickDay = (key) => {
+    setSelectedKey(key);
+    try { sessionStorage.setItem(dayStoreKey, key); } catch { /* private mode */ }
+  };
 
   // The selection is resolved against the live day list: a day that disappeared
   // (or the first render, where ALL is only meaningful on wide screens) falls
@@ -136,21 +144,19 @@ export default function JourneyAgenda({ items = [], memberById = {}, gatheringId
   const detailUrl = (id) => `/gathering/${gatheringId}/journey/${id}`;
 
   return (
-    <div
-      className="tt-card flex flex-col overflow-hidden"
-      style={{ height: 'var(--tt-agenda-h, 70dvh)' }}
-    >
+    <div>
       {model.days.length > 0 && (
         <div
-          className="shrink-0 flex items-center gap-1.5 overflow-x-auto tt-no-scrollbar px-2 py-1.5 border-b border-ink-charcoal/10"
+          className="-mx-4 sm:-mx-6 sticky z-20 flex items-center gap-1.5 overflow-x-auto tt-no-scrollbar border-b border-ink-charcoal/15 bg-background px-4 sm:px-6 py-2"
+          style={{ top: stickyTop }}
           role="group"
           aria-label={t('dayMap.daysLabel')}
         >
           {wide && (
-            <DayChip active={activeKey === ALL} onClick={() => setSelectedKey(ALL)}>{t('dayMap.allDays')}</DayChip>
+            <DayChip active={activeKey === ALL} onClick={() => pickDay(ALL)}>{t('dayMap.allDays')}</DayChip>
           )}
           {model.days.map((d) => (
-            <DayChip key={d.key} active={d.key === activeKey} color={d.color} onClick={() => setSelectedKey(d.key)}>
+            <DayChip key={d.key} active={d.key === activeKey} color={d.color} onClick={() => pickDay(d.key)}>
               {t('dayMap.day', { n: d.index + 1 })}
               <span className="font-normal opacity-90">{fmt.formatDate(d.key)}</span>
             </DayChip>
@@ -159,7 +165,7 @@ export default function JourneyAgenda({ items = [], memberById = {}, gatheringId
       )}
 
       {untimed.length > 0 && (
-        <div className="shrink-0 flex flex-wrap items-center gap-1.5 border-b border-ink-charcoal/10 px-3 py-2.5">
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-ink-charcoal/10 py-2.5">
           <span className="tt-label text-[10px] text-ink-deep/40 mr-1">{t('journey.unscheduled')}</span>
           {untimed.map((it) => {
             const color = TYPE_COLOR[it.type] || TYPE_COLOR.other;
@@ -181,13 +187,12 @@ export default function JourneyAgenda({ items = [], memberById = {}, gatheringId
       )}
 
       {visibleDays.length > 0 && (
-        // One scrollport for both axes: the hour axis pins to the left while the
-        // days scroll sideways, and each day header pins to the top while the
-        // hours scroll down.
-        <div className="flex-1 min-h-0 overflow-auto overscroll-contain">
+        // Sideways scroll only: the hour axis is pinned to the left while the
+        // days move, and the page itself provides the vertical scroll.
+        <div className="overflow-x-auto tt-no-scrollbar">
           <div className="flex" style={{ minWidth: GUTTER + visibleDays.length * MIN_DAY_W }}>
-            <div className="sticky left-0 z-20 shrink-0 bg-card border-r border-ink-charcoal/10" style={{ width: GUTTER }}>
-              <div className="sticky top-0 z-30 bg-card border-b border-ink-charcoal/10" style={{ height: HEADER_H }} />
+            <div className="sticky left-0 z-10 shrink-0 border-r border-ink-charcoal/10 bg-background" style={{ width: GUTTER }}>
+              <div className="border-b border-ink-charcoal/10" style={{ height: HEADER_H }} />
               <div className="relative" style={{ height: gridH }}>
                 {hours.map((h) => (
                   <span
@@ -207,10 +212,7 @@ export default function JourneyAgenda({ items = [], memberById = {}, gatheringId
                 className="min-w-0 flex-1 border-r border-ink-charcoal/10 last:border-r-0"
                 style={{ minWidth: MIN_DAY_W }}
               >
-                <div
-                  className="sticky top-0 z-10 bg-card flex items-center border-b border-ink-charcoal/10 px-2"
-                  style={{ height: HEADER_H }}
-                >
+                <div className="flex items-center border-b border-ink-charcoal/10 px-2" style={{ height: HEADER_H }}>
                   <span className="text-[11px] font-semibold text-ink-deep/70 truncate">
                     {fmt.formatDate(day.key, { weekday: 'short', month: 'short', day: 'numeric' })}
                   </span>

@@ -24,7 +24,8 @@ export default function BottomTabBar({ gatheringId, role }) {
   // /gathering/:id/journey/:itemId), so the Journey tab stays highlighted on
   // a segment's detail route without false-matching ids that contain the word.
   const section = location.pathname.split('/').filter(Boolean)[2];
-  const isActive = (path) => section === path;
+  // The calendar is the Journey's other view, so the Journey tab stays lit there.
+  const isActive = (path) => section === path || (path === 'journey' && section === 'agenda');
 
   return (
     <nav

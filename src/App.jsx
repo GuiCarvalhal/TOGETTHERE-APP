@@ -21,6 +21,7 @@ import GatheringShell from '@/components/GatheringShell';
 import GatheringAgent from '@/pages/GatheringAgent';
 import AgentPlaceDetail from '@/pages/AgentPlaceDetail';
 import GatheringJourney from '@/pages/GatheringJourney';
+import GatheringAgenda from '@/pages/GatheringAgenda';
 import GatheringInspiration from '@/pages/GatheringInspiration';
 import AddSegmentPage from '@/pages/AddSegmentPage';
 import ImportEmail from '@/pages/ImportEmail';
@@ -90,6 +91,7 @@ function App() {
                 <Route path="agent" element={<GatheringAgent />} />
                 <Route path="agent/place" element={<AgentPlaceDetail />} />
                 <Route path="journey" element={<GatheringJourney />} />
+                <Route path="agenda" element={<GatheringAgenda />} />
                 <Route path="inspiration" element={<GatheringInspiration />} />
                 <Route path="journey/new" element={<AddSegmentPage />} />
                 <Route path="journey/import-email" element={<ImportEmail />} />

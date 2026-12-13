@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate, useOutletContext } from 'react-router-dom';
+import { useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import usePolling from '@/hooks/usePolling';
 import { useViewPrefs } from '@/hooks/useViewPrefs';
 import { useGathering } from '@/lib/gatheringContext';
@@ -12,9 +12,9 @@ import JourneyCard from '@/components/tt/cards/JourneyCard';
 import JourneyDayHeader from '@/components/journey/JourneyDayHeader';
 import JourneyLegRow from '@/components/journey/JourneyLegRow';
 import JourneyDayMap from '@/components/journey/JourneyDayMap';
-import JourneyAgenda from '@/components/journey/JourneyAgenda';
 import { invalidateHomeShell } from '@/lib/homeShellCache';
 import { consumeJourneyDay, consumeJourneyReturn, FROM_JOURNEY_STATE, pickLandingDay, todayKeyInTz } from '@/lib/journeyScrollTarget';
+import { journeyScrollKey, savedScroll, useRememberScroll } from '@/lib/scrollMemory';
 import FullscreenMapLayer from '@/components/journey/FullscreenMapLayer';
 import JourneyMapFullscreen from '@/components/journey/JourneyMapFullscreen';
 import JourneyExtensionCard from '@/components/journey/JourneyExtensionCard';
@@ -68,6 +68,13 @@ export default function GatheringJourney() {
   const itemsGatheringRef = useRef(null);
   const [error, setError] = useState(null);
   const [typeFilter, setTypeFilter] = useState('all');
+  // The calendar is its own page: coming back from it, the reader must find the
+  // list exactly where they left it instead of landing on today again.
+  const routeLocation = useLocation();
+  const [incomingScroll] = useState(() => (
+    routeLocation.state?.fromAgenda ? savedScroll(journeyScrollKey(gatheringId)) : null
+  ));
+  useRememberScroll(journeyScrollKey(gatheringId));
   // Segment the list must land on, when the user is coming back from one (or
   // asked to open this journey from one). Read ONCE on mount: it is consumed
   // here, so any later visit through normal navigation lands on today.
@@ -90,10 +97,6 @@ export default function GatheringJourney() {
   // toolbar stay in place, the map fills everything below them (over the
   // floating bottom tab bar). The same control on the map collapses it again.
   const [mapFull, setMapFull] = useState(false);
-  // Calendar view: the itinerary drawn on an hour axis, one column per day.
-  // One surface at a time — opening the calendar closes the map, and opening
-  // the map closes the calendar.
-  const [agendaOpen, setAgendaOpen] = useState(false);
   // Full screen map also collapses the gathering's cover header, so the map
   // owns every pixel below the app bar. Restored when the map shrinks back.
   const { setCompactHeader } = useOutletContext() || {};
@@ -305,6 +308,13 @@ export default function GatheringJourney() {
     // Never act on a previous gathering's list while a switch is loading.
     if (itemsGatheringRef.current !== gatheringId) return undefined;
     if (landedForRef.current === gatheringId) return undefined;
+    // Back from the calendar: restore exactly where the reader left this list,
+    // so switching views never costs them their place.
+    if (incomingScroll != null) {
+      landedForRef.current = gatheringId;
+      window.scrollTo({ top: incomingScroll, left: 0, behavior: 'auto' });
+      return undefined;
+    }
     // The reader already took control before the list settled: leave them be.
     if (userMovedRef.current) { landedForRef.current = gatheringId; return undefined; }
     // ── Deterministic landing ────────────────────────────────────────────────
@@ -387,7 +397,7 @@ export default function GatheringJourney() {
     };
     raf = requestAnimationFrame(settle);
     return () => { if (raf) cancelAnimationFrame(raf); };
-  }, [loading, prefsReady, returnItemId, targetDay, gatheringId]);
+  }, [loading, prefsReady, returnItemId, targetDay, gatheringId, incomingScroll]);
   const canAdd = canAddJourney(role);
   // Numbers come from the map's own view — all days, or the one day its chips
   // selected. Cards outside that view simply carry no number.
@@ -601,26 +611,8 @@ export default function GatheringJourney() {
   // (card 1/3 + extension 2/3 sharing the row height, aligned 1:1).
   return (
     <>
-    <PageToolbar scope={scope} setScope={setScope} agendaOpen={agendaOpen} setAgendaOpen={(v) => { setAgendaOpen(v); if (v) { setMapOpen(false); setMapLayerOpen(false); setMapFull(false); } }} showAgendaToggle={!isViewer} mapOpen={isDesktop ? effectiveMapOpen : mapLayerOpen} setMapOpen={(v) => { setAgendaOpen(false); if (isDesktop) { setMapOpen(v); if (!v) setMapFull(false); } else { setMapLayerOpen(v); } }} showMapToggle={!isViewer} mapRow={null} onAdd={() => navigate(`/gathering/${gatheringId}/journey/new`)} canAdd={canAdd} switcher={viewerSwitcher} filtersActive={typeFilter !== 'all'} filterRow={<FilterChips options={TYPE_FILTER_OPTIONS} value={typeFilter} onChange={setTypeFilter} />}>
-      {mapFull ? null : agendaOpen && filteredItems.length > 0 ? (
-        // The calendar fills the band between the pinned toolbar and the bottom
-        // dock (same math as the pinned map panel) and scrolls inside itself, so
-        // nothing of it can slide under the header.
-        <div
-          style={{
-            '--tt-agenda-top': `calc(${deskTopOffset(barH)} + 1.25rem)`,
-            '--tt-agenda-h': 'max(18rem, calc(100dvh - var(--tt-agenda-top) - 5rem - env(safe-area-inset-bottom)))',
-          }}
-        >
-          <JourneyAgenda
-            items={filteredItems}
-            memberById={memberById}
-            gatheringId={gatheringId}
-            tzMap={tzMap}
-            wide={isDesktop}
-          />
-        </div>
-      ) : isDesktop && effectiveMapOpen ? (
+    <PageToolbar scope={scope} setScope={setScope} agendaOpen={false} setAgendaOpen={() => navigate(`/gathering/${gatheringId}/agenda`, { state: { fromJourney: true } })} showAgendaToggle={!isViewer} mapOpen={isDesktop ? effectiveMapOpen : mapLayerOpen} setMapOpen={(v) => { if (isDesktop) { setMapOpen(v); if (!v) setMapFull(false); } else { setMapLayerOpen(v); } }} showMapToggle={!isViewer} mapRow={null} onAdd={() => navigate(`/gathering/${gatheringId}/journey/new`)} canAdd={canAdd} switcher={viewerSwitcher} filtersActive={typeFilter !== 'all'} filterRow={<FilterChips options={TYPE_FILTER_OPTIONS} value={typeFilter} onChange={setTypeFilter} />}>
+      {mapFull ? null : isDesktop && effectiveMapOpen ? (
         // Map ON. The card list stays a single column on the left and the map
         // becomes the right 2/3 panel, pinned under the measured toolbar with no
         // scroll of its own; only the card column scrolls. Hovering a card
