@@ -3,6 +3,35 @@ import { getMyMember, gatheringOwnerUserId, syncChildArrays } from '../../shared
 import { addPastMembersToGathering, canAddPastMembers } from '../../shared/pastMembers.ts';
 import { logActivity } from '../../shared/logActivity.ts';
 
+const APP_URL = 'https://togethere.app';
+
+// Tells each added traveller, in writing, that they are on the trip. A push
+// needs them to have installed the app and accepted notifications; the email is
+// the only channel that reaches someone who has not opened it yet.
+async function sendTripAddedEmails(base44, { gatheringId, gatheringName, added, actorName }) {
+  const ids = [...new Set((added || []).map((a) => a.user_id).filter(Boolean))];
+  if (!ids.length) return;
+  const users = await base44.asServiceRole.entities.User.filter({ id: { $in: ids } }).catch(() => []);
+  const byId = new Map((users || []).map((u) => [u.id, u]));
+
+  await Promise.all((added || []).map(async (a) => {
+    const account = byId.get(a.user_id);
+    if (!account?.email) return;
+    const name = account.display_name || account.full_name || a.full_name || '';
+    await base44.asServiceRole.integrations.Core.SendEmail({
+      to: account.email,
+      template_name: 'TripAdded',
+      variables: {
+        first_name: name.split(' ')[0] || 'traveller',
+        added_by: actorName || 'A fellow traveller',
+        gathering_name: gatheringName || 'the trip',
+        trip_url: `${APP_URL}/gathering/${gatheringId}/journey`,
+      },
+      category: 'transactional',
+    }).catch(() => null);
+  }));
+}
+
 // Adds selected previous travel companions to this gathering immediately, with
 // the same member defaults the invite-link join uses (role "member", owner ACL
 // stamped, child arrays synced). Idempotent: whoever is already a member is
@@ -50,6 +79,12 @@ export default async function(req) {
         summary: `${me.full_name || 'The host'} added ${names.join(', ')} to the gathering`,
         ownerUserId: ownerUid,
         participantUserIds: parts,
+      });
+      await sendTripAddedEmails(base44, {
+        gatheringId: gathering_id,
+        gatheringName: gathering.name,
+        added,
+        actorName: me.full_name,
       });
     }
 

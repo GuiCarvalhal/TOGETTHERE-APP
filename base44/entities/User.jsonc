@@ -85,6 +85,13 @@
           }
         }
       }
+    },
+    "achievements_notified": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Badge keys (topic.tier) already announced to this user by the weekly achievement check. Written only by that routine; never shown or edited in the UI."
     }
   },
   "required": [
