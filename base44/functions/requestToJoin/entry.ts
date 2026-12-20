@@ -8,8 +8,8 @@ import { logActivity } from '../../shared/logActivity.ts';
 // open through their existing valid links). The role is determined securely by
 // the link: a viewer link (?as=viewer) only ever grants the viewer role; a
 // member link grants member. An existing member is never re-joined and never
-// has their role changed by clicking a link. Memberships, roles, owners and
-// pending JoinRequest records are never destroyed here.
+// has their role changed by clicking a link. Memberships, roles and owners are
+// never destroyed here.
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);

@@ -12,11 +12,6 @@ export default async function(req) {
     const gathering = await base44.asServiceRole.entities.Gathering.get(gatheringId);
     if (!gathering) return Response.json({ error: 'Gathering not found' }, { status: 404 });
     const me = await getMyMember(base44, gatheringId, user.id);
-    let pending = null;
-    if (!me) {
-      const reqs = await base44.asServiceRole.entities.JoinRequest.filter({ gathering_id: gatheringId, user_id: user.id });
-      pending = (reqs || []).find((r) => r.status === 'pending') || null;
-    }
     return Response.json({
       gathering: {
         id: gathering.id,
@@ -30,7 +25,6 @@ export default async function(req) {
       },
       isMember: !!me,
       role: me ? me.role : null,
-      pendingRequest: pending,
     });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });

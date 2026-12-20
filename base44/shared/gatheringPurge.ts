@@ -24,7 +24,7 @@ export async function hardDeleteGathering(base44: any, gatheringId: string) {
   await base44.asServiceRole.entities.JourneyItem.deleteMany({ gathering_id: gatheringId }).catch(() => null);
   await base44.asServiceRole.entities.Task.deleteMany({ gathering_id: gatheringId }).catch(() => null);
   await base44.asServiceRole.entities.Activity.deleteMany({ gathering_id: gatheringId }).catch(() => null);
-  await base44.asServiceRole.entities.JoinRequest.deleteMany({ gathering_id: gatheringId }).catch(() => null);
+
   await base44.asServiceRole.entities.Member.deleteMany({ gathering_id: gatheringId }).catch(() => null);
   // Last, after every child is gone. A 404 here means an earlier run already
   // finished the job, which is the outcome we want anyway.

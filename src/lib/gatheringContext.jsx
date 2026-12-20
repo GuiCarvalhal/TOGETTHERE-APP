@@ -10,7 +10,6 @@ export function GatheringProvider({ gatheringId, children }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [fab, setFab] = useState(null);
-  const [joinRequests, setJoinRequests] = useState([]);
   // Minimal journey items for the gathering, used to derive the gathering's
   // date range in the header. The Journey page fetches its own full items
   // (with polling); this is just the header's derivation source.
@@ -25,7 +24,6 @@ export function GatheringProvider({ gatheringId, children }) {
       setGathering(data.gathering);
       setMembers(data.members || []);
       setCurrentMember(data.currentMember || null);
-      setJoinRequests(data.joinRequests || []);
       setJourneyItems(data.journeyItems || []);
     } catch (e) {
       if (!silent) setError(e);
@@ -52,8 +50,6 @@ export function GatheringProvider({ gatheringId, children }) {
     silentRefresh: () => load(true),
     fab,
     setFab,
-    joinRequests,
-    setJoinRequests,
     journeyItems,
   };
 
