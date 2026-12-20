@@ -1,6 +1,7 @@
 import React from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
-import { LogOut } from 'lucide-react';
+import { Link, Navigate, useLocation } from 'react-router-dom';
+import { LogOut, ChevronRight, ShieldCheck } from 'lucide-react';
+import { isSystemAdminUser } from '@/lib/systemAdmin';
 import AppHeader from '@/components/tt/AppHeader';
 import MemberAvatar from '@/components/tt/MemberAvatar';
 import AccountMenuRow from '@/components/account/AccountMenuRow';
@@ -64,6 +65,33 @@ export default function Account() {
             );
           })}
         </div>
+
+        {/* Owner-only row: the control room lives here and nowhere else, and it
+            only exists for the one account allowed to open it. */}
+        {isSystemAdminUser(user) ? (
+          <section>
+            <h2 className="tt-label text-ink-deep/40 px-1 mb-2">{t('admin.sectionSystem')}</h2>
+            <div className="tt-card-hairline overflow-hidden">
+              <Link
+                to="/system-admin"
+                className="flex items-center gap-3 px-4 min-h-[58px] py-3 transition-colors hover:bg-foreground/[0.04] active:bg-foreground/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span className="grid place-items-center w-9 h-9 rounded-xl bg-ink-deep text-background shrink-0">
+                  <ShieldCheck className="w-4 h-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold text-ink-deep leading-tight truncate">
+                    {t('admin.menuTitle')}
+                  </span>
+                  <span className="block text-xs text-ink-deep/50 leading-snug mt-0.5 truncate">
+                    {t('admin.menuDesc')}
+                  </span>
+                </span>
+                <ChevronRight className="w-4 h-4 shrink-0 text-ink-deep/30" />
+              </Link>
+            </div>
+          </section>
+        ) : null}
 
         {/* Sign out — one clear action below the menu, outside every area. */}
         <Button size="lg" className="w-full mt-6" onClick={() => logout()}>

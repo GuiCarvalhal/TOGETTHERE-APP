@@ -1,0 +1,103 @@
+{
+  "name": "AdminInsight",
+  "type": "object",
+  "properties": {
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "period_days": {
+      "type": "number"
+    },
+    "timezone": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string",
+      "description": "The architect's plain-language reading of the usage window."
+    },
+    "health": {
+      "type": "string",
+      "enum": [
+        "healthy",
+        "watch",
+        "at_risk"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "red"
+      ]
+    },
+    "recommendations": {
+      "type": "array",
+      "description": "What to change next, most valuable first: { title, area, why, action, impact }.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "impact": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "remove": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Surfaces or features the data suggests dropping."
+    },
+    "experiments": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Small tests worth running next."
+    },
+    "model": {
+      "type": "string"
+    },
+    "totals_snapshot": {
+      "type": "object",
+      "description": "The totals the analysis was based on, so an old insight can be read in context."
+    }
+  },
+  "required": [
+    "summary"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

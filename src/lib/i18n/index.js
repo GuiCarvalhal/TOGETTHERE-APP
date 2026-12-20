@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
 import { en } from './en';
 import { ptBR } from './pt-BR';
+import { ADMIN_COPY } from './adminCopy';
 import { makeFormatters } from './formatters';
 
 // LocaleProvider — lightweight i18n for EN + pt-BR. Persists the user's choice
@@ -19,7 +20,11 @@ export const LOCALE_LABELS = { en: 'English', 'pt-BR': 'Português (Brasil)' };
 const STORAGE_KEY = 'tt-locale';
 const DEFAULT_LOCALE = 'en';
 
-const DICTS = { en, 'pt-BR': ptBR };
+// The admin area's copy lives in its own module and joins the dictionaries here.
+const DICTS = {
+  en: { ...en, admin: ADMIN_COPY.en },
+  'pt-BR': { ...ptBR, admin: ADMIN_COPY['pt-BR'] },
+};
 
 const LocaleContext = createContext(null);
 

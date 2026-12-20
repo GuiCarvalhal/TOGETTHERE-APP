@@ -1,0 +1,86 @@
+{
+  "name": "UsagePageView",
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "Normalized route the person opened, with ids collapsed to placeholders (/gathering/:id/journey), so the same screen groups into one row of the report."
+    },
+    "from_path": {
+      "type": "string",
+      "description": "Previous route in the same session. Empty on the first screen of a visit; together with path it draws the navigation flow."
+    },
+    "session_id": {
+      "type": "string",
+      "description": "Random id kept in sessionStorage for the browser tab, so consecutive screens group into one session."
+    },
+    "user_id": {
+      "type": "string"
+    },
+    "user_email": {
+      "type": "string"
+    },
+    "user_name": {
+      "type": "string"
+    },
+    "entered_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the screen was opened. Every report window filters on this field."
+    },
+    "dwell_seconds": {
+      "type": "number",
+      "description": "Seconds spent on the screen before moving on, capped at 30 minutes so a backgrounded tab cannot inflate the average."
+    },
+    "device": {
+      "type": "string",
+      "enum": [
+        "mobile",
+        "tablet",
+        "desktop"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "gray"
+      ]
+    },
+    "app_mode": {
+      "type": "string",
+      "enum": [
+        "app",
+        "browser"
+      ],
+      "enumColors": [
+        "green",
+        "gray"
+      ],
+      "description": "app = running as an installed app; browser = a normal tab."
+    },
+    "locale": {
+      "type": "string",
+      "description": "Language the person was reading in (en, pt-BR)."
+    }
+  },
+  "required": [
+    "path"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -5,6 +5,9 @@ import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-d
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider } from '@/lib/AuthContext';
 import ScrollToTop from './components/ScrollToTop';
+import UsageTracker from '@/components/admin/UsageTracker';
+import SystemAdminRoute from '@/components/admin/SystemAdminRoute';
+import SystemAdmin from '@/pages/SystemAdmin';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import UnauthenticatedRedirect from '@/components/UnauthenticatedRedirect';
 import Login from '@/pages/Login';
@@ -61,6 +64,9 @@ function App() {
       <QueryClientProvider client={queryClientInstance}>
         <Router>
           <ScrollToTop />
+          {/* Usage journal: one row per screen opened, written silently for every
+              signed-in person so the owner's admin area has real numbers. */}
+          <UsageTracker />
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
@@ -79,6 +85,9 @@ function App() {
             <Route element={<ProtectedRoute unauthenticatedElement={<UnauthenticatedRedirect />} />}>
               <Route path="/" element={<Home />} />
               <Route path="/account" element={<Account />} />
+              {/* Owner-only control room. The gate hides it from everyone else
+                  and the backend re-checks the same account before serving data. */}
+              <Route path="/system-admin" element={<SystemAdminRoute><SystemAdmin /></SystemAdminRoute>} />
               <Route path="/account/:section" element={<AccountSection />} />
               <Route path="/inbox" element={<Inbox />} />
               <Route path="/add-to-home-screen" element={<AddToHomeScreen />} />
