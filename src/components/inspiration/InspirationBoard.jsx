@@ -9,12 +9,13 @@ import FilterChips from '@/components/tt/FilterChips';
 import EmptyState from '@/components/tt/EmptyState';
 import Skeleton from '@/components/tt/Skeleton';
 import { Button } from '@/components/ui/button';
-import { Eye, Lightbulb, Plus, RefreshCw, Users } from 'lucide-react';
+import { CalendarClock, Eye, Lightbulb, Lock, Plus, RefreshCw, Users } from 'lucide-react';
 import InspirationCard from '@/components/inspiration/InspirationCard';
 import InspirationAddSheet from '@/components/inspiration/InspirationAddSheet';
 import SendToItinerarySheet from '@/components/inspiration/SendToItinerarySheet';
 import PlanningSummary from '@/components/inspiration/PlanningSummary';
 import RemoveIdeaDialog from '@/components/inspiration/RemoveIdeaDialog';
+import VoteDeadlineSheet from '@/components/inspiration/VoteDeadlineSheet';
 import { dayKey, haversineKm } from '@/lib/inspirationOrder';
 import { voteSummary, nextVoteState, canParticipate as canParticipateRole } from '@/lib/inspirationVote';
 import { markJourneyDay } from '@/lib/journeyScrollTarget';
@@ -24,13 +25,21 @@ import { markJourneyDay } from '@/lib/journeyScrollTarget';
 // intelligence layer), so it carries its own header instead of page chrome —
 // Agente's toolbar stays the only sticky bar on the page.
 export default function InspirationBoard() {
-  const { gatheringId, members, role, journeyItems, silentRefresh } = useGathering();
+  const { gatheringId, gathering, members, role, journeyItems, silentRefresh } = useGathering();
   const { user } = useAuth();
   const { t, fmt } = useI18n();
   const { toast } = useToast();
   const navigate = useNavigate();
 
   const canParticipate = canParticipateRole(role);
+  // A deadline turns the board into a decision: once it passes, voting stops
+  // (voteInspiration enforces the same rule server-side) and the ranking stays
+  // as the verdict. Collecting ideas stays open.
+  const deadline = gathering?.vote_deadline ? new Date(gathering.vote_deadline) : null;
+  const votingClosed = !!deadline && Date.now() > deadline.getTime();
+  const canVote = canParticipate && !votingClosed;
+  const isOwner = role === 'owner';
+  const [deadlineOpen, setDeadlineOpen] = useState(false);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -153,6 +162,10 @@ export default function InspirationBoard() {
   }
 
   async function handleVote(idea, vote) {
+    if (votingClosed) {
+      toast({ title: t('voteDeadline.closedTitle'), description: t('voteDeadline.voteClosed') });
+      return;
+    }
     if (!canParticipate) {
       // Never a silent no-op: a viewer who reaches a vote control is told why.
       toast({ title: t('inspiration.viewerTitle'), description: t('inspiration.viewerBody') });
@@ -173,9 +186,14 @@ export default function InspirationBoard() {
       setItems((list) => list.map((it) => (it.id === idea.id
         ? { ...it, vote_up_user_ids: data.vote_up_user_ids || [], vote_down_user_ids: data.vote_down_user_ids || [] }
         : it)));
-    } catch {
+    } catch (e) {
       setItems((list) => list.map((it) => (it.id === idea.id ? previous : it)));
-      toast({ title: t('inspiration.voteFailed'), variant: 'destructive' });
+      const closed = (e?.response?.status || e?.status) === 409;
+      toast({
+        title: closed ? t('voteDeadline.closedTitle') : t('inspiration.voteFailed'),
+        description: closed ? t('voteDeadline.voteClosed') : undefined,
+        variant: 'destructive',
+      });
     } finally {
       setBusyVote((b) => { const next = { ...b }; delete next[idea.id]; return next; });
     }
@@ -214,7 +232,7 @@ export default function InspirationBoard() {
       idea={idea}
       members={members}
       myUserId={user?.id}
-      canVote={canParticipate}
+      canVote={canVote}
       canAdd={canParticipate}
       voting={!!busyVote[idea.id]}
       removing={removingId === idea.id}
@@ -244,6 +262,11 @@ export default function InspirationBoard() {
           </span>
         </button>
         <div className="ml-auto flex items-center gap-2 shrink-0">
+          {isOwner && (
+            <Button variant="outline" size="icon" onClick={() => setDeadlineOpen(true)} aria-label={t('voteDeadline.set')} title={t('voteDeadline.set')}>
+              <CalendarClock />
+            </Button>
+          )}
           <Button variant="outline" size="icon" onClick={load} aria-label={t('inspiration.refresh')} title={t('inspiration.refresh')}>
             <RefreshCw />
           </Button>
@@ -256,8 +279,27 @@ export default function InspirationBoard() {
         </div>
       </div>
 
+      {deadline && (
+        <p className={`text-[0.7rem] flex items-center gap-1.5 ${votingClosed ? 'text-ink-deep/45' : 'text-terra-deep'}`}>
+          {votingClosed ? <Lock className="w-3 h-3" /> : <CalendarClock className="w-3 h-3" />}
+          {votingClosed
+            ? t('voteDeadline.closedLabel')
+            : t('voteDeadline.until', { when: fmt.formatDateTime(deadline.toISOString()) })}
+        </p>
+      )}
+
       <FilterChips options={filters} value={filter} onChange={setFilter} />
       <FilterChips options={categoryFilters} value={cat} onChange={setCat} />
+
+      {votingClosed && (
+        <div className="tt-ink-panel p-3.5 flex items-start gap-3">
+          <Lock className="w-4 h-4 text-ink-deep/60 mt-0.5 shrink-0" />
+          <div className="min-w-0">
+            <p className="font-display text-sm font-bold text-ink-deep">{t('voteDeadline.closedTitle')}</p>
+            <p className="text-xs text-ink-deep/55 mt-0.5">{t('voteDeadline.closedBody')}</p>
+          </div>
+        </div>
+      )}
 
       {!canParticipate && (
         <div className="tt-ink-panel p-3.5 flex items-start gap-3">
@@ -318,6 +360,13 @@ export default function InspirationBoard() {
         </>
       )}
 
+      <VoteDeadlineSheet
+        open={deadlineOpen}
+        onOpenChange={setDeadlineOpen}
+        gatheringId={gatheringId}
+        deadline={gathering?.vote_deadline || null}
+        onSaved={silentRefresh}
+      />
       <InspirationAddSheet
         open={addOpen}
         onOpenChange={setAddOpen}

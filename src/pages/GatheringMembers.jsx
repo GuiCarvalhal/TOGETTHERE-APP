@@ -13,11 +13,12 @@ import FormSheet from '@/components/tt/FormSheet';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { UserPlus, Users, X, User, Link2, Eye, Copy, Check } from 'lucide-react';
+import { UserPlus, Users, X, User, Link2, Eye, Copy, Check, Share2, MessageCircle } from 'lucide-react';
 import usePolling from '@/hooks/usePolling';
 import EmptyState from '@/components/tt/EmptyState';
 import Skeleton from '@/components/tt/Skeleton';
 import { useI18n } from '@/lib/i18n';
+import { useToast } from '@/components/ui/use-toast';
 import PastMembersCard from '@/components/members/PastMembersCard';
 
 // Compact row skeleton — same surface/rhythm as the rendered rows so the
@@ -63,7 +64,8 @@ const ROLE_FILTER_KEYS = [
 
 export default function GatheringMembers() {
   const { t } = useI18n();
-  const { gatheringId, members, currentMember, role, setFab, refresh, silentRefresh, loading } = useGathering();
+  const { toast } = useToast();
+  const { gatheringId, gathering, members, currentMember, role, setFab, refresh, silentRefresh, loading } = useGathering();
   const ROLE_FILTER_OPTIONS = ROLE_FILTER_KEYS.map((o) => ({ key: o.key, label: t(o.tk) }));
   const [detailMode, setDetailMode] = useState('summary');
   const [families, setFamilies] = useState([]);
@@ -133,6 +135,27 @@ export default function GatheringMembers() {
       setCopied(key);
       setTimeout(() => setCopied(''), 1800);
     } catch { /* ignore */ }
+  }
+
+  const inviteMessage = () => t('inviteShare.text', { name: gathering?.name || 'TOGETTHERE' });
+
+  // The invite loop: the device's own share sheet when it has one (WhatsApp sits
+  // there on both platforms), otherwise the link is copied with a confirmation.
+  async function shareInvite() {
+    const text = inviteMessage();
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: gathering?.name || 'TOGETTHERE', text, url: inviteUrl });
+        return;
+      } catch { /* dismissed or unsupported — fall back to copying */ }
+    }
+    await copy(inviteUrl, 'share');
+    toast({ title: t('inviteShare.copied') });
+  }
+
+  function shareWhatsApp() {
+    const text = `${inviteMessage()} ${inviteUrl}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
   }
 
   async function handleRoleChange(member, newRole) {
@@ -225,6 +248,17 @@ export default function GatheringMembers() {
       <FormSheet open={shareOpen} onOpenChange={setShareOpen} title={t('members.inviteTitle')} maxWidth="max-w-2xl">
         <div className="space-y-5">
           <p className="text-sm text-ink-deep/70">{t('members.inviteDesc')}</p>
+
+          {/* One tap out of the app: the group is almost always already in a
+              chat, so the invite leaves through the phone's own share sheet. */}
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" onClick={shareInvite} className="flex-1 min-w-[8rem]">
+              <Share2 /> {t('inviteShare.share')}
+            </Button>
+            <Button type="button" variant="outline" onClick={shareWhatsApp} className="flex-1 min-w-[8rem]">
+              <MessageCircle /> {t('inviteShare.whatsapp')}
+            </Button>
+          </div>
 
           {/* Always rendered, always ABOVE the invite links. Add permission is the
               SAME rule that lets this role share the invite links below, so the

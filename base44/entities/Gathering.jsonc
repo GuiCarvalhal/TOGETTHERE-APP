@@ -77,6 +77,16 @@
       "default": "planning",
       "description": "Deprecated: the status concept is dead. The column is kept so existing records don't break, but nothing in the UI reads or writes it \u2014 ordering/labels are derived from journey-item dates."
     },
+    "vote_deadline": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Optional deadline for the group's idea vote. While it is in the future the board accepts votes; after it, voting closes (enforced in voteInspiration) and the board keeps the final ranking. Absent/null means the vote stays open."
+    },
+    "closed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the trip was formally closed by its owner (the close-out ritual). Set/cleared through updateGathering; null/absent means the trip was never closed. Purely a ritual marker: it changes no dates, items or balances."
+    },
     "is_deleted": {
       "type": "boolean",
       "default": false,

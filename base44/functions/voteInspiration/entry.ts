@@ -20,6 +20,14 @@ export default async function (req) {
       .get(itemId).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
     if (!item) return Response.json({ error: 'not_found' }, { status: 404 });
 
+    // A deadline turns the vote into a decision: once it has passed the board is
+    // read-only, and that rule lives here so the client can never talk past it.
+    const gathering = await base44.asServiceRole.entities.Gathering
+      .get(item.gathering_id).catch(() => null);
+    if (gathering?.vote_deadline && Date.now() > new Date(gathering.vote_deadline).getTime()) {
+      return Response.json({ error: 'voting_closed' }, { status: 409 });
+    }
+
     const members = await base44.asServiceRole.entities.Member.filter({ gathering_id: item.gathering_id });
     const me = (await getMyMember(base44, item.gathering_id, user.id)) ||
       matchMyMember(members, { id: user.id, email: user.email });

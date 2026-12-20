@@ -13,7 +13,7 @@ import FilterChips from '@/components/tt/FilterChips';
 import { Timeline, TimelineDay } from '@/components/tt/Timeline';
 import { Button } from '@/components/ui/button';
 import CurrencySelect from '@/components/expenses/CurrencySelect';
-import { Plus, Receipt as ReceiptIcon, AlertTriangle, Scale } from 'lucide-react';
+import { Plus, Receipt as ReceiptIcon, AlertTriangle, Scale, HandCoins, ChevronRight } from 'lucide-react';
 import { participationOf } from '@/lib/expenseParticipation';
 import Skeleton from '@/components/tt/Skeleton';
 import EmptyState from '@/components/tt/EmptyState';
@@ -24,6 +24,9 @@ import RecentlyDeletedRow from '@/components/tt/RecentlyDeletedRow';
 import RecentlyDeletedSheet from '@/components/tt/RecentlyDeletedSheet';
 import { useToast } from '@/components/ui/use-toast';
 import { ToastAction } from '@/components/ui/toast';
+import TripClosingSheet from '@/components/expenses/TripClosingSheet';
+import { useGathering } from '@/lib/gatheringContext';
+import { gatheringDateStatus } from '@/lib/gatheringDates';
 
 // Journey-style timeline skeleton: dashboard + nav placeholders, then the rail
 // with day markers and rows (medallion + amount block + card) so loading reads
@@ -77,6 +80,8 @@ export default function GatheringExpenses() {
   const d = useExpensesData();
   const CAT_FILTER_OPTIONS = CAT_FILTER_KEYS.map((o) => ({ key: o.key, label: t(o.tk) }));
   const { gatheringId, setFab, role, currentMember } = d;
+  const { gathering, journeyItems, silentRefresh: refreshGathering } = useGathering();
+  const [closingOpen, setClosingOpen] = useState(false);
   const { scope, setScope, images } = useViewPrefs(gatheringId);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -132,6 +137,13 @@ export default function GatheringExpenses() {
   const me = currentMember;
   const groupTotal = expenses.reduce((s, e) => s + expenseInBase(e), 0);
   const myBalance = d.balanceFor(me?.id) || 0;
+
+  // Close-out ritual: offered once the trip's own dates are behind us, and kept
+  // as the way back to the summary after the owner has closed it.
+  const closingAvailable = !!gathering && (
+    !!gathering.closed_at
+    || gatheringDateStatus(gathering, journeyItems, currentMember?.user_id, role).key === 'past'
+  );
 
   // Chronological ascending + day grouping, mirroring the Journey timeline.
   // Expense dates are date-only (YYYY-MM-DD), so lexical sort == chronological.
@@ -206,6 +218,24 @@ export default function GatheringExpenses() {
       filtersActive={catFilter !== 'all'}
       filterRow={<FilterChips options={CAT_FILTER_OPTIONS} value={catFilter} onChange={setCatFilter} />}
     >
+      {closingAvailable && (
+        <button
+          type="button"
+          onClick={() => setClosingOpen(true)}
+          className="tt-card w-full p-3.5 mb-5 flex items-center gap-3 text-left transition-colors hover:border-terra/40"
+        >
+          <div className="w-9 h-9 rounded-xl bg-terra/10 border border-terra/20 flex items-center justify-center shrink-0">
+            <HandCoins className="w-4 h-4 text-terra-deep" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-sm font-bold text-ink-deep">{t('closing.title')}</p>
+            <p className="text-xs text-ink-deep/55 truncate">
+              {gathering.closed_at ? t('closing.closedOn', { date: fmt.formatDate(gathering.closed_at) }) : t('closing.cta')}
+            </p>
+          </div>
+          <ChevronRight className="w-4 h-4 text-ink-deep/40 shrink-0" />
+        </button>
+      )}
       <div className={isDesktop ? 'grid grid-cols-3 gap-6 items-start' : 'space-y-5'} style={isDesktop ? { '--tt-desk-top': deskTopOffset(barH) } : undefined}>
       {/* Compact summary: group total + currency, then one line of context.
           Balance lives in the page's top action row. */}
@@ -317,6 +347,16 @@ export default function GatheringExpenses() {
         }}
         restoringId={restoringId}
         emptyLabel={t('recentlyDeleted.expenseEmpty')}
+      />
+
+      <TripClosingSheet
+        open={closingOpen}
+        onOpenChange={setClosingOpen}
+        data={d}
+        journeyItems={journeyItems}
+        gathering={gathering}
+        role={role}
+        onChanged={refreshGathering}
       />
     </PageToolbar>
   );

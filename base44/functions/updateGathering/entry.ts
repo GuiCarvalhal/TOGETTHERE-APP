@@ -1,7 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { getMyMember } from '../../shared/gatheringAcl.ts';
 
-const WHITELIST = ['name', 'cover_image', 'start_date', 'end_date', 'destinations', 'destination_places', 'description', 'status'];
+const WHITELIST = ['name', 'cover_image', 'start_date', 'end_date', 'destinations', 'destination_places', 'description', 'status', 'vote_deadline', 'closed_at'];
 const STATUSES = ['planning', 'active', 'completed'];
 
 export default async function(req) {
@@ -30,6 +30,13 @@ export default async function(req) {
     }
     if (allowed.destination_places && !Array.isArray(allowed.destination_places)) {
       return Response.json({ error: 'destination_places must be an array' }, { status: 400 });
+    }
+    // The two ritual fields are dates: a malformed value would silently make the
+    // voting deadline and the closed-trip marker unreadable, so refuse it here.
+    for (const k of ['vote_deadline', 'closed_at']) {
+      if (allowed[k] && isNaN(Date.parse(allowed[k]))) {
+        return Response.json({ error: `Invalid ${k}` }, { status: 400 });
+      }
     }
     const updated = await base44.asServiceRole.entities.Gathering.update(gathering_id, allowed);
     return Response.json({ gathering: updated });
