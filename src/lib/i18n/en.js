@@ -1734,25 +1734,6 @@ export const en = {
     spanish_tapas: 'Spanish/Tapas', american: 'American',
   },
 
-  closing: {
-    title: 'Trip close-out',
-    cta: 'See who owes whom and the trip summary',
-    closedOn: 'Closed on {date}',
-    sheetTitle: 'Trip close-out',
-    daysLabel: 'days',
-    expensesLabel: 'expenses',
-    placesLabel: 'places',
-    totalLabel: 'Total spent',
-    unitsTitle: 'By household',
-    settleTitle: 'Who pays whom',
-    settleEmpty: 'Everyone is settled up.',
-    close: 'Close the trip',
-    reopen: 'Reopen',
-    closedToast: 'Trip closed.',
-    reopenedToast: 'Trip reopened.',
-    ownerOnly: 'Only the gathering owner can close the trip.',
-  },
-
   voteDeadline: {
     set: 'Voting deadline',
     sheetTitle: 'Voting deadline',

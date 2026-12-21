@@ -1717,25 +1717,6 @@ export const ptBR = {
     spanish_tapas: 'Espanhola/Tapas', american: 'Americana',
   },
 
-  closing: {
-    title: 'Fechamento da viagem',
-    cta: 'Veja quem deve quanto e o resumo da viagem',
-    closedOn: 'Encerrada em {date}',
-    sheetTitle: 'Fechamento da viagem',
-    daysLabel: 'dias',
-    expensesLabel: 'despesas',
-    placesLabel: 'lugares',
-    totalLabel: 'Total gasto',
-    unitsTitle: 'Por família',
-    settleTitle: 'Quem paga quem',
-    settleEmpty: 'Está tudo acertado.',
-    close: 'Encerrar viagem',
-    reopen: 'Reabrir',
-    closedToast: 'Viagem encerrada.',
-    reopenedToast: 'Viagem reaberta.',
-    ownerOnly: 'Só o dono da viagem pode encerrá-la.',
-  },
-
   voteDeadline: {
     set: 'Prazo da votação',
     sheetTitle: 'Prazo da votação',
