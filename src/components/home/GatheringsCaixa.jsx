@@ -21,6 +21,7 @@ export default function GatheringsCaixa({
   onRetry,
   upcoming = [],
   past = [],
+  archived = [],
   filter,
   onFilterChange,
   roleOf,
@@ -31,7 +32,11 @@ export default function GatheringsCaixa({
   const { t } = useI18n();
   const trackRef = useRef(null);
 
-  const cards = filter === 'past' ? past : upcoming;
+  const cards = filter === 'past' ? past : filter === 'archived' ? archived : upcoming;
+
+  // The Archived switch only appears when there is something in it (or while it
+  // is the active view), so the header stays short for most people.
+  const showArchived = archived.length > 0 || filter === 'archived';
 
   function scrollStrip(dir) {
     const el = trackRef.current;
@@ -84,7 +89,9 @@ export default function GatheringsCaixa({
   }
   const summary = bullets.slice(0, 5);
 
-  const emptyLine = filter === 'past' ? t('home.noPast') : t('home.noUpcoming');
+  const emptyLine = filter === 'past' ? t('home.noPast')
+    : filter === 'archived' ? t('home.noArchived')
+    : t('home.noUpcoming');
 
   return (
     <section className="tt-card-hairline overflow-hidden">
@@ -105,6 +112,7 @@ export default function GatheringsCaixa({
           {[
             { key: 'upcoming', label: t('home.filterUpcoming') },
             { key: 'past', label: t('home.filterPast') },
+            ...(showArchived ? [{ key: 'archived', label: t('home.filterArchived') }] : []),
           ].map((o) => {
             const active = filter === o.key;
             return (

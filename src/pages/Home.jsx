@@ -144,9 +144,20 @@ export default function Home() {
   // first, then future (nearest first), then past (most recent first), TBD last.
   const bySortKey = (a, b) => a.sortKey.bucket - b.sortKey.bucket || a.sortKey.ts - b.sortKey.ts;
   const upcomingAnnotated = annotated
-    .filter(({ status }) => status.key === 'ongoing' || status.key === 'upcoming')
+    .filter(({ g, status }) => !g.closed_at && (status.key === 'ongoing' || status.key === 'upcoming'))
     .sort(bySortKey);
-  const pastAnnotated = annotated.filter(({ status }) => status.key === 'past').sort(bySortKey);
+  const pastAnnotated = annotated
+    .filter(({ g, status }) => !g.closed_at && status.key === 'past')
+    .sort(bySortKey);
+  // Closed trips leave the two live lists and land in their own archive, newest
+  // close first. The card's date line shows when the trip was closed.
+  const archivedAnnotated = annotated
+    .filter(({ g }) => g.closed_at)
+    .sort((a, b) => new Date(b.g.closed_at) - new Date(a.g.closed_at))
+    .map((a) => ({
+      ...a,
+      status: { ...a.status, key: 'archived', label: t('home.archivedOn', { date: fmt.formatDate(a.g.closed_at) }) },
+    }));
   // Default each import to its suggested gathering, but never overwrite a choice
   // the user already made while a refresh is in flight.
   useEffect(() => {
@@ -238,6 +249,7 @@ export default function Home() {
         onRetry={() => load()}
         upcoming={upcomingAnnotated}
         past={pastAnnotated}
+        archived={archivedAnnotated}
         filter={filter}
         onFilterChange={setFilter}
         roleOf={roleOf}

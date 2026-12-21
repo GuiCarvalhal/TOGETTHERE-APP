@@ -9,6 +9,8 @@ import AvatarStack from '@/components/tt/AvatarStack';
 import CurrencySelect from '@/components/expenses/CurrencySelect';
 import DetailActionBar from '@/components/tt/DetailActionBar';
 import ExpenseGraphPanel from '@/components/expenses/ExpenseGraphPanel';
+import SettleGatheringBar from '@/components/expenses/SettleGatheringBar';
+import { useGathering } from '@/lib/gatheringContext';
 import { firstName } from '@/components/expenses/UnitIdentity';
 import { Button } from '@/components/ui/button';
 import Skeleton from '@/components/tt/Skeleton';
@@ -22,6 +24,10 @@ export default function ExpenseRunningBalance() {
   // The chart is no longer a main-Expenses action: the Balance page owns it, so
   // it reads/writes the same persisted graphOpen preference here.
   const { scope, graphOpen, setGraphOpen } = useViewPrefs(id);
+  // The settle-up summary closes with the gathering-level payment switch, so
+  // this page needs the gathering's own state (not only its expenses).
+  const { gathering, role } = useGathering();
+  const paymentsFinalized = Boolean(gathering?.settled_at);
 
   if (d.loading) return (
     <div className="space-y-5">
@@ -144,20 +150,29 @@ export default function ExpenseRunningBalance() {
         </div>
       </section>
 
-      {settle.length > 0 && (
+      {/* Settle-up summary: who owes whom, closed by the gathering's payment
+          switch. Once the payments are finalized the amounts stay on screen for
+          reference but are struck through — they are no longer live debts. */}
+      {(settle.length > 0 || paymentsFinalized) && (
         <section>
           <h3 className="tt-label text-foreground/50 mb-2.5">{t('expenseBalance.settleUp')}</h3>
           <div className="tt-card p-4 space-y-2">
             {settle.map((tx, i) => (
-              <div key={i} className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <div key={i} className={`flex items-center gap-2 sm:gap-3 min-w-0${paymentsFinalized ? ' opacity-50' : ''}`}>
                 <UnitFace unit={tx.from} />
                 <span className="text-sm text-ink-deep font-medium min-w-0 truncate">{unitLabel(tx.from)}</span>
                 <ArrowRight className="w-4 h-4 text-terra-deep mx-1 shrink-0" />
                 <UnitFace unit={tx.to} />
                 <span className="text-sm text-ink-deep font-medium min-w-0 truncate">{unitLabel(tx.to)}</span>
-                <span className="ml-auto font-display text-base font-bold text-terra-deep shrink-0">{fmt.formatCurrency(tx.amount, baseCurrency)}</span>
+                <span className={`ml-auto font-display text-base font-bold shrink-0 ${paymentsFinalized ? 'text-ink-deep/60 line-through decoration-ink-deep/40' : 'text-terra-deep'}`}>
+                  {fmt.formatCurrency(tx.amount, baseCurrency)}
+                </span>
               </div>
             ))}
+            {settle.length === 0 && paymentsFinalized && (
+              <p className="text-sm text-ink-deep/50">{t('expenseBalance.paymentsFinalized')}</p>
+            )}
+            <SettleGatheringBar canManage={role === 'owner'} inline />
           </div>
         </section>
       )}

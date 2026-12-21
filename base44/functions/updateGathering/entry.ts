@@ -1,7 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { getMyMember } from '../../shared/gatheringAcl.ts';
 
-const WHITELIST = ['name', 'cover_image', 'start_date', 'end_date', 'destinations', 'destination_places', 'description', 'status', 'vote_deadline', 'closed_at', 'settled_at'];
+const WHITELIST = ['name', 'cover_image', 'whatsapp_url', 'music_url', 'start_date', 'end_date', 'destinations', 'destination_places', 'description', 'status', 'vote_deadline', 'closed_at', 'settled_at'];
 const STATUSES = ['planning', 'active', 'completed'];
 
 export default async function(req) {

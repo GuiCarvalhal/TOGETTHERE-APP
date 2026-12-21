@@ -8,7 +8,9 @@ import { useI18n } from '@/lib/i18n';
 // Finalizing a trip's payments: the owner marks that everyone settled up, so
 // the trip stops feeding the outstanding balances summarized on Home. Reversible
 // at any time — it only moves the trip out of (or back into) that summary.
-export default function SettleGatheringBar({ canManage }) {
+// `inline` renders it as the closing row of another card (the settle-up summary
+// on the Balance page) instead of standing as its own card.
+export default function SettleGatheringBar({ canManage, inline = false }) {
   const { t, fmt } = useI18n();
   const { gathering, refresh } = useGathering();
   const [busy, setBusy] = useState(false);
@@ -36,7 +38,9 @@ export default function SettleGatheringBar({ canManage }) {
   }
 
   return (
-    <div className="tt-card p-3.5 flex items-center gap-3">
+    <div className={inline
+      ? 'pt-3 mt-1 border-t border-ink-charcoal/15 flex items-center gap-3'
+      : 'tt-card p-3.5 flex items-center gap-3'}>
       <CheckCircle2 className={`w-4 h-4 shrink-0 ${settled ? 'text-terra-deep' : 'text-ink-deep/35'}`} />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-ink-deep truncate">

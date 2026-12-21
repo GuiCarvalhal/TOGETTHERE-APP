@@ -5,14 +5,21 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Image } from '@/components/ui/image';
-import { Loader2, Save, Search, Trash2, AlertTriangle, Check, Wallet } from 'lucide-react';
+import { Loader2, Save, Search, Trash2, AlertTriangle, Check, Wallet, MessageCircle, Music } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import SettleGatheringBar from '@/components/expenses/SettleGatheringBar';
+import GatheringLifecycleCard from '@/components/GatheringLifecycleCard';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useI18n } from '@/lib/i18n';
+
+// Both optional group links accept empty; anything typed must be a real URL.
+function isValidLink(s) {
+  if (!s) return true;
+  try { new URL(s); return true; } catch { return false; }
+}
 
 // Gathering settings. Two things live here: how the trip presents itself (name
 // and cover — the only identity fields the app still keeps by hand, since dates
@@ -37,6 +44,8 @@ export default function GatheringSettings() {
       setForm({
         name: gathering.name || '',
         cover_image: gathering.cover_image || '',
+        whatsapp_url: gathering.whatsapp_url || '',
+        music_url: gathering.music_url || '',
       });
     }
   }, [gathering?.id]);
@@ -64,6 +73,10 @@ export default function GatheringSettings() {
   async function handleSave(e) {
     e.preventDefault();
     if (!form.name.trim()) return;
+    if (!isValidLink(form.whatsapp_url) || !isValidLink(form.music_url)) {
+      alert(t('newGathering.invalidLink'));
+      return;
+    }
     setSaving(true);
     setSaved(false);
     try {
@@ -72,6 +85,8 @@ export default function GatheringSettings() {
         fields: {
           name: form.name.trim(),
           cover_image: form.cover_image,
+          whatsapp_url: form.whatsapp_url.trim(),
+          music_url: form.music_url.trim(),
         },
       });
       await refresh();
@@ -162,6 +177,38 @@ export default function GatheringSettings() {
           )}
           <Input value={form.cover_image} onChange={(e) => setForm({ ...form, cover_image: e.target.value })} placeholder={t('settings.pasteUrl')} className="bg-cream-pale border-ink-charcoal/20 text-ink-deep mt-2" />
         </div>
+
+        {/* Group links — the same two fields the creation page asks for, so a
+            trip is created and edited with exactly the same form. */}
+        <div className="space-y-4 pt-4 border-t border-ink-charcoal/15">
+          <p className="tt-label text-ink-deep/40">{t('newGathering.optionalLinks')}</p>
+          <div className="space-y-2">
+            <Label className="text-ink-deep flex items-center gap-1.5">
+              <MessageCircle className="w-3.5 h-3.5" /> {t('newGathering.whatsapp')}
+              <span className="text-ink-deep/40 font-normal">({t('common.optional')})</span>
+            </Label>
+            <Input
+              value={form.whatsapp_url}
+              onChange={(e) => setForm({ ...form, whatsapp_url: e.target.value })}
+              placeholder="https://chat.whatsapp.com/..."
+              type="url"
+              className="bg-cream-pale border-ink-charcoal/20 text-ink-deep"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label className="text-ink-deep flex items-center gap-1.5">
+              <Music className="w-3.5 h-3.5" /> {t('newGathering.music')}
+              <span className="text-ink-deep/40 font-normal">({t('common.optional')})</span>
+            </Label>
+            <Input
+              value={form.music_url}
+              onChange={(e) => setForm({ ...form, music_url: e.target.value })}
+              placeholder="https://open.spotify.com/playlist/..."
+              type="url"
+              className="bg-cream-pale border-ink-charcoal/20 text-ink-deep"
+            />
+          </div>
+        </div>
         <div className="flex items-center gap-3 pt-2">
           <Button type="submit" disabled={saving}>
             {saving ? <Loader2 className="animate-spin" /> : <Check />}
@@ -185,6 +232,10 @@ export default function GatheringSettings() {
           <SettleGatheringBar canManage={isOwner} />
         </section>
       )}
+
+      {/* Archive ritual — closing the trip moves it into the Archived list on
+          Home, keeping every record. */}
+      <GatheringLifecycleCard canManage={isOwner} />
 
       {/* Danger zone — owner only. Cascading delete of the gathering and all
           its records, behind an explicit confirmation dialog that names the
