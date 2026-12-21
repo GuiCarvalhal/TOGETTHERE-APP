@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useToast } from '@/components/ui/use-toast';
 import { useI18n } from '@/lib/i18n';
@@ -102,6 +103,12 @@ export default function PastMembersCard({ gatheringId, onAdded, canAdd = true })
         <div className="rounded-2xl border border-ink-charcoal/15 bg-card p-5 text-center">
           <p className="text-sm font-semibold text-ink-deep">{t('members.pastEmpty')}</p>
           <p className="text-xs text-ink-deep/55 mt-1 leading-relaxed">{t('members.pastEmptyBody')}</p>
+          <Link
+            to="/account/friends"
+            className="inline-block mt-2 text-xs font-semibold text-terra-deep hover:underline"
+          >
+            {t('members.pastManageFriends')}
+          </Link>
         </div>
       ) : (
         <div className="space-y-3">

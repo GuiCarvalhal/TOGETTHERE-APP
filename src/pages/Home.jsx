@@ -10,6 +10,7 @@ import NewGatheringSheet from '@/components/home/NewGatheringSheet';
 import ProfileCaixa from '@/components/home/ProfileCaixa';
 import NextItemCaixa from '@/components/home/NextItemCaixa';
 import GatheringsCaixa from '@/components/home/GatheringsCaixa';
+import FriendsCaixa from '@/components/home/FriendsCaixa';
 import RecentlyDeletedRow from '@/components/tt/RecentlyDeletedRow';
 import RecentlyDeletedSheet from '@/components/tt/RecentlyDeletedSheet';
 import { useI18n } from '@/lib/i18n';
@@ -243,6 +244,7 @@ export default function Home() {
         onNew={() => navigate('/gathering/new')}
       />
     ),
+    friends: <FriendsCaixa />,
     profile: (
       <div className="max-w-md lg:max-w-3xl">
         <ProfileCaixa user={user} hasInbox={hasInbox} />

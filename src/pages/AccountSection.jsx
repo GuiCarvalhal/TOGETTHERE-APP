@@ -3,6 +3,7 @@ import { Navigate, useParams } from 'react-router-dom';
 import AppHeader from '@/components/tt/AppHeader';
 import { ACCOUNT_AREAS, LEGACY_AREA_REDIRECTS } from '@/components/account/accountAreas';
 import AccountAreaPersonal from '@/components/account/AccountAreaPersonal';
+import AccountAreaFriends from '@/components/account/AccountAreaFriends';
 import AccountAreaPassportAwards from '@/components/account/AccountAreaPassportAwards';
 import AccountAreaPreferences from '@/components/account/AccountAreaPreferences';
 import AccountAreaIntegrations from '@/components/account/AccountAreaIntegrations';
@@ -11,6 +12,7 @@ import { useAuth } from '@/lib/AuthContext';
 
 const AREA_CONTENT = {
   personal: AccountAreaPersonal,
+  friends: AccountAreaFriends,
   'passport-awards': AccountAreaPassportAwards,
   preferences: AccountAreaPreferences,
   integrations: AccountAreaIntegrations,

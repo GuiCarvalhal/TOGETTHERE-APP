@@ -1,0 +1,64 @@
+{
+  "name": "Friend",
+  "type": "object",
+  "properties": {
+    "friend_user_id": {
+      "type": "string",
+      "description": "App account the owner marked as a friend. One row per owner and person; a repeated mark is collapsed on read so a person is never listed twice."
+    },
+    "friend_name": {
+      "type": "string",
+      "description": "Display name captured when the mark was made. Only a fallback: every surface resolves the person's current account record, so a renamed friend never shows a stale name."
+    },
+    "friend_email": {
+      "type": "string"
+    },
+    "friend_photo": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "friend_user_id"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

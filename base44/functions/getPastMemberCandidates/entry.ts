@@ -1,14 +1,15 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { getMyMember } from '../../shared/gatheringAcl.ts';
 import { resolvePastContacts, canAddPastMembers } from '../../shared/pastMembers.ts';
+import { resolveFriendContacts } from '../../shared/friends.ts';
 
-// Candidates for "People you've traveled with": accounts the current user has
-// traveled with before, across every gathering of theirs (matched by account id
-// AND by email-linked memberships), minus anyone already in this gathering (by
-// account id or email, which also covers legacy rows) and minus themselves.
+// Candidates for the one-tap add list: the people the current user has MARKED AS
+// FRIENDS, minus anyone already in this gathering (by account id or email, which
+// also covers legacy rows) and minus themselves. Travel history only supplies the
+// "traveled together on" context line — it no longer decides who can be added.
 //
 // Anyone who can open the invite sheet may SEE the list, since it is built only
-// from their own travel history; only the owner or an admin may add from it
+// from their own friend marks; only the owner or an admin may add from it
 // (can_add), which addPastMembers enforces.
 export default async function(req) {
   try {
@@ -26,8 +27,9 @@ export default async function(req) {
     }
     const canAdd = canAddPastMembers(me.role);
 
-    const [contacts, currentMembers] = await Promise.all([
+    const [contacts, friends, currentMembers] = await Promise.all([
       resolvePastContacts(base44, user.id, { includeSharedGatherings: true, myEmail: user.email }),
+      resolveFriendContacts(base44, user.id),
       base44.asServiceRole.entities.Member.filter({ gathering_id }).catch(() => []),
     ]);
 
@@ -37,7 +39,11 @@ export default async function(req) {
       (currentMembers || []).map((m) => (m.email || '').trim().toLowerCase()).filter(Boolean)
     );
 
-    const candidates = (contacts || [])
+    // Shared-gathering context comes from the travel history; a friend who has
+    // never traveled with you yet simply has no context line.
+    const sharedById = new Map((contacts || []).map((c) => [c.user_id, c.shared_gathering_names || []]));
+
+    const candidates = (friends || [])
       .filter((c) => {
         if (c.user_id === user.id) return false;
         if (c.email && myEmail && c.email === myEmail) return false;
@@ -45,6 +51,7 @@ export default async function(req) {
         if (c.email && takenEmails.has(c.email)) return false;
         return true;
       })
+      .map((c) => ({ ...c, shared_gathering_names: sharedById.get(c.user_id) || [] }))
       .sort((a, b) => (a.full_name || '').localeCompare(b.full_name || ''));
 
     return Response.json({ candidates, can_add: canAdd });

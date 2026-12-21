@@ -1,4 +1,4 @@
-import { UserRound, SlidersHorizontal, Plug, ShieldCheck, BookMarked } from 'lucide-react';
+import { UserRound, UsersRound, SlidersHorizontal, Plug, ShieldCheck, BookMarked } from 'lucide-react';
 
 // The Account areas, in the order the hub lists them. One source of truth
 // for the hub cards AND the area pages, so a card always lands on the page that
@@ -12,6 +12,7 @@ import { UserRound, SlidersHorizontal, Plug, ShieldCheck, BookMarked } from 'luc
 // entries.
 export const ACCOUNT_AREAS = [
   { key: 'personal', Icon: UserRound, titleKey: 'account.menuPersonal', descKey: 'account.secPersonalDesc' },
+  { key: 'friends', Icon: UsersRound, titleKey: 'account.menuFriends', descKey: 'account.secFriendsDesc' },
   { key: 'passport-awards', Icon: BookMarked, titleKey: 'account.menuPassportAwards', descKey: 'account.secPassportAwardsDesc' },
   { key: 'preferences', Icon: SlidersHorizontal, titleKey: 'account.menuPreferences', descKey: 'account.secPreferencesDesc' },
   { key: 'integrations', Icon: Plug, titleKey: 'account.menuIntegrations', descKey: 'account.secIntegrationsDesc' },
@@ -21,7 +22,7 @@ export const ACCOUNT_AREAS = [
 // The hub groups the areas into stacked list sections. Sections keep the menu
 // scannable as it grows: a new area is one more row, never another big card.
 export const ACCOUNT_SECTIONS = [
-  { key: 'you', titleKey: 'account.sectionYou', areaKeys: ['personal', 'passport-awards'] },
+  { key: 'you', titleKey: 'account.sectionYou', areaKeys: ['personal', 'friends', 'passport-awards'] },
   { key: 'app', titleKey: 'account.sectionApp', areaKeys: ['preferences', 'integrations', 'security'] },
 ];
 

@@ -21,13 +21,13 @@ describe('homeLayout', () => {
 
   it('drops unknown keys, dedupes, and appends new boxes in default position', () => {
     const result = normalizeHomeLayout({ order: ['profile', 'ghost', 'profile'], hidden: ['ghost'] });
-    expect(result.order).toEqual(['profile', 'next', 'gatherings', 'imports']);
+    expect(result.order).toEqual(['profile', 'next', 'gatherings', 'friends', 'imports']);
     expect(result.hidden).toEqual([]);
   });
 
   it('moves a box without losing any, and clamps at the ends', () => {
     const up = moveHomeBox(DEFAULT_HOME_LAYOUT, 'gatherings', -1);
-    expect(up.order).toEqual(['gatherings', 'next', 'profile', 'imports']);
+    expect(up.order).toEqual(['gatherings', 'next', 'friends', 'profile', 'imports']);
     expect(up.order).toHaveLength(HOME_BOX_KEYS.length);
     expect(moveHomeBox(DEFAULT_HOME_LAYOUT, 'next', -1).order).toEqual(DEFAULT_HOME_LAYOUT.order);
     expect(moveHomeBox(DEFAULT_HOME_LAYOUT, 'imports', 1).order).toEqual(DEFAULT_HOME_LAYOUT.order);

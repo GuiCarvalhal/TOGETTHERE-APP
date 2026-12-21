@@ -11,6 +11,7 @@
 // per-gathering name.
 
 import { resolveMyMembers } from './gatheringAcl.ts';
+import { resolveFriendContacts } from './friends.ts';
 
 const MAX_CONTACTS = 400;
 
@@ -183,12 +184,12 @@ export async function addPastMembersToGathering(base44, { gatheringId, actorUser
   const requested = [...new Set((userIds || []).filter(isStableUserId))].slice(0, 25);
   if (!requested.length) return { added: [], skipped: 0, failed: [] };
 
-  // actorEmail MUST be passed: it is what lets the contact set include history
-  // reachable only through email-linked memberships, exactly like the candidates
-  // list. Without it a person shown in the list could come back as "not a
-  // contact" when tapped.
+  // The allowed set is exactly the actor's FRIENDS — the same set the candidates
+  // endpoint returns — so a person shown in the list can never come back as
+  // "not a contact" when tapped, and nobody outside the friend list can be added
+  // through this path.
   const [contacts, currentMembers] = await Promise.all([
-    resolvePastContacts(base44, actorUserId, { myEmail: actorEmail || '' }),
+    resolveFriendContacts(base44, actorUserId),
     base44.asServiceRole.entities.Member.filter({ gathering_id: gatheringId }).catch(() => []),
   ]);
 
