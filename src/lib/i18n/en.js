@@ -1587,9 +1587,17 @@ export const en = {
   },
 
   splitMethods: {
-    equal: 'Equal',
-    custom: 'Custom',
+    equal: 'Equally',
+    by_people: 'By people',
     by_share: 'By share',
+    custom: 'By amount',
+  },
+
+  splitMethodsShort: {
+    equal: 'Equally',
+    by_people: 'People',
+    by_share: 'Share',
+    custom: 'Amount',
   },
 
   profileEdit: {

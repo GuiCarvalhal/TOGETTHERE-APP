@@ -44,10 +44,18 @@
       "type": "string",
       "enum": [
         "equal",
-        "custom",
-        "by_share"
+        "by_people",
+        "by_share",
+        "custom"
       ],
-      "default": "equal"
+      "enumColors": [
+        "blue",
+        "green",
+        "purple",
+        "gray"
+      ],
+      "default": "equal",
+      "description": "How the total is divided: equal = each selected party pays the same; by_people = each PERSON pays the same (a household of three carries three shares); by_share = weighted by the share numbers entered; custom = exact amount per party."
     },
     "category": {
       "type": "string",

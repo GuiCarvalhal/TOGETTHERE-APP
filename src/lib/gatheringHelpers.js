@@ -256,7 +256,8 @@ export function buildSplitUnits(participants, families = []) {
 
 // Per-unit amounts for the selected unit keys. Equal + custom sum exactly to
 // total (floor + remainder); by_share mirrors the existing weighted approach.
-export function computeUnitAmounts(method, total, selectedKeys, inputs = {}) {
+// by_people needs `units` (the split units) because a party weighs its headcount.
+export function computeUnitAmounts(method, total, selectedKeys, inputs = {}, units = []) {
   const t = Math.round(Number(total || 0) * 100) / 100;
   const keys = selectedKeys || [];
   if (method === 'equal') {
@@ -269,6 +270,26 @@ export function computeUnitAmounts(method, total, selectedKeys, inputs = {}) {
       if (remainder > 0) { amt += 0.01; remainder -= 1; }
       res[k] = Math.round(amt * 100) / 100;
     });
+    return res;
+  }
+  // by_people: every PERSON pays the same, so a party carries one share per
+  // head (a household of three weighs three). Family members then divide their
+  // party's amount evenly on expansion, which makes every person equal.
+  if (method === 'by_people') {
+    const size = new Map((units || []).map((u) => [u.key, Math.max(1, (u.members || []).length)]));
+    const weights = keys.map((k) => size.get(k) || 1);
+    const heads = weights.reduce((s, w) => s + w, 0) || 1;
+    const cents = Math.round(t * 100);
+    const parts = weights.map((w) => Math.floor(cents * w / heads));
+    let left = cents - parts.reduce((s, c) => s + c, 0);
+    // Leftover cents go to the biggest parties first, so a rounding cent never
+    // lands on a single person.
+    weights
+      .map((w, i) => ({ i, w }))
+      .sort((a, b) => b.w - a.w)
+      .forEach(({ i }) => { if (left > 0) { parts[i] += 1; left -= 1; } });
+    const res = {};
+    keys.forEach((k, i) => { res[k] = parts[i] / 100; });
     return res;
   }
   if (method === 'by_share') {

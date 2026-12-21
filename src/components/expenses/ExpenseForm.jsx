@@ -115,7 +115,7 @@ export default function ExpenseForm({ gatheringId, members, currentMember, expen
 
   const total = Number(form.amount) || 0;
   const selectedKeys = selected || [];
-  const unitAmounts = computeUnitAmounts(form.split_method, total, selectedKeys, inputs);
+  const unitAmounts = computeUnitAmounts(form.split_method, total, selectedKeys, inputs, units);
   const memberAmounts = expandUnitAmountsToMembers(units, unitAmounts);
   const sumSplits = Object.values(memberAmounts).reduce((a, b) => a + b, 0);
   const balanced = Math.abs(sumSplits - total) < 0.02;

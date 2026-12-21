@@ -65,6 +65,11 @@ export default function FamilySplitTable({
                 className="w-16 h-9 bg-cream-pale border-ink-charcoal/20 text-ink-deep shrink-0"
               />
             )}
+            {splitMethod === 'by_people' && checked && (
+              <span className="text-[0.6875rem] text-ink-deep/45 shrink-0 whitespace-nowrap">
+                ×{u.members.length}
+              </span>
+            )}
             {splitMethod === 'custom' && checked && (
               <Input
                 type="number" step="0.01" min="0"

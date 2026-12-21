@@ -1571,8 +1571,16 @@ export const ptBR = {
 
   splitMethods: {
     equal: 'Igual',
-    custom: 'Personalizada',
+    by_people: 'Por pessoa',
     by_share: 'Por cota',
+    custom: 'Por valor',
+  },
+
+  splitMethodsShort: {
+    equal: 'Igual',
+    by_people: 'Pessoa',
+    by_share: 'Cota',
+    custom: 'Valor',
   },
 
   profileEdit: {
