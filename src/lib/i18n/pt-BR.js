@@ -222,11 +222,21 @@ export const ptBR = {
     statUpcoming: 'Próximos',
     caixaUpcoming: 'Em seguida',
     caixaNoItems: 'Nada planejado neste encontro ainda.',
+    // Caixa de saldos consolidados: o que ainda falta acertar, por pessoa.
+    expensesBoxEmpty: 'Nada para acertar agora — todas as despesas estão quites.',
+    expensesBoxOwedToMe: 'A receber',
+    expensesBoxIOwe: 'A pagar',
+    expensesBoxOwesYou: 'deve a você',
+    expensesBoxYouOwe: 'você deve',
+    expensesBoxMore: { one: 'mais {count} pessoa', other: 'mais {count} pessoas' },
+    expensesBoxSettled: { one: '{count} encontro com pagamentos finalizados', other: '{count} encontros com pagamentos finalizados' },
+    expensesBoxApprox: 'Aproximado: alguns valores estavam sem taxa de câmbio.',
     // Home customization (Preferências do sistema): caixas da Home e sua ordem.
     customizeTitle: 'Layout da Home',
     customizeDesc: 'Escolha quais caixas a Home mostra e em que ordem.',
     boxNext: 'Agora / Próximo',
     boxGatherings: 'Encontros',
+    boxExpenses: 'Minhas despesas',
     boxFriends: 'Amigos',
     boxProfile: 'Perfil',
     boxImports: 'Importações pendentes',
@@ -1520,6 +1530,13 @@ export const ptBR = {
     loadingRates: 'Carregando taxas em tempo real…',
     liveRatesAsOf: 'Taxas em tempo real de {time}',
     ratesUnavailable: 'Taxas de câmbio indisponíveis — mostrando valores originais.',
+    // Finalizar os pagamentos de um encontro: ele sai dos saldos da Home.
+    finalizePayments: 'Finalizar pagamentos',
+    finalizePaymentsHint: 'Marque que todos acertaram, e este encontro deixa de contar nos saldos da Home.',
+    finalizePaymentsAction: 'Finalizar',
+    paymentsFinalized: 'Pagamentos finalizados',
+    paymentsFinalizedOn: 'Finalizado em {date} · este encontro não conta mais nos saldos da Home.',
+    reopenPayments: 'Reabrir',
   },
 
   expenseStatement: {

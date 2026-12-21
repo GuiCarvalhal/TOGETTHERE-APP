@@ -4,7 +4,7 @@
 // always resolves to a complete, valid layout — an unknown box is dropped, a new
 // box the user has never seen is appended in its default position, and a user
 // with no preference at all gets DEFAULT_HOME_LAYOUT.
-export const HOME_BOX_KEYS = ['next', 'gatherings', 'friends', 'profile', 'imports'];
+export const HOME_BOX_KEYS = ['next', 'gatherings', 'expenses', 'friends', 'profile', 'imports'];
 
 // Every box visible, in the shipped order.
 export const DEFAULT_HOME_LAYOUT = { order: [...HOME_BOX_KEYS], hidden: [] };

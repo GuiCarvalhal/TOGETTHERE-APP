@@ -87,6 +87,11 @@
       "format": "date-time",
       "description": "When the trip was formally closed by its owner (the close-out ritual). Set/cleared through updateGathering; null/absent means the trip was never closed. Purely a ritual marker: it changes no dates, items or balances."
     },
+    "settled_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the trip's shared payments were finalized by its owner. From then on this gathering no longer counts toward the outstanding balances summarized on Home, so an old trip's debts never pile up there. Set/cleared through updateGathering; null/absent means its payments are still open."
+    },
     "is_deleted": {
       "type": "boolean",
       "default": false,

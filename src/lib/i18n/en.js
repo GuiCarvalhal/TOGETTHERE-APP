@@ -229,11 +229,21 @@ export const en = {
     statUpcoming: 'Upcoming',
     caixaUpcoming: 'Coming up',
     caixaNoItems: 'Nothing planned in this gathering yet.',
+    // Consolidated balances box: what is still open, grouped by person.
+    expensesBoxEmpty: 'Nothing to settle right now — every shared cost is even.',
+    expensesBoxOwedToMe: 'To receive',
+    expensesBoxIOwe: 'To pay',
+    expensesBoxOwesYou: 'owes you',
+    expensesBoxYouOwe: 'you owe',
+    expensesBoxMore: { one: '{count} more person', other: '{count} more people' },
+    expensesBoxSettled: { one: '{count} trip with payments finalized', other: '{count} trips with payments finalized' },
+    expensesBoxApprox: 'Approximate: some amounts had no exchange rate.',
     // Home customization (System Preferences): which boxes Home shows and their order.
     customizeTitle: 'Home layout',
     customizeDesc: 'Choose which boxes Home shows, and in what order.',
     boxNext: 'Now / Next',
     boxGatherings: 'Gatherings',
+    boxExpenses: 'My expenses',
     boxFriends: 'Friends',
     boxProfile: 'Profile',
     boxImports: 'Pending imports',
@@ -1537,6 +1547,13 @@ export const en = {
     loadingRates: 'Loading live rates…',
     liveRatesAsOf: 'Live rates as of {time}',
     ratesUnavailable: 'Exchange rates unavailable — showing original amounts.',
+    // Finalizing a trip's payments: it stops feeding the Home balances.
+    finalizePayments: 'Finalize payments',
+    finalizePaymentsHint: 'Mark that everyone settled up, so this trip stops counting in the Home balances.',
+    finalizePaymentsAction: 'Finalize',
+    paymentsFinalized: 'Payments finalized',
+    paymentsFinalizedOn: 'Finalized {date} · this trip no longer counts in the Home balances.',
+    reopenPayments: 'Reopen',
   },
 
   expenseStatement: {

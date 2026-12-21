@@ -11,6 +11,7 @@ import ProfileCaixa from '@/components/home/ProfileCaixa';
 import NextItemCaixa from '@/components/home/NextItemCaixa';
 import GatheringsCaixa from '@/components/home/GatheringsCaixa';
 import FriendsCaixa from '@/components/home/FriendsCaixa';
+import ExpensesCaixa from '@/components/home/ExpensesCaixa';
 import HomeBoxHeader from '@/components/home/HomeBoxHeader';
 import RecentlyDeletedRow from '@/components/tt/RecentlyDeletedRow';
 import RecentlyDeletedSheet from '@/components/tt/RecentlyDeletedSheet';
@@ -245,6 +246,7 @@ export default function Home() {
         onNew={() => navigate('/gathering/new')}
       />
     ),
+    expenses: <ExpensesCaixa />,
     friends: <FriendsCaixa />,
     profile: (
       <div className="max-w-md lg:max-w-3xl">

@@ -11,6 +11,7 @@ import AvatarStack from '@/components/tt/AvatarStack';
 import CurrencySelect from '@/components/expenses/CurrencySelect';
 import DetailActionBar from '@/components/tt/DetailActionBar';
 import ExpenseGraphPanel from '@/components/expenses/ExpenseGraphPanel';
+import SettleGatheringBar from '@/components/expenses/SettleGatheringBar';
 import { firstName } from '@/components/expenses/UnitIdentity';
 import { Button } from '@/components/ui/button';
 import Skeleton from '@/components/tt/Skeleton';
@@ -138,6 +139,10 @@ export default function ExpenseRunningBalance() {
         <h1 className="font-display text-xl font-bold text-foreground">{t('expenseBalance.runningBalance')}</h1>
         <div className="ml-auto"><CurrencySelect value={baseCurrency} onChange={changeBaseCurrency} options={currencyOptions} triggerClass="w-44 h-9" /></div>
       </div>
+
+      {/* Payments finalized: the owner closes the trip's debts so it stops
+          feeding the consolidated balances on Home. Reversible. */}
+      <SettleGatheringBar canManage={canManage} />
 
       {graphOpen && (
         <ExpenseGraphPanel
