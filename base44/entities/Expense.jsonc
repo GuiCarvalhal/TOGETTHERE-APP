@@ -25,7 +25,7 @@
     },
     "amount": {
       "type": "number",
-      "description": "Original entered amount in the payment currency (canonical). Never round-tripped to USD at save."
+      "description": "Original entered amount in the payment currency (canonical). Never round-tripped to USD at save. NEGATIVE on a refund entry: a refund is booked as its own negative row so every balance drops by the refunded amount."
     },
     "currency": {
       "type": "string",
@@ -86,6 +86,14 @@
     "date": {
       "type": "string",
       "format": "date"
+    },
+    "refund_of_expense_id": {
+      "type": "string",
+      "description": "Set only on a REFUND entry: the expense it gives money back to. The row carries a negative amount and negative splits, so it is never a cost of its own \u2014 it lowers the payer's credit and every participant's share. Absent on normal expenses."
+    },
+    "refund_transaction_id": {
+      "type": "string",
+      "description": "Set only on a REFUND entry: the imported FinancialTransaction (a credit/estorno) that booked it. One refund transaction books at most one row, and unlinking that transaction removes this row again."
     },
     "is_deleted": {
       "type": "boolean",

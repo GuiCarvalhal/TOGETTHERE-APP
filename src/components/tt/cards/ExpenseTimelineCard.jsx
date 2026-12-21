@@ -101,6 +101,11 @@ export default function ExpenseTimelineCard({
             {/* 2 — participation summary + the original amount, always ONE line:
                 the summary truncates, the amount never wraps. */}
             <div className="flex items-baseline gap-2 mt-0.5">
+              {exp.refund_of_expense_id && (
+                <span className={`tt-stamp shrink-0 px-1.5 py-0 text-[0.5625rem] ${onCover ? 'border-white/40 text-white/90' : 'border-emerald-600/35 text-emerald-700 bg-emerald-500/10'}`}>
+                  {t('finance.refundChip')}
+                </span>
+              )}
               <span className={`text-[0.6875rem] truncate min-w-0 flex-1 ${metaText}`}>{participationLabel}</span>
               <span className={`text-[0.6875rem] whitespace-nowrap shrink-0 ${subText}`}>{fmt.formatCurrency(exp.amount, exp.currency || 'USD')}</span>
             </div>
