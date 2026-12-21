@@ -108,28 +108,55 @@ export function buildFriendIndicators(payload) {
   return FRIEND_INDICATOR_IDS.map((id) => byId[id]).filter(Boolean);
 }
 
-// Advance the rotation one position per visit, so Home shows a different slice
-// of the circle every time it opens. Prefers different people when it takes more
-// than one, so the two lines never read as the same comparison twice. Falls back
-// to a random start when session storage is unavailable (private mode, blocked
-// storage).
+// A random slice of the circle per visit: Home never opens on the same
+// comparisons twice in a row, and over a few visits every one of them shows up.
+// The previous visit's picks are remembered (locally, so a new tab or session
+// keeps the variety) and skipped while there is anything else left to show.
+// Prefers different people when it takes more than one, so the lines never read
+// as the same comparison twice.
 export function rotateIndicators(indicators, count, storageKey = 'tt-friends-indicator-rotation') {
   if (!indicators.length) return [];
   const take = Math.min(count, indicators.length);
-  let start;
+
+  let store = null;
+  let previous = [];
   try {
-    const next = (Number(window.sessionStorage.getItem(storageKey)) || 0) + 1;
-    window.sessionStorage.setItem(storageKey, String(next));
-    start = next % indicators.length;
+    store = window.localStorage;
+    const raw = store.getItem(storageKey);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) previous = parsed;
+    }
   } catch {
-    start = Math.floor(Math.random() * indicators.length);
+    store = null;
   }
+
+  const unseen = indicators.filter((item) => !previous.includes(item.id));
+  const pool = unseen.length >= take ? unseen : indicators;
+  const shuffled = pool
+    .map((item) => ({ item, order: Math.random() }))
+    .sort((a, b) => a.order - b.order)
+    .map((entry) => entry.item);
+
   const picked = [];
-  for (let offset = 0; offset < indicators.length && picked.length < take; offset += 1) {
-    const candidate = indicators[(start + offset) % indicators.length];
-    const repeated = picked.some((item) => item.friend?.user_id === candidate.friend?.user_id);
-    if (repeated && indicators.length > take) continue;
+  for (const candidate of shuffled) {
+    if (picked.length >= take) break;
+    const repeatedPerson = picked.some((item) => item.friend?.user_id === candidate.friend?.user_id);
+    if (repeatedPerson && shuffled.length > take) continue;
     picked.push(candidate);
   }
+  // Friend diversity can leave the slice short (one person leading several
+  // comparisons): top up with whatever is left rather than show fewer lines.
+  for (const candidate of shuffled) {
+    if (picked.length >= take) break;
+    if (!picked.includes(candidate)) picked.push(candidate);
+  }
+
+  try {
+    if (store) store.setItem(storageKey, JSON.stringify(picked.map((item) => item.id)));
+  } catch {
+    /* storage blocked: the slice is still random, just not remembered */
+  }
+
   return picked;
 }
