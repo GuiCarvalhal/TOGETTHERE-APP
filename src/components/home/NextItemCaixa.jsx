@@ -1,6 +1,8 @@
 import React from 'react';
 import { format, differenceInCalendarDays } from 'date-fns';
+import { Clock } from 'lucide-react';
 import JourneyCard from '@/components/tt/cards/JourneyCard';
+import HomeBoxHeader from '@/components/home/HomeBoxHeader';
 import NextBriefCard from '@/components/home/NextBriefCard';
 import HeroSkeleton from '@/components/home/HeroSkeleton';
 import SegmentMap from '@/components/journey/SegmentMap';
@@ -71,13 +73,14 @@ export default function NextItemCaixa({ next, people = [], loading = false, tota
 
   return (
     <div className="tt-card-hairline p-3.5 sm:p-4">
-      <p className="text-sm font-bold tracking-wide flex flex-wrap items-center gap-x-2 px-0.5 mb-3 min-w-0">
-        <span className="text-terra-coral uppercase">{next.ongoing ? t('home.happeningNow') : t('home.upNext')}</span>
-        <span aria-hidden="true" className="w-1 h-1 rounded-full bg-ink-deep/25" />
-        <span className="text-ink-deep uppercase">{relative}</span>
-        {absDate && <span aria-hidden="true" className="w-1 h-1 rounded-full bg-ink-deep/25" />}
-        {absDate && <span className="text-ink-deep/75">{absDate}</span>}
-      </p>
+      <div className="px-0.5 mb-3">
+        <HomeBoxHeader icon={Clock} title={t('home.boxNext')}>
+          <span className="text-[0.6875rem] font-semibold uppercase tracking-wide text-ink-deep/55">
+            {next.ongoing ? t('home.happeningNow') : relative}
+          </span>
+          {absDate ? <span className="text-[0.6875rem] text-ink-deep/45">{absDate}</span> : null}
+        </HomeBoxHeader>
+      </div>
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-4 lg:items-start">
         <div className="min-w-0">

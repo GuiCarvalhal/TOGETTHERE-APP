@@ -54,7 +54,7 @@ export default function AccountAreaFriends() {
   const addable = people.filter((p) => !friendIds.has(p.user_id));
 
   // Up to three comparative indicators — the community read of this circle.
-  const indicators = useMemo(() => buildFriendIndicators(stats).slice(0, 3), [stats]);
+  const indicators = useMemo(() => buildFriendIndicators(stats).slice(0, 10), [stats]);
 
   async function handleAdd(person) {
     setAddingId(person.user_id);
@@ -104,7 +104,7 @@ export default function AccountAreaFriends() {
           {indicators.length ? (
             <section className="space-y-2.5">
               <h2 className="tt-label text-ink-deep/50">{t('friends.circleTitle')}</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
                 {indicators.map((indicator) => (
                   <FriendIndicator key={indicator.id} indicator={indicator} variant="card" />
                 ))}

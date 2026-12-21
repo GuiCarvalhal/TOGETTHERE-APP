@@ -5,6 +5,7 @@ import { ChevronRight, UsersRound } from 'lucide-react';
 import AvatarStack from '@/components/tt/AvatarStack';
 import { Skeleton } from '@/components/tt/Skeleton';
 import FriendIndicator from '@/components/friends/FriendIndicator';
+import HomeBoxHeader from '@/components/home/HomeBoxHeader';
 import { buildFriendIndicators, rotateIndicators } from '@/lib/friendStats';
 import { useI18n } from '@/lib/i18n';
 
@@ -44,13 +45,9 @@ export default function FriendsCaixa() {
       to="/account/friends"
       className="tt-card block p-4 sm:p-5 space-y-3.5 transition-colors hover:bg-foreground/[0.03]"
     >
-      <div className="flex items-center gap-2">
-        <UsersRound className="w-4 h-4 text-terra-coral shrink-0" />
-        <h3 className="font-display text-lg font-bold text-ink-deep flex-1 min-w-0 truncate">
-          {t('friends.boxTitle')}
-        </h3>
+      <HomeBoxHeader icon={UsersRound} title={t('friends.boxTitle')}>
         <ChevronRight className="w-4 h-4 text-ink-deep/35 shrink-0" />
-      </div>
+      </HomeBoxHeader>
 
       {data === null ? (
         <div className="space-y-2">

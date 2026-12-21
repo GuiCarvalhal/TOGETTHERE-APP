@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import { UserRound } from 'lucide-react';
 import MemberAvatar from '@/components/tt/MemberAvatar';
+import HomeBoxHeader from '@/components/home/HomeBoxHeader';
 import ProfileTopicStrip from '@/components/home/ProfileTopicStrip';
 import PassportAwardsSummary from '@/components/home/PassportAwardsSummary';
 import { loadPassportAwards, peekPassportAwards } from '@/lib/passportAwardsSummary';
@@ -54,10 +56,12 @@ export default function ProfileCaixa({ user, hasInbox = false }) {
     <section className="tt-card-hairline overflow-hidden flex flex-col">
       {/* Identity first, avatar on the right: the name and the address are the
           information, the picture is the marker. */}
-      <div className="flex items-center gap-3 p-4 sm:p-5">
+      <div className="px-4 sm:px-5 pt-3.5 pb-2.5">
+        <HomeBoxHeader icon={UserRound} title={t('home.profileCaixaLabel')} />
+      </div>
+      <div className="flex items-center gap-3 px-4 sm:px-5 pb-4 sm:pb-5">
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold uppercase tracking-wide text-terra-coral">{t('home.profileCaixaLabel')}</p>
-          <p className="font-display text-xl font-bold text-ink-deep leading-tight truncate mt-0.5">
+          <p className="font-display text-xl font-bold text-ink-deep leading-tight truncate">
             {displayNameOf(user, t('account.member'))}
           </p>
           {user?.email ? (

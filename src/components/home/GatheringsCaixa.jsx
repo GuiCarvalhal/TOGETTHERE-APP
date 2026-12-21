@@ -93,9 +93,10 @@ export default function GatheringsCaixa({
           row of height from the box. The title uses the same scale as the
           NOW/NEXT line above it so the two boxes read as one system. */}
       <div className="flex items-center gap-2 px-4 sm:px-5 pt-3.5 pb-2.5">
-        <p className="text-sm font-bold uppercase tracking-wide text-terra-coral min-w-0 truncate">
+        <Compass className="w-4 h-4 text-terra-coral shrink-0" />
+        <h3 className="font-display text-lg font-bold text-ink-deep min-w-0 truncate flex-1">
           {t('home.yourGatherings')}
-        </p>
+        </h3>
         <div
           className="ml-auto shrink-0 inline-flex rounded-full bg-foreground/5 p-0.5 border border-foreground/10"
           role="group"

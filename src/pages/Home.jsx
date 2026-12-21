@@ -11,6 +11,7 @@ import ProfileCaixa from '@/components/home/ProfileCaixa';
 import NextItemCaixa from '@/components/home/NextItemCaixa';
 import GatheringsCaixa from '@/components/home/GatheringsCaixa';
 import FriendsCaixa from '@/components/home/FriendsCaixa';
+import HomeBoxHeader from '@/components/home/HomeBoxHeader';
 import RecentlyDeletedRow from '@/components/tt/RecentlyDeletedRow';
 import RecentlyDeletedSheet from '@/components/tt/RecentlyDeletedSheet';
 import { useI18n } from '@/lib/i18n';
@@ -252,10 +253,7 @@ export default function Home() {
     ),
     imports: pendingImports.length > 0 ? (
       <div className="tt-card p-4 sm:p-5 space-y-4">
-        <div className="flex items-center gap-2">
-          <Inbox className="w-4 h-4 text-terra-coral" />
-          <h3 className="font-display text-lg font-bold text-ink-deep">{t('home.pendingImportsTitle')}</h3>
-        </div>
+        <HomeBoxHeader icon={Inbox} title={t('home.pendingImportsTitle')} />
         <p className="text-sm text-ink-deep/65">{t('home.pendingImportsBody')}</p>
         <div className="space-y-3">
           {pendingImports.map((it) => {

@@ -34,6 +34,14 @@ function nameOf(account) {
   return String(account.display_name || account.full_name || account.email || '').trim();
 }
 
+const DAY_MS = 86400000;
+
+// Country a journey item happened in, used for the "countries in common" read.
+function countryOf(item) {
+  const label = item?.to_place?.country || item?.place?.country || item?.from_place?.country;
+  return label ? String(label).trim().toLowerCase() : '';
+}
+
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -51,6 +59,18 @@ export default async function (req) {
 
     const accounts = asArray(friendAccounts).filter((account) => account && account.id);
     const accountIds = new Set(accounts.map((account) => account.id));
+
+    // Every ACL key of this circle mapped back to its account, so a passport row
+    // stamped with either the id or the email still lands on the right person.
+    const idByAclKey = new Map();
+    idByAclKey.set(user.id, user.id);
+    if (normEmail(user.email)) idByAclKey.set(normEmail(user.email), user.id);
+    for (const account of accounts) {
+      idByAclKey.set(account.id, account.id);
+      const email = normEmail(account.email);
+      if (email) idByAclKey.set(email, account.id);
+    }
+    const aclKeys = [...idByAclKey.keys()];
     const myGatherings = new Set(asArray(myRows).map((row) => row.gathering_id).filter(Boolean));
 
     const emails = [...new Set(accounts.map((account) => normEmail(account.email)).filter(Boolean))];
@@ -97,6 +117,12 @@ export default async function (req) {
       computeAchievementStatsBatch(base44.asServiceRole.entities, [user, ...accounts]),
     ]);
 
+    // Manual passport stamps: a country added by hand counts as visited even
+    // when no journey item carries it.
+    const passportRows = await base44.asServiceRole.entities.PassportCountry
+      .filter({ status: 'visited', target_user_keys: { $in: aclKeys } })
+      .catch(() => []);
+
     const liveGatherings = new Set(
       asArray(gatheringRows).filter((g) => g && !g.is_deleted).map((g) => g.id)
     );
@@ -129,6 +155,65 @@ export default async function (req) {
       paidForMeBy.set(payer, (paidForMeBy.get(payer) || 0) + 1);
     }
 
+    // ── Trip windows, countries and the shared ledger ─────────────────────────
+    // A trip's window comes from its own journey items (the dates the app shows)
+    // with the legacy gathering dates as a fallback.
+    const rangeByGathering = new Map();
+    const nameByGathering = new Map();
+    const countriesByGathering = new Map();
+    for (const gathering of asArray(gatheringRows)) {
+      if (!gathering || !liveGatherings.has(gathering.id)) continue;
+      nameByGathering.set(gathering.id, gathering.name || '');
+      const start = gathering.start_date ? Date.parse(gathering.start_date) : NaN;
+      const end = gathering.end_date ? Date.parse(gathering.end_date) : NaN;
+      if (Number.isFinite(start) || Number.isFinite(end)) {
+        rangeByGathering.set(gathering.id, {
+          start: Number.isFinite(start) ? start : end,
+          end: Number.isFinite(end) ? end : start,
+        });
+      }
+    }
+    for (const item of asArray(itemRows)) {
+      if (!item || item.is_deleted || !liveGatherings.has(item.gathering_id)) continue;
+      const start = item.start_datetime ? Date.parse(item.start_datetime) : NaN;
+      const end = item.end_datetime ? Date.parse(item.end_datetime) : start;
+      const range = rangeByGathering.get(item.gathering_id);
+      const min = Math.min(range?.start ?? Infinity, Number.isFinite(start) ? start : Infinity);
+      const max = Math.max(range?.end ?? -Infinity, Number.isFinite(end) ? end : -Infinity);
+      if (Number.isFinite(min) || Number.isFinite(max)) {
+        rangeByGathering.set(item.gathering_id, {
+          start: Number.isFinite(min) ? min : max,
+          end: Number.isFinite(max) ? max : min,
+        });
+      }
+      const country = countryOf(item);
+      if (country) {
+        if (!countriesByGathering.has(item.gathering_id)) countriesByGathering.set(item.gathering_id, new Set());
+        countriesByGathering.get(item.gathering_id).add(country);
+      }
+    }
+
+    const countriesByUser = new Map();
+    const addCountry = (userId, country) => {
+      if (!userId || !country) return;
+      if (!countriesByUser.has(userId)) countriesByUser.set(userId, new Set());
+      countriesByUser.get(userId).add(country);
+    };
+    for (const row of asArray(passportRows)) {
+      if (!row || !row.country_code) continue;
+      const owner = (row.target_user_keys || [])
+        .map((key) => idByAclKey.get(normEmail(key)) || idByAclKey.get(key))
+        .find(Boolean);
+      addCountry(owner, String(row.country_code).trim().toLowerCase());
+    }
+    const addJourneyCountries = (userId, gatheringIdsForUser) => {
+      for (const gatheringId of gatheringIdsForUser) {
+        for (const country of countriesByGathering.get(gatheringId) || []) addCountry(userId, country);
+      }
+    };
+    addJourneyCountries(user.id, myGatherings);
+    const myCountries = countriesByUser.get(user.id) || new Set();
+
     const friends = accounts
       .map((account) => {
         const userId = account.id;
@@ -136,15 +221,63 @@ export default async function (req) {
           (rowsByFriend.get(userId) || []).map((row) => row.gathering_id).filter(Boolean)
         );
 
-        const together = [...gatheringIdsForFriend]
-          .filter((gatheringId) => myGatherings.has(gatheringId) && liveGatherings.has(gatheringId))
-          .length;
+        const sharedGatherings = [...gatheringIdsForFriend]
+          .filter((gatheringId) => myGatherings.has(gatheringId) && liveGatherings.has(gatheringId));
+        const together = sharedGatherings.length;
 
         const places = new Set();
         for (const gatheringId of gatheringIdsForFriend) {
           for (const place of placesByGathering.get(gatheringId) || []) places.add(place);
         }
         const sharedPlaces = [...places].filter((place) => myPlaces.has(place)).length;
+
+        addJourneyCountries(userId, gatheringIdsForFriend);
+        const friendCountries = countriesByUser.get(userId) || new Set();
+        const countriesInCommon = [...friendCountries].filter((country) => myCountries.has(country)).length;
+
+        // Days on the road together, the longest single trip, and the most
+        // recent / next trip the two of you share.
+        const now = Date.now();
+        let daysTogether = 0;
+        let longestDays = 0;
+        let longestName = '';
+        let lastEnd = 0;
+        let lastName = '';
+        let nextStart = Infinity;
+        let nextName = '';
+        let nextOngoing = false;
+        for (const gatheringId of sharedGatherings) {
+          const range = rangeByGathering.get(gatheringId);
+          const start = range?.start ?? null;
+          const end = range?.end ?? start;
+          const days = start && end ? Math.max(1, Math.round((end - start) / DAY_MS) + 1) : 1;
+          daysTogether += days;
+          if (days > longestDays) {
+            longestDays = days;
+            longestName = nameByGathering.get(gatheringId) || '';
+          }
+          if (end && end < now && end > lastEnd) {
+            lastEnd = end;
+            lastName = nameByGathering.get(gatheringId) || '';
+          }
+          if (end && end >= now && start && start < nextStart) {
+            nextStart = start;
+            nextName = nameByGathering.get(gatheringId) || '';
+            nextOngoing = start <= now;
+          }
+        }
+
+        // Expenses both of you were part of — the dinners you actually shared.
+        const friendKeys = new Set([userId, normEmail(account.email)].filter(Boolean));
+        const sharedSet = new Set(sharedGatherings);
+        let sharedExpenses = 0;
+        for (const expense of asArray(expenseRows)) {
+          if (!expense || expense.is_deleted || !sharedSet.has(expense.gathering_id)) continue;
+          const participants = expense.participant_user_ids || [];
+          if (participants.some((key) => myKeys.has(key)) && participants.some((key) => friendKeys.has(key))) {
+            sharedExpenses += 1;
+          }
+        }
 
         return {
           user_id: userId,
@@ -153,6 +286,16 @@ export default async function (req) {
           gatherings_together: together,
           shared_places: sharedPlaces,
           expenses_paid: paidForMeBy.get(userId) || 0,
+          shared_expenses: sharedExpenses,
+          countries_in_common: countriesInCommon,
+          days_together: daysTogether,
+          longest_trip_days: longestDays,
+          longest_trip_name: longestName,
+          last_trip_at: lastEnd ? new Date(lastEnd).toISOString() : '',
+          last_trip_name: lastName,
+          next_trip_at: Number.isFinite(nextStart) ? new Date(nextStart).toISOString() : '',
+          next_trip_name: nextName,
+          next_trip_ongoing: nextOngoing,
           stats: statsMap.get(userId) || null,
         };
       })
