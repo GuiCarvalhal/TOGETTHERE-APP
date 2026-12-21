@@ -36,25 +36,29 @@ export default function ExpenseStatement() {
   );
 
   const { memberById, expenses, splits, baseCurrency, expenseInBase, splitInBase, unitIdsOf, familyNameFor, balanceFor, units, unitOf } = d;
-  const member = memberById[selectedMember];
+  // A statement is only truthful for somebody who sees every expense, so the
+  // party picker belongs to the owner and admins. A member gets their own.
+  const isManager = d.role === 'owner' || d.role === 'admin';
+  const activeId = isManager ? selectedMember : (d.currentMember?.id || selectedMember);
+  const member = memberById[activeId];
   // A statement belongs to a PARTY, not a person: a family is one party, so it is
   // named by the household and its people are listed by first name only.
-  const unit = unitOf?.(selectedMember) || null;
+  const unit = unitOf?.(activeId) || null;
   const isFamily = unit?.type === 'family';
   const unitNames = isFamily ? unit.members.map(firstName).filter(Boolean).join(', ') : '';
   const displayName = isFamily ? (unit.name || unitNames || '—') : (member?.full_name || t('profileView.member'));
   // The picker selects a party; a family keeps a representative member id in the
   // URL so the statement math (already unit-wide) stays unchanged.
-  const selectValue = unit ? unit.members[0].id : selectedMember;
+  const selectValue = unit ? unit.members[0].id : activeId;
 
   // Family unit: a household's paid/share/net are reported whole for each of
   // its members, so a share assigned to the family is never halved on screen.
-  const unitIds = new Set(unitIdsOf(selectedMember));
+  const unitIds = new Set(unitIdsOf(activeId));
   const paid = expenses.filter((e) => unitIds.has(e.payer_member_id));
   const unitSplits = splits.filter((s) => unitIds.has(s.member_id));
   const shareExpIds = new Set(unitSplits.map((s) => s.expense_id));
   const sharedWith = expenses.filter((e) => shareExpIds.has(e.id));
-  const net = balanceFor(selectedMember);
+  const net = balanceFor(activeId);
   const totalPaid = paid.reduce((s, e) => s + expenseInBase(e), 0);
   const totalShare = unitSplits.reduce((s, sp) => s + splitInBase(sp), 0);
 
@@ -95,6 +99,7 @@ export default function ExpenseStatement() {
       <section className="tt-card p-4 space-y-3">
         <div className="flex items-center gap-3">
           {isFamily ? <AvatarStack people={unit.members} max={3} size="md" /> : <MemberAvatar member={member} size="md" />}
+          {isManager ? (
           <Select
             value={selectValue}
             onValueChange={(v) => { setSelectedMember(v); navigate(`/gathering/${id}/expenses/statement/${v}`, { replace: true }); }}
@@ -111,6 +116,9 @@ export default function ExpenseStatement() {
               ))}
             </SelectContent>
           </Select>
+          ) : (
+            <p className="flex-1 min-w-0 text-sm font-semibold text-ink-deep truncate">{displayName}</p>
+          )}
         </div>
         <div className="grid grid-cols-3 gap-2.5">
           <div>
@@ -142,7 +150,7 @@ export default function ExpenseStatement() {
           <EmptyState icon={FileText} title={t('expenseStatement.nothingPaid')} body={t('expenseStatement.nothingPaidBody', { name: displayName })} />
         ) : (
           <div className="space-y-3">
-            {paid.map((exp) => <Row key={exp.id} exp={exp} showShare={exp.payer_member_id !== selectedMember} />)}
+            {paid.map((exp) => <Row key={exp.id} exp={exp} showShare={exp.payer_member_id !== activeId} />)}
           </div>
         )}
       </section>

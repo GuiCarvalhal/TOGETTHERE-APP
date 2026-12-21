@@ -29,6 +29,9 @@ export default function GatheringSettings() {
   const { t } = useI18n();
   const { gatheringId, gathering, role, refresh, setFab } = useGathering();
   const isOwner = role === 'owner';
+  // Settings are shared trip configuration: the owner and the admins they
+  // appointed. Deleting the gathering stays with the owner alone.
+  const canEdit = role === 'owner' || role === 'admin';
   const [form, setForm] = useState(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -59,14 +62,14 @@ export default function GatheringSettings() {
   // brings photos related to what the owner called the trip.
   const autoSearched = useRef(false);
   useEffect(() => {
-    if (autoSearched.current || !isOwner) return;
+    if (autoSearched.current || !canEdit) return;
     const q = (form?.name || '').trim();
     if (!q) return;
     autoSearched.current = true;
     searchPhotos(q, true);
-  }, [form?.name, isOwner]);
+  }, [form?.name, canEdit]);
 
-  if (!gathering || (isOwner && !form)) {
+  if (!gathering || (canEdit && !form)) {
     return <div className="flex justify-center py-20"><Loader2 className="w-7 h-7 animate-spin text-terra" /></div>;
   }
 
@@ -134,8 +137,8 @@ export default function GatheringSettings() {
         <p className="text-muted-foreground text-sm mt-1">{t('settings.settingsDesc')}</p>
       </div>
 
-      {/* Trip identity — owner only: name and cover. */}
-      {isOwner && (
+      {/* Trip identity — owner and admins: name, cover and the group links. */}
+      {canEdit && (
       <form onSubmit={handleSave} className="tt-card p-6 space-y-5">
         <div className="flex items-center gap-2 mb-1">
           <Save className="w-5 h-5 text-terra-deep" />
@@ -222,20 +225,20 @@ export default function GatheringSettings() {
       {/* Payments — the gathering-level financial switch: finalizing the trip
           takes it out of the outstanding balances on Home and out of everyone's
           profile summary, and stays reversible. */}
-      {isOwner && (
+      {canEdit && (
         <section className="space-y-3">
           <div className="flex items-center gap-2">
             <Wallet className="w-5 h-5 text-terra-deep" />
             <h3 className="font-display text-xl font-bold text-ink-deep">{t('settings.payments')}</h3>
           </div>
           <p className="text-sm text-ink-deep/60">{t('settings.paymentsDesc')}</p>
-          <SettleGatheringBar canManage={isOwner} />
+          <SettleGatheringBar canManage={canEdit} />
         </section>
       )}
 
       {/* Archive ritual — closing the trip moves it into the Archived list on
           Home, keeping every record. */}
-      <GatheringLifecycleCard canManage={isOwner} />
+      <GatheringLifecycleCard canManage={canEdit} />
 
       {/* Danger zone — owner only. Cascading delete of the gathering and all
           its records, behind an explicit confirmation dialog that names the

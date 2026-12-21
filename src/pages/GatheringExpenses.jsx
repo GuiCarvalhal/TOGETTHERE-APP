@@ -77,6 +77,9 @@ export default function GatheringExpenses() {
   const d = useExpensesData();
   const CAT_FILTER_OPTIONS = CAT_FILTER_KEYS.map((o) => ({ key: o.key, label: t(o.tk) }));
   const { gatheringId, setFab, role, currentMember } = d;
+  // The owner and admins see every expense of the trip; everybody else sees only
+  // the ones they are involved in, so the totals below are theirs, not the group's.
+  const isManager = role === 'owner' || role === 'admin';
   const { scope, setScope, images } = useViewPrefs(gatheringId);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -212,7 +215,7 @@ export default function GatheringExpenses() {
       <section className={`tt-card p-3 space-y-1.5${isDesktop ? ' col-span-1 order-2 self-start sticky' : ''}`} style={isDesktop ? { top: 'var(--tt-desk-top)' } : undefined}>
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="tt-label text-ink-deep/40">{t('expenses.groupTotal')}</p>
+            <p className="tt-label text-ink-deep/40">{isManager ? t('expenses.groupTotal') : t('expenses.totalVisible')}</p>
             <p className="font-display text-lg font-bold text-ink-deep truncate leading-tight">{fmt.formatCurrency(groupTotal, baseCurrency)}</p>
           </div>
           <CurrencySelect value={baseCurrency} onChange={changeBaseCurrency} options={currencyOptions} triggerClass="w-32 h-8 shrink-0" />
@@ -227,6 +230,10 @@ export default function GatheringExpenses() {
             </span>
           </span>
         </div>
+
+        {!isManager && (
+          <p className="text-[0.625rem] text-ink-deep/45">{t('expenses.onlyInvolved')}</p>
+        )}
 
         <p className="text-[0.625rem] text-ink-deep/40 flex items-center gap-1">
           {ratesLoading ? t('expenses.loadingRates') :

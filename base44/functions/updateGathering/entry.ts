@@ -15,8 +15,10 @@ export default async function(req) {
       return Response.json({ error: 'gathering_id and fields required' }, { status: 400 });
     }
     const me = await getMyMember(base44, gathering_id, user.id);
-    if (!me || me.role !== 'owner') {
-      return Response.json({ error: 'Only the gathering owner can edit settings' }, { status: 403 });
+    // Settings are shared trip configuration: the owner and the admins they
+    // appointed. Deleting the gathering stays owner-only (deleteGathering).
+    if (!me || (me.role !== 'owner' && me.role !== 'admin')) {
+      return Response.json({ error: 'Only the gathering owner or an admin can edit settings' }, { status: 403 });
     }
     const allowed = {};
     for (const k of WHITELIST) {

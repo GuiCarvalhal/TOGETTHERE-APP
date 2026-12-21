@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Image } from '@/components/ui/image';
 import GatheringMetaLine from '@/components/tt/GatheringMetaLine';
-import { canManageGathering } from '@/lib/gatheringHelpers';
+import { canEditGatheringSettings } from '@/lib/gatheringHelpers';
 import { Settings, Music, MessageCircle } from 'lucide-react';
 
 // Cover-photo hero for a gathering shell.
@@ -19,7 +19,7 @@ import { Settings, Music, MessageCircle } from 'lucide-react';
 //    own shrink-0 duration tail semantics intact.
 // Action touch targets stay 44px (w-11 h-11) and are never hidden.
 export default function GatheringHero({ id, gathering, role, dateStatusLabel, meta }) {
-  const showActions = canManageGathering(role) || gathering.whatsapp_url || gathering.music_url;
+  const showActions = canEditGatheringSettings(role) || gathering.whatsapp_url || gathering.music_url;
   return (
     <header className="relative w-full overflow-hidden min-h-[124px] sm:min-h-[168px] flex flex-col">
       {gathering.cover_image ? (
@@ -53,7 +53,7 @@ export default function GatheringHero({ id, gathering, role, dateStatusLabel, me
               )}
             </div>
           )}
-          {canManageGathering(role) && (
+          {canEditGatheringSettings(role) && (
             <Link to={`/gathering/${id}/settings`} aria-label="Gathering settings" className="w-11 h-11 rounded-full flex items-center justify-center bg-black/35 backdrop-blur-sm text-white hover:bg-black/50 transition-colors">
               <Settings className="w-5 h-5" />
             </Link>

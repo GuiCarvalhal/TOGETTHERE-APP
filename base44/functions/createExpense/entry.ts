@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { getMyMember, participantUserIds, participantMemberIds, gatheringOwnerUserId, resolvePayerUid, buildSplitRecords } from '../../shared/gatheringAcl.ts';
+import { involvedKeys, managerKeys } from '../../shared/expenseVisibility.ts';
 import { logActivity } from '../../shared/logActivity.ts';
 import { notifyGatheringMembers, isOneSignalConfigured } from '../../shared/onesignal.ts';
 import { secrets } from 'base44:runtime';
@@ -25,6 +26,13 @@ export default async function(req) {
     const ownerUid = gatheringOwnerUserId(gathering, members);
     const parts = participantUserIds(members);
     const payerUid = resolvePayerUid(members, expense.payer_member_id, user.id);
+
+    // Visibility stamp: who may READ this expense (the payer plus everyone
+    // carrying a share) and who sees all of them (owner + admins). The read rule
+    // on the entity reads these two lists, so a member the expense does not
+    // involve never sees it.
+    const involved = involvedKeys(payerUid, (splits || []).map((s) => s.member_id), members);
+    const managers = managerKeys(gathering, members);
 
     // Eligibility guard: the payer and every split member must be a current
     // participant (owner/member). Viewers can never be assigned a payer or a
@@ -83,9 +91,12 @@ export default async function(req) {
       owner_user_id: ownerUid,
       payer_user_id: payerUid,
       participant_user_ids: parts,
+      involved_user_ids: involved,
+      manager_user_ids: managers,
     });
 
-    const splitRecords = buildSplitRecords({ expenseId: created.id, gatheringId: gathering_id, splits, ownerUid, payerUid, parts });
+    const splitRecords = buildSplitRecords({ expenseId: created.id, gatheringId: gathering_id, splits, ownerUid, payerUid, parts })
+      .map((record) => ({ ...record, involved_user_ids: involved, manager_user_ids: managers }));
     if (splitRecords.length) await base44.asServiceRole.entities.ExpenseSplit.bulkCreate(splitRecords);
 
     await logActivity(base44, {

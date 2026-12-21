@@ -20,6 +20,20 @@
         "type": "string"
       }
     },
+    "involved_user_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Who may READ this expense: the payer plus every person carrying a share of it (account ids, and the e-mail of a still-unclaimed invitation). Stamped by createExpense / updateExpense and re-stamped by syncChildArrays whenever membership or a role changes. The read rule below depends on it, so an expense is invisible to anyone it does not involve."
+    },
+    "manager_user_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The gathering's owner and admins: the only people who see every expense of the trip. Stamped together with involved_user_ids."
+    },
     "title": {
       "type": "string"
     },
@@ -120,10 +134,16 @@
     "read": {
       "$or": [
         {
-          "data.participant_user_ids": "{{user.id}}"
+          "data.involved_user_ids": "{{user.id}}"
         },
         {
-          "data.participant_user_ids": "{{user.email}}"
+          "data.involved_user_ids": "{{user.email}}"
+        },
+        {
+          "data.manager_user_ids": "{{user.id}}"
+        },
+        {
+          "data.manager_user_ids": "{{user.email}}"
         },
         {
           "user_condition": {

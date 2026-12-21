@@ -244,8 +244,8 @@ export default async function (req) {
     if (!gatheringId) return Response.json({ error: 'gathering_id is required' }, { status: 400 });
 
     const me = await getMyMember(base44, gatheringId, user.id);
-    if (!me || me.role !== 'owner') {
-      return Response.json({ error: 'Only the gathering owner can close the trip' }, { status: 403 });
+    if (!me || (me.role !== 'owner' && me.role !== 'admin')) {
+      return Response.json({ error: 'Only the gathering owner or an admin can close the trip' }, { status: 403 });
     }
 
     let ratesAppId = '';

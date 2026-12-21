@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { getMyMember, participantUserIds, participantMemberIds, gatheringOwnerUserId, resolvePayerUid, buildSplitRecords } from '../../shared/gatheringAcl.ts';
+import { involvedKeys, managerKeys } from '../../shared/expenseVisibility.ts';
 import { notifyGatheringMembers, isOneSignalConfigured } from '../../shared/onesignal.ts';
 import { secrets } from 'base44:runtime';
 import { fetchUsdRates, convertViaUsd } from '../../shared/currencyRates.ts';
@@ -30,6 +31,11 @@ export default async function(req) {
     const ownerUid = gatheringOwnerUserId(gathering, members);
     const parts = participantUserIds(members);
     const payerUid = resolvePayerUid(members, expense.payer_member_id, existing.payer_user_id || user.id);
+
+    // Re-stamp visibility: the payer and the people sharing this expense may
+    // have changed, and the splits are rewritten below.
+    const involved = involvedKeys(payerUid, (splits || []).map((s) => s.member_id), members);
+    const managers = managerKeys(gathering, members);
 
     // Preserve legacy allocations: if this expense already has a split for a
     // member who is now a Viewer (a former participant demoted after the
@@ -89,10 +95,13 @@ export default async function(req) {
       date: expense.date,
       payer_user_id: payerUid,
       participant_user_ids: parts,
+      involved_user_ids: involved,
+      manager_user_ids: managers,
     });
 
     await base44.asServiceRole.entities.ExpenseSplit.deleteMany({ expense_id: expense_id });
-    const splitRecords = buildSplitRecords({ expenseId: expense_id, gatheringId: gathering_id, splits, ownerUid, payerUid, parts });
+    const splitRecords = buildSplitRecords({ expenseId: expense_id, gatheringId: gathering_id, splits, ownerUid, payerUid, parts })
+      .map((record) => ({ ...record, involved_user_ids: involved, manager_user_ids: managers }));
     if (splitRecords.length) await base44.asServiceRole.entities.ExpenseSplit.bulkCreate(splitRecords);
 
     if (isOneSignalConfigured()) {

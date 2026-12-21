@@ -200,6 +200,33 @@ export function useExpensesData() {
   const splitsByExpense = {};
   splits.forEach((s) => { (splitsByExpense[s.expense_id] = splitsByExpense[s.expense_id] || []).push(s); });
 
+  // A member only ever loads the expenses they are involved in, so a group-wide
+  // settle-up would pair people from a partial picture. Their own debts are
+  // computed pairwise instead — "I paid, so they owe me their share" / "they
+  // paid, so I owe mine" — which is exact for the one number they need.
+  const isManager = role === 'owner' || role === 'admin';
+  const myUnitIds = new Set(currentMember ? unitIdsOf(currentMember.id) : []);
+  const myDebtByUnit = {};
+  if (currentMember && myUnitIds.size) {
+    expenses.forEach((e) => {
+      const payerIsMine = myUnitIds.has(e.payer_member_id);
+      (splitsByExpense[e.id] || []).forEach((s) => {
+        const shareIsMine = myUnitIds.has(s.member_id);
+        if (shareIsMine === payerIsMine) return;
+        const amount = splitInBase(s);
+        if (!amount) return;
+        const otherId = shareIsMine ? e.payer_member_id : s.member_id;
+        const unit = unitOf(otherId);
+        if (!unit) return;
+        myDebtByUnit[unit.key] = (myDebtByUnit[unit.key] || 0) + (payerIsMine ? amount : -amount);
+      });
+    });
+  }
+  const myDebts = Object.entries(myDebtByUnit)
+    .map(([key, amount]) => ({ unit: unitIndex.byKey[key], amount: Math.round(amount * 100) / 100 }))
+    .filter((d) => d.unit && Math.abs(d.amount) > 0.01)
+    .sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
+
   const presentCurrencies = [...new Set(expenses.map((e) => (e.currency || 'USD').toUpperCase()))];
   const currencyOptions = [...new Set([...COMMON_CURRENCIES, ...presentCurrencies])];
 
@@ -210,7 +237,7 @@ export function useExpensesData() {
     baseCurrency, changeBaseCurrency, currencyOptions,
     participantMembers, memberById, expenseById,
     expenseInBase, splitInBase, displayFor,
-    balances, settle, splitsByExpense,
+    balances, settle, splitsByExpense, isManager, myDebts,
     units: unitIndex.units,
     unitIdsOf, unitOf, familyNameFor, balanceFor,
   };

@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { aclIncludesUser, pickMyMember, userIdentity } from '../../shared/userIdentity.ts';
+import { involvedKeys, managerKeys } from '../../shared/expenseVisibility.ts';
 
 // Review actions on an imported transaction: ignore, reset, or link it to an
 // Expense the user created from it (via the standard expense form).
@@ -165,6 +166,11 @@ async function createRefundEntry(base44, { tx, expense, gatheringId, members, on
     shares = list.map((m) => ({ member_id: m.id, share: -1, amount: each }));
   }
 
+  // A refund is an expense row like any other, so it carries the same
+  // visibility stamp: the payer and the people whose shares it reverses.
+  const involved = involvedKeys(expense.payer_user_id, shares.map((s) => s.member_id), members || []);
+  const managers = managerKeys({ owner_user_id: expense.owner_user_id }, members || []);
+
   onStage('create');
   const created = await base44.asServiceRole.entities.Expense.create({
     gathering_id: gatheringId,
@@ -179,6 +185,8 @@ async function createRefundEntry(base44, { tx, expense, gatheringId, members, on
     owner_user_id: expense.owner_user_id || '',
     payer_user_id: expense.payer_user_id || '',
     participant_user_ids: expense.participant_user_ids || [],
+    involved_user_ids: involved,
+    manager_user_ids: managers,
     refund_of_expense_id: expense.id,
     refund_transaction_id: tx.id,
   });
@@ -194,6 +202,8 @@ async function createRefundEntry(base44, { tx, expense, gatheringId, members, on
       owner_user_id: expense.owner_user_id || '',
       payer_user_id: expense.payer_user_id || '',
       participant_user_ids: expense.participant_user_ids || [],
+      involved_user_ids: involved,
+      manager_user_ids: managers,
     })));
   }
 

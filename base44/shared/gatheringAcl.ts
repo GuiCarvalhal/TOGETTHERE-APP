@@ -10,6 +10,7 @@ import {
   pickMyMember,
   userIdentity,
 } from './userIdentity.ts';
+import { stampGatheringExpenses } from './expenseVisibility.ts';
 
 export async function getMyMember(base44, gatheringId, userId) {
   const list = await base44.asServiceRole.entities.Member.filter({ gathering_id: gatheringId, user_id: userId });
@@ -114,6 +115,9 @@ export async function syncChildArrays(base44, gatheringId) {
     base44.asServiceRole.entities.ExpenseSplit.updateMany({ gathering_id: gatheringId }, { $set: { participant_user_ids: parts } }),
     ...(ownerUid ? [base44.asServiceRole.entities.Member.updateMany({ gathering_id: gatheringId }, { $set: { owner_user_id: ownerUid } })] : []),
   ]);
+  // Expense visibility follows membership and roles: an admin who was just
+  // promoted starts seeing the money, somebody who left stops seeing it.
+  await stampGatheringExpenses(base44, gatheringId);
   return { all, parts, members, ownerUid };
 }
 

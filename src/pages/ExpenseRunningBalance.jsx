@@ -26,7 +26,7 @@ export default function ExpenseRunningBalance() {
   const { scope, graphOpen, setGraphOpen } = useViewPrefs(id);
   // The settle-up summary closes with the gathering-level payment switch, so
   // this page needs the gathering's own state (not only its expenses).
-  const { gathering, role } = useGathering();
+  const { gathering } = useGathering();
   const paymentsFinalized = Boolean(gathering?.settled_at);
 
   if (d.loading) return (
@@ -47,7 +47,7 @@ export default function ExpenseRunningBalance() {
     </div>
   );
 
-  const { units, settle, baseCurrency, changeBaseCurrency, currencyOptions, ratesAvailable, ratesLoading, ratesAsOf, balanceFor, unitOf, currentMember, expenses, memberById, expenseInBase, displayFor } = d;
+  const { units, settle, baseCurrency, changeBaseCurrency, currencyOptions, ratesAvailable, ratesLoading, ratesAsOf, balanceFor, unitOf, currentMember, expenses, memberById, expenseInBase, displayFor, isManager, myDebts } = d;
 
   // A settle-up party is an expense UNIT: an individual, or a whole family
   // (shown with its household name), so a household settles in one transfer.
@@ -98,7 +98,9 @@ export default function ExpenseRunningBalance() {
         <div className="ml-auto"><CurrencySelect value={baseCurrency} onChange={changeBaseCurrency} options={currencyOptions} triggerClass="w-44 h-9" /></div>
       </div>
 
-      {graphOpen && (
+      {/* The chart sums the trip's spending, so it is only shown to the people
+          who can see every expense (owner and admins). */}
+      {graphOpen && isManager && (
         <ExpenseGraphPanel
           expenses={expenses}
           memberById={memberById}
@@ -117,6 +119,46 @@ export default function ExpenseRunningBalance() {
           (<><AlertTriangle className="w-3 h-3" /> {t('expenseBalance.ratesUnavailable')}</>)}
       </p>
 
+      {/* A member sees the expenses they are involved in, never the trip's whole
+          ledger, so the group's balance grid and settle-up belong to the owner
+          and admins only. A member gets their own pairwise debts below. */}
+      {!isManager && (
+        <section>
+          <h3 className="tt-label text-foreground/50 mb-2.5">{t('expenseBalance.youSettleWith')}</h3>
+          <div className="tt-card p-4 space-y-3">
+            <p className="text-sm text-ink-deep/60">
+              {t('expenses.yourBalance')}:{' '}
+              <span className="font-semibold text-ink-deep">
+                {fmt.formatCurrency(currentMember ? balanceFor(currentMember.id) : 0, baseCurrency)}
+              </span>
+            </p>
+            {myDebts.length === 0 ? (
+              <p className="text-sm text-ink-deep/50">{t('expenseBalance.youAreEven')}</p>
+            ) : myDebts.map((debt) => {
+              const label = debt.unit?.type === 'family'
+                ? debt.unit.name
+                : (debt.unit?.members?.[0]?.full_name || '—');
+              return (
+                <div key={debt.unit.key} className="flex items-center gap-2 sm:gap-3 min-w-0">
+                  <UnitFace unit={debt.unit} />
+                  <div className="min-w-0">
+                    <p className="text-sm text-ink-deep font-medium truncate">{label}</p>
+                    <p className="text-[0.6875rem] text-ink-deep/50 truncate">
+                      {debt.amount > 0 ? t('expenseBalance.debtOwedToMe') : t('expenseBalance.debtIOwe')}
+                    </p>
+                  </div>
+                  <span className="ml-auto font-display text-base font-bold text-terra-deep shrink-0">
+                    {fmt.formatCurrency(Math.abs(debt.amount), baseCurrency)}
+                  </span>
+                </div>
+              );
+            })}
+            <p className="text-[0.6875rem] text-ink-deep/45 pt-2 border-t border-ink-charcoal/15">{t('expenseBalance.onlyInvolved')}</p>
+          </div>
+        </section>
+      )}
+
+      {isManager && (
       <section>
         <h3 className="tt-label text-foreground/50 mb-2.5">{t('expenseBalance.balances')}</h3>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -149,11 +191,12 @@ export default function ExpenseRunningBalance() {
           })}
         </div>
       </section>
+      )}
 
       {/* Settle-up summary: who owes whom, closed by the gathering's payment
           switch. Once the payments are finalized the amounts stay on screen for
           reference but are struck through — they are no longer live debts. */}
-      {(settle.length > 0 || paymentsFinalized) && (
+      {isManager && (settle.length > 0 || paymentsFinalized) && (
         <section>
           <h3 className="tt-label text-foreground/50 mb-2.5">{t('expenseBalance.settleUp')}</h3>
           <div className="tt-card p-4 space-y-2">
@@ -172,7 +215,7 @@ export default function ExpenseRunningBalance() {
             {settle.length === 0 && paymentsFinalized && (
               <p className="text-sm text-ink-deep/50">{t('expenseBalance.paymentsFinalized')}</p>
             )}
-            <SettleGatheringBar canManage={role === 'owner'} inline />
+            <SettleGatheringBar canManage={isManager} inline />
           </div>
         </section>
       )}

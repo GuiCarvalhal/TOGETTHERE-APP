@@ -32,6 +32,10 @@ export function canSeeExpenses(role) { return role === 'owner' || role === 'admi
 // there (read-only idea board), so the tab is theirs too.
 export function canSeeAgent(role) { return role === 'owner' || role === 'admin' || role === 'member' || role === 'viewer'; }
 export function canManageGathering(role) { return role === 'owner'; }
+// Gathering settings (name, cover, group links, the payments switch, the archive
+// ritual) are shared trip configuration, so the owner and the admins they chose
+// share them. Deleting the gathering stays owner-only (deleteGathering).
+export function canEditGatheringSettings(role) { return role === 'owner' || role === 'admin'; }
 export function isParticipant(role) { return role === 'owner' || role === 'admin' || role === 'member'; }
 
 // Invite (share-link) permission: owner, admin and member can share
