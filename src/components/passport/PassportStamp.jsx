@@ -26,7 +26,7 @@ export default function PassportStamp({ code, name, visited, date, trips = 0, co
         className={visited ? '' : 'opacity-60 grayscale'}
         style={{ transform: `rotate(${tilt(code)}deg)` }}
       >
-        <StampArt code={code} name={name} caption={caption} />
+        <StampArt code={code} name={name} caption={caption} seed={`${code}|${date || trips}`} />
       </div>
       {companions.length > 0 ? (
         <figcaption className="mt-1.5 flex justify-center">

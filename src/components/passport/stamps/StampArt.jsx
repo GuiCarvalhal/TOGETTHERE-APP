@@ -16,8 +16,19 @@ function labelFor(code, name) {
   return upper.length > 14 ? String(code || '').toUpperCase() : upper;
 }
 
-function Art({ code, ink }) {
-  if (!LANDMARKS[code]) return null;
+// A country may carry several landmark variants (Italy, France). The variant is
+// picked from the stamp's own seed — country plus its date — so a stamp never
+// changes between renders, while different trips can show different monuments.
+function artFor(code, seed) {
+  const entry = LANDMARKS[code];
+  if (!entry) return null;
+  if (!Array.isArray(entry)) return entry;
+  let h = 0;
+  for (const ch of String(seed || code)) h = (h * 31 + ch.charCodeAt(0)) % 9973;
+  return entry[h % entry.length];
+}
+
+function Art({ art, ink }) {
   return (
     <g
       style={{ color: ink }}
@@ -27,7 +38,7 @@ function Art({ code, ink }) {
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      {LANDMARKS[code]}
+      {art}
     </g>
   );
 }
@@ -54,10 +65,11 @@ function Flecks({ color }) {
   );
 }
 
-export default function StampArt({ code, name, caption = '', className = '' }) {
+export default function StampArt({ code, name, caption = '', seed = '', className = '' }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const upper = String(code || '').toUpperCase();
   const p = paletteFor(upper);
+  const art = artFor(upper, seed);
   const label = labelFor(upper, name);
   const cap = String(caption || '').toUpperCase();
 
@@ -83,8 +95,8 @@ export default function StampArt({ code, name, caption = '', className = '' }) {
         <path d="M3 70q23 -8 47 -8t47 8v25H3z" fill={p.ground} />
         <path d="M3 78q23 -6 47 -6t47 6v18H3z" fill={p.accent} opacity="0.55" />
         <Flecks color={p.plate} />
-        {LANDMARKS[upper] ? (
-          <g transform="translate(24,8) scale(0.52)"><Art code={upper} ink={p.ink} /></g>
+        {art ? (
+          <g transform="translate(24,8) scale(0.52)"><Art art={art} ink={p.ink} /></g>
         ) : <Flag code={upper} ink={p.ink} y={58} />}
       </g>
       {/* perforated edge + inner keyline */}

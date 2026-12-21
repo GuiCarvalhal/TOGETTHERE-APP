@@ -1,8 +1,12 @@
 import React from 'react';
 
-// Stamp art library — one hand-drawn landmark silhouette per country, authored
-// as plain SVG inside a 100×100 box (ground line near y=94). The postmark frame
-// reuses this art, so adding a country is one entry here and nothing else.
+// Stamp art library — hand-drawn landmark silhouettes, authored as plain SVG
+// inside a 100×100 box (ground line near y=94). The postmark frame reuses this
+// art, so adding a country is one entry here and nothing else.
+//
+// An entry is either one drawing (the country's usual monument) or a list of
+// variants — Italy and France offer several, and the stamp picks one from its
+// own seed, so different trips to the same country get different art.
 //
 // Styling is inherited from the stamp frame: the art group sets the pen (stroke
 // currentColor, round caps), and the few solid accents below opt in with
@@ -38,28 +42,98 @@ export const LANDMARKS = {
       <path d="M54 42l-5 6m5-6l5 6" />
     </g>
   ),
-  // Eiffel Tower
-  FR: (
-    <g>
-      <path d="M50 6v14" />
-      <path d="M42 22h16" />
-      <path d="M45 22c1 12 0 22-3 32m13-32c-1 12 0 22 3 32" />
-      <path d="M39 54h22" />
-      <path d="M41 54c-2 14-5 26-9 40m27-40c2 14 5 26 9 40" />
-      <path d="M36 74h28" />
-      <path d="M44 63l12 8m-12 0l12-8" />
-      <path d="M30 94h40" />
-    </g>
-  ),
-  // Colosseum
-  IT: (
-    <g>
-      <path d="M10 94V56a40 28 0 0 1 80 0v38" />
-      <path d="M8 72h84" />
-      <path d="M16 94V82a4 4 0 0 1 8 0v12M32 94V82a4 4 0 0 1 8 0v12M48 94V82a4 4 0 0 1 8 0v12M64 94V82a4 4 0 0 1 8 0v12M80 94V82a4 4 0 0 1 8 0v12" />
-      <path d="M24 72V64a3.5 3.5 0 0 1 7 0v8M38 72V64a3.5 3.5 0 0 1 7 0v8M52 72V64a3.5 3.5 0 0 1 7 0v8M66 72V64a3.5 3.5 0 0 1 7 0v8" />
-    </g>
-  ),
+  // France — Eiffel Tower, Mont Saint-Michel, Arc de Triomphe, lavender country
+  FR: [
+    (
+      <g>
+        <path d="M50 6v14" />
+        <path d="M42 22h16" />
+        <path d="M45 22c1 12 0 22-3 32m13-32c-1 12 0 22 3 32" />
+        <path d="M39 54h22" />
+        <path d="M41 54c-2 14-5 26-9 40m27-40c2 14 5 26 9 40" />
+        <path d="M36 74h28" />
+        <path d="M44 63l12 8m-12 0l12-8" />
+        <path d="M30 94h40" />
+      </g>
+    ),
+    (
+      <g>
+        <path d="M10 94h80" />
+        <path d="M24 92c2-14 8-24 16-30h20c8 6 14 16 16 30" />
+        <path d="M40 62V50h20v12" />
+        <path d="M50 50V30" />
+        <path d="M45 30h10M50 30v-6" />
+        <path d="M42 62v-6M58 62v-6" />
+        <path d="M14 94q10-4 20 0t20 0 20 0" />
+      </g>
+    ),
+    (
+      <g>
+        <path d="M10 94h80" />
+        <path d="M28 94V44h44v50" />
+        <path d="M40 94V66a10 10 0 0120 0v28" />
+        <path d="M24 44h52" />
+        <path d="M24 52h52" />
+        <path d="M32 60h5M63 60h5" />
+      </g>
+    ),
+    (
+      <g>
+        <path d="M6 94h88" />
+        <path d="M8 82q42-10 84 0" />
+        <path d="M8 88q42-8 84 0" />
+        <path d="M18 82v-5M30 80v-5M42 79v-5M54 79v-5M66 80v-5M78 82v-5" />
+        <path d="M28 66V50h14v16" />
+        <path d="M26 50l9-8 9 8" />
+        <path d="M74 66c-4-6-4-14 0-22 4 8 4 16 0 22z" style={solid} />
+      </g>
+    ),
+  ],
+  // Italy — Colosseum, Venice, Florence's dome, the tower of Pisa
+  IT: [
+    (
+      <g>
+        <path d="M10 94V56a40 28 0 0 1 80 0v38" />
+        <path d="M8 72h84" />
+        <path d="M16 94V82a4 4 0 0 1 8 0v12M32 94V82a4 4 0 0 1 8 0v12M48 94V82a4 4 0 0 1 8 0v12M64 94V82a4 4 0 0 1 8 0v12M80 94V82a4 4 0 0 1 8 0v12" />
+        <path d="M24 72V64a3.5 3.5 0 0 1 7 0v8M38 72V64a3.5 3.5 0 0 1 7 0v8M52 72V64a3.5 3.5 0 0 1 7 0v8M66 72V64a3.5 3.5 0 0 1 7 0v8" />
+      </g>
+    ),
+    (
+      <g>
+        <path d="M10 94h80" />
+        <path d="M16 86V70h22v16" />
+        <path d="M20 86v-6a3 3 0 016 0v6M30 86v-6a3 3 0 016 0v6" />
+        <path d="M40 86V38h20v48" />
+        <path d="M36 38h28" />
+        <path d="M50 30l8 8H42z" style={solid} />
+        <path d="M50 30V22" />
+        <path d="M20 86h60" />
+        <path d="M26 90h24l-4 4H30z" style={solid} />
+        <path d="M14 94q10-4 20 0t20 0 20 0" />
+      </g>
+    ),
+    (
+      <g>
+        <path d="M10 94h80" />
+        <path d="M34 94V64h32v30" />
+        <path d="M36 64c0-10 6-16 14-16s14 6 14 16" />
+        <path d="M50 48V40M46 40h8" />
+        <path d="M46 64a4 4 0 018 0" />
+        <path d="M70 94V56h10v38" />
+        <path d="M70 56h10M74 56v-6" />
+      </g>
+    ),
+    (
+      <g>
+        <path d="M10 94h80" />
+        <path d="M40 90L58 32h14L62 90z" />
+        <path d="M43 80h21M46 70h19M49 60h18M52 50h16M56 40h15" />
+        <path d="M58 32h14" />
+        <path d="M34 94h24" />
+      </g>
+    ),
+  ],
   // Mt Fuji behind a torii gate
   JP: (
     <g>
