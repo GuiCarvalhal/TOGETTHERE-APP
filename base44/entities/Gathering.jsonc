@@ -92,6 +92,15 @@
       "format": "date-time",
       "description": "When the trip's shared payments were finalized by its owner. From then on this gathering no longer counts toward the outstanding balances summarized on Home, so an old trip's debts never pile up there. Set/cleared through updateGathering; null/absent means its payments are still open."
     },
+    "closing_summary_pdf_url": {
+      "type": "string",
+      "description": "Public URL of the group recap PDF generated when the trip was closed (cover, map of the places covered, day by day, the numbers). Public on purpose: it is opened from the closing e-mail and shared in the trip's group chat, so it must open without signing in. Absent until the trip is closed once."
+    },
+    "closing_summary_sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the personalized closing summary was last generated and e-mailed to the trip's members. Closing again overwrites it. Null/absent means no summary has been produced yet."
+    },
     "is_deleted": {
       "type": "boolean",
       "default": false,
