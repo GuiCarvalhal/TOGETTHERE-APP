@@ -5,10 +5,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Image } from '@/components/ui/image';
-import { Loader2, Save, Search, Trash2, AlertTriangle, Check, Wallet, MessageCircle, Music } from 'lucide-react';
+import { Loader2, Save, Search, Trash2, AlertTriangle, Check, Wallet, MessageCircle, Music, Pencil } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import SettleGatheringBar from '@/components/expenses/SettleGatheringBar';
 import GatheringLifecycleCard from '@/components/GatheringLifecycleCard';
+import GatheringInfoSummary from '@/components/gathering/GatheringInfoSummary';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -41,6 +42,9 @@ export default function GatheringSettings() {
   const navigate = useNavigate();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  // Everyone lands on the read-only info page; the owner and admins open the
+  // form with Edit.
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     if (gathering) {
@@ -62,12 +66,12 @@ export default function GatheringSettings() {
   // brings photos related to what the owner called the trip.
   const autoSearched = useRef(false);
   useEffect(() => {
-    if (autoSearched.current || !canEdit) return;
+    if (autoSearched.current || !canEdit || !editing) return;
     const q = (form?.name || '').trim();
     if (!q) return;
     autoSearched.current = true;
     searchPhotos(q, true);
-  }, [form?.name, canEdit]);
+  }, [form?.name, canEdit, editing]);
 
   if (!gathering || (canEdit && !form)) {
     return <div className="flex justify-center py-20"><Loader2 className="w-7 h-7 animate-spin text-terra" /></div>;
@@ -95,6 +99,7 @@ export default function GatheringSettings() {
       await refresh();
       setSaved(true);
       setTimeout(() => setSaved(false), 2200);
+      setEditing(false);
     } catch (err) {
       alert(err.response?.data?.error || err.message || t('settings.couldNotSave'));
     } finally {
@@ -132,13 +137,24 @@ export default function GatheringSettings() {
 
   return (
     <div className="space-y-8 max-w-3xl">
-      <div>
-        <h2 className="font-display text-3xl font-bold">{t('settings.settings')}</h2>
-        <p className="text-muted-foreground text-sm mt-1">{t('settings.settingsDesc')}</p>
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-display text-3xl font-bold">{t('settings.tripInfo')}</h2>
+          <p className="text-muted-foreground text-sm mt-1">{t('settings.tripInfoDesc')}</p>
+        </div>
+        {canEdit && !editing && (
+          <Button variant="outline" onClick={() => setEditing(true)} className="shrink-0">
+            <Pencil /> {t('settings.edit')}
+          </Button>
+        )}
       </div>
 
-      {/* Trip identity — owner and admins: name, cover and the group links. */}
-      {canEdit && (
+      {/* The trip at a glance, the same for every member. */}
+      {!editing && <GatheringInfoSummary />}
+
+      {/* Trip identity — owner and admins, inside edit mode: name, cover and
+          the group links. */}
+      {editing && canEdit && (
       <form onSubmit={handleSave} className="tt-card p-6 space-y-5">
         <div className="flex items-center gap-2 mb-1">
           <Save className="w-5 h-5 text-terra-deep" />
@@ -213,6 +229,7 @@ export default function GatheringSettings() {
           </div>
         </div>
         <div className="flex items-center gap-3 pt-2">
+          <Button type="button" variant="ghost" onClick={() => setEditing(false)}>{t('common.cancel')}</Button>
           <Button type="submit" disabled={saving}>
             {saving ? <Loader2 className="animate-spin" /> : <Check />}
             {t('settings.saveChanges')}
@@ -225,16 +242,14 @@ export default function GatheringSettings() {
       {/* Payments — the gathering-level financial switch: finalizing the trip
           takes it out of the outstanding balances on Home and out of everyone's
           profile summary, and stays reversible. */}
-      {canEdit && (
-        <section className="space-y-3">
-          <div className="flex items-center gap-2">
-            <Wallet className="w-5 h-5 text-terra-deep" />
-            <h3 className="font-display text-xl font-bold text-ink-deep">{t('settings.payments')}</h3>
-          </div>
-          <p className="text-sm text-ink-deep/60">{t('settings.paymentsDesc')}</p>
-          <SettleGatheringBar canManage={canEdit} />
-        </section>
-      )}
+      <section className="space-y-3">
+        <div className="flex items-center gap-2">
+          <Wallet className="w-5 h-5 text-terra-deep" />
+          <h3 className="font-display text-xl font-bold text-ink-deep">{t('settings.payments')}</h3>
+        </div>
+        <p className="text-sm text-ink-deep/60">{t('settings.paymentsDesc')}</p>
+        <SettleGatheringBar canManage={canEdit} />
+      </section>
 
       {/* Archive ritual — closing the trip moves it into the Archived list on
           Home, keeping every record. */}
