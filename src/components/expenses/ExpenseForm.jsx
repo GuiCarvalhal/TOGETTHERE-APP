@@ -19,18 +19,19 @@ import AttachmentChip from '@/components/tt/AttachmentChip';
 import PlaceAutocomplete from '@/components/journey/PlaceAutocomplete';
 import { Loader2, Upload, X, Plus, Check, Trash2, AlertTriangle } from 'lucide-react';
 
-// Per-user split preferences (last split method + selected split units +
-// currency) so the next expense form is preselected similarly. Scoped to the
-// current user's id — never shared across users on the same browser. Written
+// Per-user, per-gathering split preferences (last split method + selected split
+// units + their fractions + currency) so the next expense in the SAME trip is
+// preselected the way the user last filed it. Scoped to the current user and
+// gathering — never shared across users or trips on the same browser. Written
 // only after a successful save.
-const PREFS_KEY = (uid) => `tt-exp-prefs-u:${uid}`;
-function readPrefs(uid) {
-  if (!uid) return null;
-  try { return JSON.parse(localStorage.getItem(PREFS_KEY(uid)) || 'null'); } catch { return null; }
+const PREFS_KEY = (uid, gid) => `tt-exp-prefs-u:${uid}:g:${gid}`;
+function readPrefs(uid, gid) {
+  if (!uid || !gid) return null;
+  try { return JSON.parse(localStorage.getItem(PREFS_KEY(uid, gid)) || 'null'); } catch { return null; }
 }
-function writePrefs(uid, p) {
-  if (!uid) return;
-  try { localStorage.setItem(PREFS_KEY(uid), JSON.stringify(p)); } catch {}
+function writePrefs(uid, gid, p) {
+  if (!uid || !gid) return;
+  try { localStorage.setItem(PREFS_KEY(uid, gid), JSON.stringify(p)); } catch {}
 }
 
 // `initial` optionally prefills a NEW expense (e.g. from an imported bank
@@ -40,7 +41,7 @@ export default function ExpenseForm({ gatheringId, members, currentMember, expen
   const participants = participantMembers(members);
   const isEdit = !!expense;
   const userId = currentMember?.user_id || '';
-  const prefs = useMemo(() => (!isEdit && userId ? readPrefs(userId) : null), [isEdit, userId]);
+  const prefs = useMemo(() => (!isEdit && userId ? readPrefs(userId, gatheringId) : null), [isEdit, userId, gatheringId]);
 
   // Eligibility: the initial payer must be a current participant. A saved
   // payer who is now a Viewer is not eligible, so fall back to the current
@@ -207,10 +208,11 @@ export default function ExpenseForm({ gatheringId, members, currentMember, expen
         const res = await base44.functions.invoke('createExpense', { gathering_id: gatheringId, expense: expensePayload, splits: splitInputs });
         savedExpense = (res.data || res)?.expense || null;
       }
-      // Remember the last split method + selected units + currency for the
-      // current user, only after a successful save.
-      if (!isEdit && userId) {
-        writePrefs(userId, {
+      // Remember the last split method + selected units + their fractions as
+      // this user's default for this gathering, only after a successful save.
+      // Editing an expense updates it too: the last used selection wins.
+      if (userId && gatheringId) {
+        writePrefs(userId, gatheringId, {
           split_method: form.split_method,
           selected: selectedKeys,
           inputs,
