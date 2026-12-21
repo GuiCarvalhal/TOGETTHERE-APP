@@ -17,6 +17,7 @@
 //     at all and say why, so a bad parse can never reach the expense flow.
 
 import { ingestTransactions, loadGatheringRanges } from './financialIngest.ts';
+import { aclKeys, userIdentity } from './userIdentity.ts';
 import {
   cleanDescription,
   cleanMerchantName,
@@ -231,7 +232,7 @@ async function ensureCardAlertAccount(base44: any, user: any, extraction: CardEm
   });
   if (existing && existing.length) return existing[0];
 
-  const keys = [user.id, String(user.email || '').toLowerCase()].filter(Boolean);
+  const keys = aclKeys(userIdentity(user));
   return await base44.asServiceRole.entities.FinancialConnection.create({
     provider: 'import',
     institution_name: CARD_ALERT_ACCOUNT_NAME,

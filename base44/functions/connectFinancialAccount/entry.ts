@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { normalizeCurrency } from '../../shared/financialTransactions.ts';
+import { aclKeys, userIdentity } from '../../shared/userIdentity.ts';
 
 // Connects a financial account to the current user.
 //
@@ -38,7 +39,7 @@ export default async function (req) {
 
     const accountType = ['checking', 'savings', 'credit'].includes(body.account_type) ? body.account_type : 'checking';
     const currency = normalizeCurrency(body.currency, 'USD');
-    const keys = [user.id, String(user.email || '').toLowerCase()].filter(Boolean);
+    const keys = aclKeys(userIdentity(user));
 
     const existing = await base44.asServiceRole.entities.FinancialConnection.filter({
       target_user_id: user.id, provider, account_mask: mask,

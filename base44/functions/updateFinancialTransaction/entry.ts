@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { aclIncludesUser, pickMyMember, userIdentity } from '../../shared/userIdentity.ts';
 
 // Review actions on an imported transaction: ignore, reset, or link it to an
 // Expense the user created from it (via the standard expense form).
@@ -19,9 +20,8 @@ export default async function (req) {
     const tx = await base44.asServiceRole.entities.FinancialTransaction.get(txId);
     if (!tx) return Response.json({ error: 'Transaction not found' }, { status: 404 });
 
-    const mine = [user.id, String(user.email || '').toLowerCase()];
-    const owned = (tx.target_user_keys || []).some((k) => mine.includes(String(k || '').toLowerCase()))
-      || tx.owner_user_id === user.id;
+    const identity = userIdentity(user);
+    const owned = aclIncludesUser(tx.target_user_keys, identity) || tx.owner_user_id === identity.id;
     if (!owned) return Response.json({ error: 'Not allowed' }, { status: 403 });
 
     if (action === 'ignore') {
@@ -52,7 +52,7 @@ export default async function (req) {
       }
 
       const members = await base44.asServiceRole.entities.Member.filter({ gathering_id: gatheringId });
-      const me = (members || []).find((m) => m.user_id === user.id || (m.email || '').toLowerCase() === String(user.email || '').toLowerCase());
+      const me = pickMyMember(members || [], identity);
       if (!me || me.role === 'viewer') {
         return Response.json({ error: 'Only participants can link expenses', reason: 'not_participant' }, { status: 403 });
       }

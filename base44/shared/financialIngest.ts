@@ -22,6 +22,7 @@
 // Nothing here creates an Expense: rows land as `new`/`suggested` for review.
 
 import { normalizeTransaction, suggestGatheringForDate } from './financialTransactions.ts';
+import { aclKeys, userIdentity } from './userIdentity.ts';
 
 // Builds, per gathering the user participates in, its itinerary date range and
 // its participant user ids — enough to suggest "this charge happened during this
@@ -132,7 +133,7 @@ export async function ingestTransactions(
     }
   }
 
-  const keys = [user.id, String(user.email || '').toLowerCase()].filter(Boolean);
+  const keys = aclKeys(userIdentity(user));
   const rows: any[] = [];
   const upgrades: any[] = [];
   const rejects: string[] = [];

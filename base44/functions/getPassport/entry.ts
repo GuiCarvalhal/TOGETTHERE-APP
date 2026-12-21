@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { ISO2, countryOf, dayOf, isRealUserId } from '../../shared/passportShared.ts';
+import { aclKeys, userIdentity } from '../../shared/userIdentity.ts';
 
 // The user's passport: every country their own gatherings took them to, plus the
 // countries they added by hand (visited) or put on their bucket list.
@@ -25,7 +26,7 @@ export default async function (req) {
 
     const svc = base44.asServiceRole.entities;
     const email = String(user.email || '').trim().toLowerCase();
-    const keys = [user.id, email].filter(Boolean);
+    const keys = aclKeys(userIdentity(user));
 
     // ── The gatherings this user travelled on ───────────────────────────
     // Memberships cover the gatherings they joined; the owner of a gathering is

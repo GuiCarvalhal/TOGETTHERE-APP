@@ -7,6 +7,8 @@
 // afterwards, so looping on has_more never terminates. Reading the rows and
 // bulk-updating them by id is idempotent and finishes in one pass.
 
+import { myMemberQueries, normEmail, rowBelongsToUser as rowIsMine } from './userIdentity.ts';
+
 export const NOTIFY_KEYS = [
   'notify_master',
   'notify_journey',
@@ -16,9 +18,7 @@ export const NOTIFY_KEYS = [
   'notify_ai',
 ];
 
-export function normalizeEmail(value: unknown): string {
-  return typeof value === 'string' ? value.trim().toLowerCase() : '';
-}
+export const normalizeEmail = normEmail;
 
 // Whitelist the fields a client may write, coerced to booleans.
 export function buildPrefsUpdate(fields: Record<string, unknown> | null | undefined): Record<string, boolean> {
@@ -34,14 +34,10 @@ export function buildPrefsUpdate(fields: Record<string, unknown> | null | undefi
 
 // A membership row is this user's when it carries their user id, or when it is
 // still an unclaimed placeholder that carries their email. A row already claimed
-// by somebody else is never matched by email.
+// by somebody else is never matched by email. One rule for the whole app — see
+// shared/userIdentity.ts.
 export function rowBelongsToUser(row: any, userId: string, email?: string | null): boolean {
-  if (!row) return false;
-  const uid = typeof row.user_id === 'string' ? row.user_id : '';
-  if (uid && uid === userId) return true;
-  if (uid && !uid.startsWith('pending-')) return false;
-  const mail = normalizeEmail(email);
-  return Boolean(mail) && normalizeEmail(row.email) === mail;
+  return rowIsMine(row, { id: userId, email: normalizeEmail(email) });
 }
 
 export function collectUserMemberships(rows: any[], userId: string, email?: string | null): any[] {
@@ -59,11 +55,9 @@ export function collectUserMemberships(rows: any[], userId: string, email?: stri
 // Query the id first, then the email in the shapes a row can actually hold it
 // (as typed and lowercased), so a differently-cased legacy row is still found.
 export function membershipQueries(userId: string, email?: string | null): any[] {
-  const queries: any[] = [{ user_id: userId }];
+  const queries = myMemberQueries({ id: userId, email: normalizeEmail(email) });
   const raw = typeof email === 'string' ? email.trim() : '';
-  const mail = normalizeEmail(email);
-  if (raw) queries.push({ email: raw });
-  if (mail && mail !== raw) queries.push({ email: mail });
+  if (raw && normalizeEmail(raw) !== raw) queries.push({ email: raw });
   return queries;
 }
 

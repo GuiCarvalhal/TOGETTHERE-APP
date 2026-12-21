@@ -1,5 +1,15 @@
 // Shared ACL helpers for TOGETTHERE gathering functions.
 // Denormalized role/ownership fields let RLS enforce access without cross-entity lookups.
+//
+// Identity follows the app standard (shared/userIdentity.ts): account ids, with
+// a still-unclaimed invitation row matched by its e-mail until it is healed.
+
+import {
+  collectMyRows,
+  myMemberQueries,
+  pickMyMember,
+  userIdentity,
+} from './userIdentity.ts';
 
 export async function getMyMember(base44, gatheringId, userId) {
   const list = await base44.asServiceRole.entities.Member.filter({ gathering_id: gatheringId, user_id: userId });
@@ -35,21 +45,11 @@ export function gatheringOwnerUserId(gathering, members) {
 }
 
 // Match the current user's member record from an already-fetched member list.
-// Tries the exact app user id first, then falls back to a case-insensitive email
-// match against user_id / contact_info — beta imports stored the member's email
-// in user_id, so unhealed records are matched by email until self-healed.
+// The account id wins; a still-unclaimed invitation row is matched by e-mail
+// through the shared identity rule until it is healed.
 export function matchMyMember(members, user) {
   if (!user || !user.id) return null;
-  const uid = user.id;
-  const byId = (members || []).find((m) => m.user_id === uid) || null;
-  if (byId) return byId;
-  const email = (user.email || '').trim().toLowerCase();
-  if (!email) return null;
-  return (members || []).find((m) => {
-    const u = (m.user_id || '').toString().trim().toLowerCase();
-    const c = (m.contact_info || '').toString().trim().toLowerCase();
-    return u === email || c === email;
-  }) || null;
+  return pickMyMember(members || [], userIdentity(user));
 }
 
 // Reattach a beta-imported member record to the real app user id and store the
@@ -66,44 +66,32 @@ export async function healMember(base44, member, user) {
 }
 
 // Resolve ALL of the current user's member records across every gathering,
-// self-healing beta-imported (email-in-user_id) records to the real app user id.
+// self-healing rows that still carry an e-mail where the account id belongs.
 // Returns the user's member records and the gathering ids that were healed.
 export async function resolveMyMembers(base44, user) {
   if (!user || !user.id) return { members: [], healedGatheringIds: [] };
-  const uid = user.id;
-  const email = (user.email || '').trim().toLowerCase();
-  const byId = await base44.asServiceRole.entities.Member.filter({ user_id: uid });
-  const members = [...(byId || [])];
-  const healedGatheringIds = [];
-  if (!email) return { members, healedGatheringIds };
+  const identity = userIdentity(user);
+  const svc = base44.asServiceRole.entities;
 
-  const [byEmail, byContact] = await Promise.all([
-    base44.asServiceRole.entities.Member.filter({ user_id: email }),
-    base44.asServiceRole.entities.Member.filter({ contact_info: email }),
-  ]);
-  let candidates = [...(byEmail || []), ...(byContact || [])];
-  // Case-insensitive fallback only if exact-case found nothing (covers mixed-case imports).
-  if (!candidates.length) {
-    const all = await base44.asServiceRole.entities.Member.list('-created_date', 500);
-    candidates = (all || []).filter((m) => {
-      const u = (m.user_id || '').toString().trim().toLowerCase();
-      const c = (m.contact_info || '').toString().trim().toLowerCase();
-      return u === email || c === email;
-    });
+  const found = [];
+  for (const query of myMemberQueries(identity)) {
+    found.push(...((await svc.Member.filter(query)) || []));
   }
-  const seen = new Set(members.map((m) => m.id));
-  const toHeal = [];
-  for (const m of candidates) {
-    if (seen.has(m.id)) continue;
-    seen.add(m.id);
-    toHeal.push(m);
+  // A row that stored the address in another case only shows up in a scan.
+  if (identity.email && !found.length) {
+    found.push(...((await svc.Member.list('-created_date', 500)) || []));
   }
+
+  const members = collectMyRows(found, identity);
+  const healedGatheringIds = [];
+  const toHeal = members.filter((m) => m.user_id !== identity.id);
   if (toHeal.length) {
-    await base44.asServiceRole.entities.Member.bulkUpdate(
-      toHeal.map((m) => ({ id: m.id, user_id: uid, email }))
+    await svc.Member.bulkUpdate(
+      toHeal.map((m) => ({ id: m.id, user_id: identity.id, ...(identity.email ? { email: identity.email } : {}) }))
     );
     for (const m of toHeal) {
-      members.push({ ...m, user_id: uid, email });
+      m.user_id = identity.id;
+      if (identity.email) m.email = identity.email;
       if (m.gathering_id) healedGatheringIds.push(m.gathering_id);
     }
   }

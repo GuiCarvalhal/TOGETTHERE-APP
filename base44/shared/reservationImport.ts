@@ -151,12 +151,15 @@ export function chooseGatheringMatch(draft: any, gatherings: any[], itemsByGathe
   };
 }
 
+// The keys written into a record's read ACL: the account id, and nothing else
+// (app standard, shared/userIdentity.ts). An e-mail is used only when the person
+// has no account yet — an unclaimed invitation — because a key that is not an id
+// stops matching the moment they sign up.
 export function normalizeUserKeys(userId: string, userEmail: string) {
-  const keys = new Set<string>();
-  if (normalizeText(userId)) keys.add(normalizeText(userId));
+  const id = normalizeText(userId);
+  if (id) return [id];
   const email = normalizeEmail(userEmail);
-  if (email) keys.add(email);
-  return [...keys];
+  return email ? [email] : [];
 }
 
 export function isParticipantRole(role: string) {

@@ -5,6 +5,8 @@
 // single switch. Rows can be keyed by user id, or only by email while an invite
 // is still unclaimed, and both shapes belong to the same person.
 
+import { normEmail, rowBelongsToUser as rowIsMine } from '@/lib/userIdentity';
+
 export const NOTIFY_KEYS = [
   'notify_master',
   'notify_journey',
@@ -20,19 +22,15 @@ export const NOTIFY_DEFAULTS = NOTIFY_KEYS.reduce((acc, key) => {
 }, {});
 
 export function normalizeEmail(value) {
-  return typeof value === 'string' ? value.trim().toLowerCase() : '';
+  return normEmail(value);
 }
 
 // A row is this user's when it carries their user id, or when it is still an
 // unclaimed placeholder that carries their email. A row already claimed by
-// somebody else is never matched by email.
+// somebody else is never matched by email. One rule for the whole app — see
+// lib/userIdentity.
 export function rowBelongsToUser(row, userId, email) {
-  if (!row) return false;
-  const uid = typeof row.user_id === 'string' ? row.user_id : '';
-  if (uid && uid === userId) return true;
-  if (uid && !uid.startsWith('pending-')) return false;
-  const mail = normalizeEmail(email);
-  return Boolean(mail) && normalizeEmail(row.email) === mail;
+  return rowIsMine(row, { id: userId, email: normalizeEmail(email) });
 }
 
 export function mergeMemberships({ byId = [], byEmail = [] } = {}, userId, email) {

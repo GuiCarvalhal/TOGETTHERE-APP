@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { aclKeys, userIdentity } from '../../shared/userIdentity.ts';
 
 // Adds, moves or removes ONE country in the caller's passport.
 //   { action: 'set',    code: 'IT', status: 'visited' | 'bucket' }
@@ -21,8 +22,7 @@ export default async function (req) {
     if (!ISO2.test(code)) return Response.json({ error: 'A valid country code is required' }, { status: 400 });
 
     const svc = base44.asServiceRole.entities;
-    const email = String(user.email || '').trim().toLowerCase();
-    const keys = [user.id, email].filter(Boolean);
+    const keys = aclKeys(userIdentity(user));
 
     const existing = await svc
       .PassportCountry.filter({ country_code: code, target_user_keys: { $in: keys } })
