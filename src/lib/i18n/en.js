@@ -1588,15 +1588,15 @@ export const en = {
 
   splitMethods: {
     equal: 'Equally',
-    by_people: 'By people',
-    by_share: 'By share',
-    custom: 'By amount',
+    by_people: 'Parts',
+    by_share: 'Shares',
+    custom: 'Amount',
   },
 
   splitMethodsShort: {
     equal: 'Equally',
-    by_people: 'People',
-    by_share: 'Share',
+    by_people: 'Parts',
+    by_share: 'Shares',
     custom: 'Amount',
   },
 

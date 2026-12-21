@@ -1571,15 +1571,15 @@ export const ptBR = {
 
   splitMethods: {
     equal: 'Igual',
-    by_people: 'Por pessoa',
-    by_share: 'Por cota',
-    custom: 'Por valor',
+    by_people: 'Partes',
+    by_share: 'Cotas',
+    custom: 'Valor',
   },
 
   splitMethodsShort: {
     equal: 'Igual',
-    by_people: 'Pessoa',
-    by_share: 'Cota',
+    by_people: 'Partes',
+    by_share: 'Cotas',
     custom: 'Valor',
   },
 
