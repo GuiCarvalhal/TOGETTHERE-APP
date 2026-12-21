@@ -1,0 +1,105 @@
+{
+  "name": "SettlementPayment",
+  "type": "object",
+  "properties": {
+    "gathering_id": {
+      "type": "string"
+    },
+    "pair_key": {
+      "type": "string",
+      "description": "Stable identity of one settle-up leg inside a gathering: '<from unit key>-><to unit key>'. The Balance page recomputes the legs on every load, so the confirmation is matched back to its leg by this key rather than by record id."
+    },
+    "from_unit_key": {
+      "type": "string",
+      "description": "Expense unit that pays (a member row id, or 'fam:<family id>' for a household)."
+    },
+    "from_member_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Member rows that make up the paying unit at the moment of confirmation."
+    },
+    "from_label": {
+      "type": "string",
+      "description": "Name shown on the row (a household name or the person's name), so the confirmation stays readable without a join."
+    },
+    "to_unit_key": {
+      "type": "string",
+      "description": "Expense unit that receives the money."
+    },
+    "to_member_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Member rows of the receiving unit. Only one of these people (or a household member of them) may confirm the payment."
+    },
+    "to_label": {
+      "type": "string"
+    },
+    "amount": {
+      "type": "number",
+      "description": "Amount of the leg when it was confirmed, in `currency` (the page's base currency)."
+    },
+    "currency": {
+      "type": "string",
+      "default": "USD"
+    },
+    "confirmed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the receiver marked the money as received. Absent rows never exist: an unconfirmed leg simply has no record."
+    },
+    "confirmed_by_user_id": {
+      "type": "string"
+    },
+    "confirmed_by_name": {
+      "type": "string"
+    },
+    "member_user_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Read-ACL list of the gathering's members (account ids and normalized e-mails), stamped when the confirmation is written."
+    }
+  },
+  "required": [
+    "gathering_id",
+    "pair_key",
+    "to_unit_key"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.member_user_ids": "{{user.id}}"
+        },
+        {
+          "data.member_user_ids": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

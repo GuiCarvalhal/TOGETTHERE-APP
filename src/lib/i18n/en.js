@@ -1590,6 +1590,10 @@ export const en = {
     paymentsFinalized: 'Payments finalized',
     paymentsFinalizedOn: 'Finalized {date} · this trip no longer counts in the Home balances.',
     reopenPayments: 'Reopen',
+    // A single transfer confirmed by the person who received the money.
+    markReceived: 'Received',
+    undoReceived: 'Undo',
+    receivedOn: 'Received {date}',
   },
 
   expenseStatement: {

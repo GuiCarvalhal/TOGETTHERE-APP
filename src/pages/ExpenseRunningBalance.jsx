@@ -10,11 +10,13 @@ import CurrencySelect from '@/components/expenses/CurrencySelect';
 import DetailActionBar from '@/components/tt/DetailActionBar';
 import ExpenseGraphPanel from '@/components/expenses/ExpenseGraphPanel';
 import SettleGatheringBar from '@/components/expenses/SettleGatheringBar';
+import SettleUpList from '@/components/expenses/SettleUpList';
+import UnitFace from '@/components/expenses/UnitFace';
 import { useGathering } from '@/lib/gatheringContext';
 import { firstName } from '@/components/expenses/UnitIdentity';
 import { Button } from '@/components/ui/button';
 import Skeleton from '@/components/tt/Skeleton';
-import { ArrowRight, AlertTriangle, FileText, BarChart3 } from 'lucide-react';
+import { AlertTriangle, FileText, BarChart3 } from 'lucide-react';
 
 export default function ExpenseRunningBalance() {
   const navigate = useNavigate();
@@ -49,12 +51,8 @@ export default function ExpenseRunningBalance() {
 
   const { units, settle, baseCurrency, changeBaseCurrency, currencyOptions, ratesAvailable, ratesLoading, ratesAsOf, balanceFor, unitOf, currentMember, expenses, memberById, expenseInBase, displayFor, isManager, myDebts } = d;
 
-  // A settle-up party is an expense UNIT: an individual, or a whole family
-  // (shown with its household name), so a household settles in one transfer.
-  const unitLabel = (u) => (u?.type === 'family' ? u.name : (u?.members?.[0]?.full_name || '—'));
-  const UnitFace = ({ unit }) => (unit?.type === 'family'
-    ? <AvatarStack people={unit.members} max={3} size="xs" />
-    : <MemberAvatar member={unit?.members?.[0]} size="sm" />);
+  // A settle-up party is an expense UNIT (an individual, or a whole household),
+  // drawn by the shared UnitFace so every list shows it the same way.
 
   return (
     <div>
@@ -200,18 +198,13 @@ export default function ExpenseRunningBalance() {
         <section>
           <h3 className="tt-label text-foreground/50 mb-2.5">{t('expenseBalance.settleUp')}</h3>
           <div className="tt-card p-4 space-y-2">
-            {settle.map((tx, i) => (
-              <div key={i} className={`flex items-center gap-2 sm:gap-3 min-w-0${paymentsFinalized ? ' opacity-50' : ''}`}>
-                <UnitFace unit={tx.from} />
-                <span className="text-sm text-ink-deep font-medium min-w-0 truncate">{unitLabel(tx.from)}</span>
-                <ArrowRight className="w-4 h-4 text-terra-deep mx-1 shrink-0" />
-                <UnitFace unit={tx.to} />
-                <span className="text-sm text-ink-deep font-medium min-w-0 truncate">{unitLabel(tx.to)}</span>
-                <span className={`ml-auto font-display text-base font-bold shrink-0 ${paymentsFinalized ? 'text-ink-deep/60 line-through decoration-ink-deep/40' : 'text-terra-deep'}`}>
-                  {fmt.formatCurrency(tx.amount, baseCurrency)}
-                </span>
-              </div>
-            ))}
+            <SettleUpList
+              gatheringId={id}
+              settle={settle}
+              currentMember={currentMember}
+              paymentsFinalized={paymentsFinalized}
+              currency={baseCurrency}
+            />
             {settle.length === 0 && paymentsFinalized && (
               <p className="text-sm text-ink-deep/50">{t('expenseBalance.paymentsFinalized')}</p>
             )}

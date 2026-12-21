@@ -1573,6 +1573,10 @@ export const ptBR = {
     paymentsFinalized: 'Pagamentos finalizados',
     paymentsFinalizedOn: 'Finalizado em {date} · este encontro não conta mais nos saldos da Home.',
     reopenPayments: 'Reabrir',
+    // Uma transferência confirmada por quem recebeu o dinheiro.
+    markReceived: 'Recebi',
+    undoReceived: 'Desfazer',
+    receivedOn: 'Recebido em {date}',
   },
 
   expenseStatement: {
