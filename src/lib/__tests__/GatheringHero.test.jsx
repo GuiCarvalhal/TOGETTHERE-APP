@@ -76,11 +76,24 @@ describe('GatheringHero long-name containment', () => {
 
   it('actions precede text in DOM order (reserved vertical separation)', () => {
     const html = renderHero({ whatsapp_url: 'https://wa.me/x', music_url: 'https://spotify.com/x' });
-    const actionsIdx = html.indexOf('relative flex justify-end items-center gap-2 p-3');
+    const actionsIdx = html.indexOf('relative flex flex-col items-end gap-2 p-3');
     const textIdx = html.indexOf('tt-label text-white/80');
     expect(actionsIdx).toBeGreaterThan(-1);
     expect(textIdx).toBeGreaterThan(-1);
     expect(actionsIdx).toBeLessThan(textIdx);
+  });
+
+  it('links sit in the top row and the settings gear in the row below it', () => {
+    const html = renderHero({ whatsapp_url: 'https://wa.me/x', music_url: 'https://spotify.com/x' });
+    const whatsappIdx = html.indexOf('aria-label="Open WhatsApp group"');
+    const musicIdx = html.indexOf('aria-label="Open gathering playlist"');
+    const gearIdx = html.indexOf('aria-label="Gathering settings"');
+    expect(whatsappIdx).toBeGreaterThan(-1);
+    expect(musicIdx).toBeGreaterThan(-1);
+    expect(gearIdx).toBeGreaterThan(-1);
+    // The gear comes after both links, i.e. on the second line of the header.
+    expect(gearIdx).toBeGreaterThan(whatsappIdx);
+    expect(gearIdx).toBeGreaterThan(musicIdx);
   });
 
   it('min-w-0 is present on the text containers (truncation chain holds at 320px)', () => {
@@ -103,7 +116,7 @@ describe('GatheringHero long-name containment', () => {
 
   it('viewers without whatsapp/music render no action band; text still contained', () => {
     const html = renderHero({ role: 'member', cover_image: null });
-    expect(html).not.toContain('relative flex justify-end items-center gap-2 p-3');
+    expect(html).not.toContain('relative flex flex-col items-end gap-2 p-3');
     expect(html).toContain('truncate');
     expect(html).toContain(`title="${LONG_NAME}"`);
   });

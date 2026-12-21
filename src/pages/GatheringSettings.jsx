@@ -1,27 +1,23 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useGathering } from '@/lib/gatheringContext';
 import { base44 } from '@/api/base44Client';
-import { gatheringDestinations } from '@/lib/gatheringDates';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { Image } from '@/components/ui/image';
-import { Loader2, Save, Search, Trash2, AlertTriangle, Check } from 'lucide-react';
-import DestinationPicker from '@/components/tt/DestinationPicker';
+import { Loader2, Save, Search, Trash2, AlertTriangle, Check, Wallet } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import SettleGatheringBar from '@/components/expenses/SettleGatheringBar';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useI18n } from '@/lib/i18n';
 
-const SAMPLE_COVERS = [
-  'https://images.unsplash.com/photo-1530789253388-582c481c54b0?w=1200&q=80',
-  'https://images.unsplash.com/photo-1502602898657-3e9fa60e1900?w=1200&q=80',
-  'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=1200&q=80',
-];
-
+// Gathering settings. Two things live here: how the trip presents itself (name
+// and cover — the only identity fields the app still keeps by hand, since dates
+// and destinations are derived from the itinerary) and the gathering-level
+// switches that affect everyone, such as finalizing the payments.
 export default function GatheringSettings() {
   const { t } = useI18n();
   const { gatheringId, gathering, role, refresh, setFab } = useGathering();
@@ -38,16 +34,9 @@ export default function GatheringSettings() {
 
   useEffect(() => {
     if (gathering) {
-      // Prefer structured destination_places; fall back to legacy free-text
-      // strings as { name } entries so the owner still sees & can manage them.
-      const places = Array.isArray(gathering.destination_places) && gathering.destination_places.length
-        ? gathering.destination_places
-        : (gathering.destinations || []).map((s) => ({ name: s }));
       setForm({
         name: gathering.name || '',
         cover_image: gathering.cover_image || '',
-        destination_places: places,
-        description: gathering.description || '',
       });
     }
   }, [gathering?.id]);
@@ -56,6 +45,17 @@ export default function GatheringSettings() {
     setFab(null);
     return () => setFab(null);
   }, [setFab]);
+
+  // The cover search follows the trip's own name: opening the page already
+  // brings photos related to what the owner called the trip.
+  const autoSearched = useRef(false);
+  useEffect(() => {
+    if (autoSearched.current || !isOwner) return;
+    const q = (form?.name || '').trim();
+    if (!q) return;
+    autoSearched.current = true;
+    searchPhotos(q, true);
+  }, [form?.name, isOwner]);
 
   if (!gathering || (isOwner && !form)) {
     return <div className="flex justify-center py-20"><Loader2 className="w-7 h-7 animate-spin text-terra" /></div>;
@@ -72,8 +72,6 @@ export default function GatheringSettings() {
         fields: {
           name: form.name.trim(),
           cover_image: form.cover_image,
-          destination_places: form.destination_places,
-          description: form.description,
         },
       });
       await refresh();
@@ -86,8 +84,10 @@ export default function GatheringSettings() {
     }
   }
 
-  async function searchPhotos() {
-    const q = photoQuery.trim() || gatheringDestinations(gathering)[0]?.name || gathering?.name || '';
+  // explicit: a query to use instead of the field (the auto search passes the
+  // name directly). silent: the automatic search never alerts.
+  async function searchPhotos(explicit, silent = false) {
+    const q = String(explicit ?? photoQuery).trim() || form.name.trim();
     if (!q) return;
     setPhotoLoading(true);
     try {
@@ -95,7 +95,7 @@ export default function GatheringSettings() {
       const data = res.data || res;
       setPhotoResults(data.photos || []);
     } catch (err) {
-      alert(err.response?.data?.error || err.message || t('settings.photoSearchFailed'));
+      if (!silent) alert(err.response?.data?.error || err.message || t('settings.photoSearchFailed'));
     } finally {
       setPhotoLoading(false);
     }
@@ -119,7 +119,7 @@ export default function GatheringSettings() {
         <p className="text-muted-foreground text-sm mt-1">{t('settings.settingsDesc')}</p>
       </div>
 
-      {/* Trip details — owner only */}
+      {/* Trip identity — owner only: name and cover. */}
       {isOwner && (
       <form onSubmit={handleSave} className="tt-card p-6 space-y-5">
         <div className="flex items-center gap-2 mb-1">
@@ -131,39 +131,30 @@ export default function GatheringSettings() {
           <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required className="bg-cream-pale border-ink-charcoal/20 text-ink-deep" />
         </div>
         <div className="space-y-2">
-          <Label className="text-ink-deep">{t('settings.destinations')}</Label>
-          <DestinationPicker
-            places={form.destination_places}
-            onChange={(places) => setForm({ ...form, destination_places: places })}
-            placeholder={t('settings.destPlaceholder')}
-          />
-          <p className="text-xs text-ink-deep/50">{t('settings.destHint')}</p>
-        </div>
-        <div className="space-y-2">
-          <Label className="text-ink-deep">{t('settings.description')}</Label>
-          <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} className="bg-cream-pale border-ink-charcoal/20 text-ink-deep" />
-        </div>
-        <div className="space-y-2">
           <Label className="text-ink-deep">{t('settings.coverImage')}</Label>
-          <div className="flex gap-2 flex-wrap">
-            {SAMPLE_COVERS.map((url) => (
-              <button type="button" key={url} onClick={() => setForm({ ...form, cover_image: url })}
-                className={`w-24 h-16 rounded-lg overflow-hidden border-2 ${form.cover_image === url ? 'border-terra' : 'border-transparent'}`}>
-                <Image src={url} alt="cover" className="w-full h-full object-cover" fittingType="fill" />
-              </button>
-            ))}
-          </div>
-          <div className="flex gap-2 mt-2">
-            <Input value={photoQuery} onChange={(e) => setPhotoQuery(e.target.value)} placeholder={t('settings.searchPexels', { example: gatheringDestinations(gathering)[0]?.name || 'Amalfi' })} className="bg-cream-pale border-ink-charcoal/20 text-ink-deep" onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); searchPhotos(); } }} />
-            <Button type="button" variant="outline" size="sm" onClick={searchPhotos} className="shrink-0" aria-label={t('settings.searchPhotos')}>
+          <p className="text-xs text-ink-deep/50">{t('settings.coverHint')}</p>
+          {form.cover_image && (
+            <div className="w-full max-w-sm aspect-[16/9] rounded-xl overflow-hidden border border-ink-charcoal/20">
+              <Image src={form.cover_image} alt={form.name || 'cover'} className="w-full h-full object-cover" fittingType="fill" />
+            </div>
+          )}
+          <div className="flex gap-2">
+            <Input
+              value={photoQuery}
+              onChange={(e) => setPhotoQuery(e.target.value)}
+              placeholder={t('settings.coverQueryPlaceholder', { name: form.name.trim() || 'Amalfi' })}
+              className="bg-cream-pale border-ink-charcoal/20 text-ink-deep"
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); searchPhotos(); } }}
+            />
+            <Button type="button" variant="outline" size="sm" onClick={() => searchPhotos()} disabled={photoLoading} className="shrink-0" aria-label={t('settings.searchPhotos')}>
               {photoLoading ? <Loader2 className="animate-spin" /> : <Search />}
             </Button>
           </div>
           {photoResults.length > 0 && (
-            <div className="grid grid-cols-4 gap-2 mt-2">
+            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 mt-2">
               {photoResults.map((p) => (
                 <button type="button" key={p.id} onClick={() => setForm({ ...form, cover_image: p.url })}
-                  className={`h-16 rounded-lg overflow-hidden border-2 ${form.cover_image === p.url ? 'border-terra' : 'border-transparent'}`}>
+                  className={`aspect-[4/3] rounded-lg overflow-hidden border-2 ${form.cover_image === p.url ? 'border-terra' : 'border-transparent'}`}>
                   <img src={p.thumb} alt={p.alt} className="w-full h-full object-cover" />
                 </button>
               ))}
@@ -179,6 +170,20 @@ export default function GatheringSettings() {
           {saved && <span className="inline-flex items-center gap-1 text-sm text-terra-deep font-semibold"><Check className="w-4 h-4" /> {t('settings.saved')}</span>}
         </div>
       </form>
+      )}
+
+      {/* Payments — the gathering-level financial switch: finalizing the trip
+          takes it out of the outstanding balances on Home and out of everyone's
+          profile summary, and stays reversible. */}
+      {isOwner && (
+        <section className="space-y-3">
+          <div className="flex items-center gap-2">
+            <Wallet className="w-5 h-5 text-terra-deep" />
+            <h3 className="font-display text-xl font-bold text-ink-deep">{t('settings.payments')}</h3>
+          </div>
+          <p className="text-sm text-ink-deep/60">{t('settings.paymentsDesc')}</p>
+          <SettleGatheringBar canManage={isOwner} />
+        </section>
       )}
 
       {/* Danger zone — owner only. Cascading delete of the gathering and all
