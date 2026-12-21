@@ -9,6 +9,12 @@
 
 const MAX_FRIENDS = 200;
 
+// A mark must point at an account. Older marks were sometimes saved with the
+// person's e-mail in friend_user_id; those can never resolve to an account and
+// would break every `id: { $in: [...] }` query that mixes them with real ids,
+// so they are dropped here, once, for every caller.
+const RECORD_ID = /^[a-f0-9]{24}$/i;
+
 export function normalizeFriendEmail(value) {
   return String(value || '').trim().toLowerCase();
 }
@@ -25,7 +31,7 @@ export async function friendUserIds(base44, userId) {
   const ids = [];
   for (const row of list) {
     const uid = String((row && row.friend_user_id) || '').trim();
-    if (!uid || uid === userId || seen.has(uid)) continue;
+    if (!uid || uid === userId || seen.has(uid) || !RECORD_ID.test(uid)) continue;
     seen.add(uid);
     ids.push(uid);
     if (ids.length >= MAX_FRIENDS) break;

@@ -48,6 +48,9 @@ export default async function (req) {
     const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
+    // friendUserIds drops legacy marks saved with an e-mail instead of an account
+    // id: those never resolve, and one of them in this list makes the account
+    // query below fail, which used to leave the whole circle without indicators.
     const friendIds = (await friendUserIds(base44, user.id)).slice(0, MAX_FRIENDS);
     if (!friendIds.length) return Response.json({ friendCount: 0, me: null, friends: [] });
 
