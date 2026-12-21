@@ -1,0 +1,137 @@
+<mjml>
+  <mj-head>
+    <mj-title>{{gathering_name}}: the money, closed out</mj-title>
+    <mj-preview>What each person paid, how the total broke down and who owes whom.</mj-preview>
+    <mj-attributes>
+      <mj-all font-family="'Plus Jakarta Sans', Arial, sans-serif" />
+      <mj-text color="#121d2b" font-size="15px" line-height="1.6" padding="0" />
+      <mj-button background-color="#e05c48" color="#000000" border-radius="16px" font-weight="700" inner-padding="14px 28px" align="left" />
+      <mj-class name="kicker" color="#555f6d" font-size="11px" font-weight="700" letter-spacing="1.4px" text-transform="uppercase" />
+      <mj-class name="big" font-size="24px" font-weight="700" line-height="1.25" />
+      <mj-class name="quiet" color="#555f6d" font-size="14px" />
+    </mj-attributes>
+  </mj-head>
+  <mj-body background-color="#f8f6f1">
+    <mj-section background-color="#e05c48" padding="24px 32px">
+      <mj-column>
+        <mj-image src="https://media.base44.com/images/public/6aaf0809fb7946eb822b16b4/4cdfdd6da_logo.png" width="44px" align="left" alt="TOGETTHERE" padding="0 0 8px 0" />
+        <mj-text color="#000000" font-size="17px" font-weight="700" padding="0">TOGETTHERE</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section background-color="#f8f6f1" padding="32px 24px 0 24px">
+      <mj-column background-color="#ffffff" border-radius="24px" border="1px solid #d9d4c9" padding="32px">
+        <mj-text mj-class="kicker" padding="0 0 10px 0">Closing statement</mj-text>
+        <mj-text mj-class="big" padding="0 0 10px 0">{{gathering_name}}, settled up.</mj-text>
+        <mj-text mj-class="quiet" padding="0 0 4px 0">{{trip_dates}} · {{destination_line}}</mj-text>
+        <mj-text mj-class="quiet" padding="0">You are on this statement because you paid for something on this trip, {{first_name}}.</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section background-color="#f8f6f1" padding="16px 24px 0 24px">
+      <mj-column background-color="#ffffff" border-radius="24px" border="1px solid #d9d4c9" padding="28px 32px">
+        <mj-text mj-class="kicker" padding="0 0 10px 0">Shared cost</mj-text>
+        <mj-text font-size="34px" font-weight="700" line-height="1.1" padding="0 0 6px 0">{{group_total}}</mj-text>
+        <mj-text mj-class="quiet" padding="0">{{expense_count}} · all amounts in {{currency}}</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section background-color="#f8f6f1" padding="16px 24px 0 24px">
+      <mj-column background-color="#ffffff" border-radius="24px" border="1px solid #d9d4c9" padding="28px 32px">
+        <mj-text mj-class="kicker" padding="0 0 16px 0">Where it went</mj-text>
+        <mj-table padding="0 0 10px 0">
+          <tr>
+            <td style="width:32%; padding:0 8px 0 0; font-size:13px; color:#121d2b;">{{cat1_label}}</td>
+            <td style="width:44%; padding:0 8px 0 0; vertical-align:middle;">
+              <div style="background-color:#f0ece3; border-radius:6px; height:9px;"><div style="background-color:#e05c48; border-radius:6px; height:9px; width:{{cat1_pct}}%;"></div></div>
+            </td>
+            <td style="width:24%; padding:0; font-size:13px; font-weight:700; color:#121d2b; text-align:right;">{{cat1_amount}}</td>
+          </tr>
+        </mj-table>
+        <mj-table padding="0 0 10px 0">
+          <tr>
+            <td style="width:32%; padding:0 8px 0 0; font-size:13px; color:#121d2b;">{{cat2_label}}</td>
+            <td style="width:44%; padding:0 8px 0 0; vertical-align:middle;">
+              <div style="background-color:#f0ece3; border-radius:6px; height:9px;"><div style="background-color:#e05c48; border-radius:6px; height:9px; width:{{cat2_pct}}%;"></div></div>
+            </td>
+            <td style="width:24%; padding:0; font-size:13px; font-weight:700; color:#121d2b; text-align:right;">{{cat2_amount}}</td>
+          </tr>
+        </mj-table>
+        <mj-table padding="0 0 10px 0">
+          <tr>
+            <td style="width:32%; padding:0 8px 0 0; font-size:13px; color:#121d2b;">{{cat3_label}}</td>
+            <td style="width:44%; padding:0 8px 0 0; vertical-align:middle;">
+              <div style="background-color:#f0ece3; border-radius:6px; height:9px;"><div style="background-color:#e05c48; border-radius:6px; height:9px; width:{{cat3_pct}}%;"></div></div>
+            </td>
+            <td style="width:24%; padding:0; font-size:13px; font-weight:700; color:#121d2b; text-align:right;">{{cat3_amount}}</td>
+          </tr>
+        </mj-table>
+        <mj-table padding="0 0 10px 0">
+          <tr>
+            <td style="width:32%; padding:0 8px 0 0; font-size:13px; color:#121d2b;">{{cat4_label}}</td>
+            <td style="width:44%; padding:0 8px 0 0; vertical-align:middle;">
+              <div style="background-color:#f0ece3; border-radius:6px; height:9px;"><div style="background-color:#e05c48; border-radius:6px; height:9px; width:{{cat4_pct}}%;"></div></div>
+            </td>
+            <td style="width:24%; padding:0; font-size:13px; font-weight:700; color:#121d2b; text-align:right;">{{cat4_amount}}</td>
+          </tr>
+        </mj-table>
+        <mj-table padding="0">
+          <tr>
+            <td style="width:32%; padding:0 8px 0 0; font-size:13px; color:#121d2b;">{{cat5_label}}</td>
+            <td style="width:44%; padding:0 8px 0 0; vertical-align:middle;">
+              <div style="background-color:#f0ece3; border-radius:6px; height:9px;"><div style="background-color:#e05c48; border-radius:6px; height:9px; width:{{cat5_pct}}%;"></div></div>
+            </td>
+            <td style="width:24%; padding:0; font-size:13px; font-weight:700; color:#121d2b; text-align:right;">{{cat5_amount}}</td>
+          </tr>
+        </mj-table>
+      </mj-column>
+    </mj-section>
+
+    <mj-section background-color="#f8f6f1" padding="16px 24px 0 24px">
+      <mj-column background-color="#ffffff" border-radius="24px" border="1px solid #d9d4c9" padding="28px 32px">
+        <mj-text mj-class="kicker" padding="0 0 16px 0">Who paid for what</mj-text>
+        <mj-text font-size="15px" font-weight="700" padding="0 0 2px 0">{{p1_name}}</mj-text>
+        <mj-text mj-class="quiet" padding="0 0 16px 0">{{p1_items}}</mj-text>
+        <mj-text font-size="15px" font-weight="700" padding="0 0 2px 0">{{p2_name}}</mj-text>
+        <mj-text mj-class="quiet" padding="0 0 16px 0">{{p2_items}}</mj-text>
+        <mj-text font-size="15px" font-weight="700" padding="0 0 2px 0">{{p3_name}}</mj-text>
+        <mj-text mj-class="quiet" padding="0 0 16px 0">{{p3_items}}</mj-text>
+        <mj-text font-size="15px" font-weight="700" padding="0 0 2px 0">{{p4_name}}</mj-text>
+        <mj-text mj-class="quiet" padding="0 0 16px 0">{{p4_items}}</mj-text>
+        <mj-text font-size="15px" font-weight="700" padding="0 0 2px 0">{{p5_name}}</mj-text>
+        <mj-text mj-class="quiet" padding="0 0 16px 0">{{p5_items}}</mj-text>
+        <mj-text font-size="15px" font-weight="700" padding="0 0 2px 0">{{p6_name}}</mj-text>
+        <mj-text mj-class="quiet" padding="0">{{p6_items}}</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section background-color="#f8f6f1" padding="16px 24px 0 24px">
+      <mj-column background-color="#ffffff" border-radius="24px" border="1px solid #d9d4c9" padding="28px 32px">
+        <mj-text mj-class="kicker" padding="0 0 14px 0">Who pays whom</mj-text>
+        <mj-text font-size="15px" line-height="1.9" padding="0 0 4px 0">{{s1_line}}</mj-text>
+        <mj-text font-size="15px" line-height="1.9" padding="0 0 4px 0">{{s2_line}}</mj-text>
+        <mj-text font-size="15px" line-height="1.9" padding="0 0 4px 0">{{s3_line}}</mj-text>
+        <mj-text font-size="15px" line-height="1.9" padding="0 0 4px 0">{{s4_line}}</mj-text>
+        <mj-text font-size="15px" line-height="1.9" padding="0 0 4px 0">{{s5_line}}</mj-text>
+        <mj-text font-size="15px" line-height="1.9" padding="0">{{s6_line}}</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section background-color="#f8f6f1" padding="16px 24px 0 24px">
+      <mj-column background-color="#fdf0ed" border-radius="24px" border="1px solid #e05c48" padding="24px 28px">
+        <mj-text mj-class="kicker" color="#b34734" padding="0 0 8px 0">Before you close the book</mj-text>
+        <mj-text font-size="14px" line-height="1.7" padding="0 0 14px 0">{{finalize_note}}</mj-text>
+        <mj-button href="{{settings_url}}" padding="0">Open the gathering settings</mj-button>
+      </mj-column>
+    </mj-section>
+
+    <mj-section background-color="#f8f6f1" padding="24px 32px 40px 32px">
+      <mj-column>
+        <mj-text color="#555f6d" font-size="13px" line-height="1.6" padding="0 0 6px 0">{{settled_note}}</mj-text>
+        <mj-text color="#555f6d" font-size="13px" line-height="1.6" padding="0">
+          You are receiving this statement because you paid for something on {{gathering_name}}. Reply to this e-mail to settle the details with the group.
+        </mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

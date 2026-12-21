@@ -1,7 +1,7 @@
 <mjml>
   <mj-head>
-    <mj-title>How {{gathering_name}} went, {{first_name}}</mj-title>
-    <mj-preview>Your own route and what you spent, plus the group's trip in numbers.</mj-preview>
+    <mj-title>{{gathering_name}}: your trip, {{first_name}}</mj-title>
+    <mj-preview>Your own route, the places you covered and what the whole group got up to.</mj-preview>
     <mj-attributes>
       <mj-all font-family="'Plus Jakarta Sans', Arial, sans-serif" />
       <mj-text color="#121d2b" font-size="15px" line-height="1.6" padding="0" />
@@ -9,6 +9,8 @@
       <mj-class name="kicker" color="#555f6d" font-size="11px" font-weight="700" letter-spacing="1.4px" text-transform="uppercase" />
       <mj-class name="big" font-size="24px" font-weight="700" line-height="1.25" />
       <mj-class name="quiet" color="#555f6d" font-size="14px" />
+      <mj-class name="statLabel" color="#555f6d" font-size="11px" font-weight="700" letter-spacing="1.2px" text-transform="uppercase" />
+      <mj-class name="statValue" color="#121d2b" font-size="20px" font-weight="700" />
     </mj-attributes>
   </mj-head>
   <mj-body background-color="#f8f6f1">
@@ -19,63 +21,73 @@
       </mj-column>
     </mj-section>
 
-    <mj-section background-color="#f8f6f1" padding="32px 24px 0 24px">
+    <mj-section padding="0" background-color="#f8f6f1">
+      <mj-column padding="0">
+        <mj-image src="{{hero_image}}" alt="{{gathering_name}}" padding="0" border-radius="0" />
+      </mj-column>
+    </mj-section>
+
+    <mj-section background-color="#f8f6f1" padding="24px 24px 0 24px">
       <mj-column background-color="#ffffff" border-radius="24px" border="1px solid #d9d4c9" padding="32px">
         <mj-text mj-class="kicker" padding="0 0 10px 0">Trip closed</mj-text>
         <mj-text mj-class="big" padding="0 0 10px 0">{{gathering_name}} is in the books.</mj-text>
         <mj-text mj-class="quiet" padding="0 0 4px 0">{{trip_dates}} · {{destination_line}}</mj-text>
-        <mj-text mj-class="quiet" padding="0">Here is what the trip looked like from where you were standing, {{first_name}}.</mj-text>
+        <mj-text mj-class="quiet" padding="0">This one is yours to keep, {{first_name}}.</mj-text>
       </mj-column>
     </mj-section>
 
     <mj-section background-color="#f8f6f1" padding="16px 24px 0 24px">
       <mj-column background-color="#ffffff" border-radius="24px" border="1px solid #d9d4c9" padding="28px 32px">
-        <mj-text mj-class="kicker" padding="0 0 14px 0">What you lived</mj-text>
+        <mj-text mj-class="kicker" padding="0 0 14px 0">{{personal_kicker}}</mj-text>
         <mj-text font-size="18px" font-weight="700" line-height="1.4" padding="0 0 6px 0">{{personal_route}}</mj-text>
-        <mj-text mj-class="quiet" padding="0 0 18px 0">{{personal_stops}}</mj-text>
-        <mj-table padding="0">
-          <tr>
-            <td style="padding:0 12px 0 0; width:50%; vertical-align:top;">
-              <div style="color:#555f6d; font-size:11px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase;">Your share</div>
-              <div style="color:#e05c48; font-size:22px; font-weight:700; padding-top:4px;">{{personal_spent}}</div>
-            </td>
-            <td style="padding:0; width:50%; vertical-align:top;">
-              <div style="color:#555f6d; font-size:11px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase;">You paid</div>
-              <div style="color:#121d2b; font-size:22px; font-weight:700; padding-top:4px;">{{personal_paid}}</div>
-            </td>
-          </tr>
-        </mj-table>
+        <mj-text mj-class="quiet" padding="0 0 6px 0">{{personal_stops}}</mj-text>
+        <mj-text mj-class="quiet" padding="0">{{personal_days}}</mj-text>
       </mj-column>
     </mj-section>
 
     <mj-section background-color="#f8f6f1" padding="16px 24px 0 24px">
       <mj-column background-color="#ffffff" border-radius="24px" border="1px solid #d9d4c9" padding="28px 32px">
         <mj-text mj-class="kicker" padding="0 0 14px 0">The group, together</mj-text>
-        <mj-table padding="0 0 16px 0">
+        <mj-table padding="0 0 18px 0">
           <tr>
-            <td style="padding:0 10px 0 0; width:33%; vertical-align:top;">
+            <td style="padding:0 8px 0 0; width:25%; vertical-align:top;">
               <div style="color:#555f6d; font-size:11px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase;">Travelers</div>
               <div style="color:#121d2b; font-size:20px; font-weight:700; padding-top:4px;">{{group_people}}</div>
             </td>
-            <td style="padding:0 10px 0 0; width:33%; vertical-align:top;">
+            <td style="padding:0 8px 0 0; width:25%; vertical-align:top;">
               <div style="color:#555f6d; font-size:11px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase;">Places</div>
               <div style="color:#121d2b; font-size:20px; font-weight:700; padding-top:4px;">{{group_places}}</div>
             </td>
-            <td style="padding:0; width:33%; vertical-align:top;">
-              <div style="color:#555f6d; font-size:11px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase;">Shared cost</div>
-              <div style="color:#121d2b; font-size:20px; font-weight:700; padding-top:4px;">{{group_total}}</div>
+            <td style="padding:0 8px 0 0; width:25%; vertical-align:top;">
+              <div style="color:#555f6d; font-size:11px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase;">Days</div>
+              <div style="color:#121d2b; font-size:20px; font-weight:700; padding-top:4px;">{{group_days}}</div>
+            </td>
+            <td style="padding:0; width:25%; vertical-align:top;">
+              <div style="color:#555f6d; font-size:11px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase;">Countries</div>
+              <div style="color:#121d2b; font-size:20px; font-weight:700; padding-top:4px;">{{group_countries}}</div>
             </td>
           </tr>
         </mj-table>
-        <mj-text mj-class="quiet" padding="0">{{group_line}}</mj-text>
+        <mj-text mj-class="quiet" padding="0 0 16px 0">{{group_line}}</mj-text>
+        <mj-text font-size="14px" line-height="1.7" padding="0 0 12px 0">{{group_explorers}}</mj-text>
+        <mj-divider border-color="#d9d4c9" padding="0 0 14px 0" />
+        <mj-text mj-class="kicker" padding="0 0 6px 0">Awards beyond this trip</mj-text>
+        <mj-text font-size="14px" line-height="1.7" padding="0">{{group_badges}}</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section background-color="#f8f6f1" padding="16px 24px 0 24px">
+      <mj-column background-color="#ffffff" border-radius="24px" border="1px solid #d9d4c9" padding="28px 32px">
+        <mj-text mj-class="kicker" padding="0 0 10px 0">The places you covered</mj-text>
+        <mj-text font-size="14px" line-height="1.7" padding="0">{{places_line}}</mj-text>
       </mj-column>
     </mj-section>
 
     <mj-section background-color="#f8f6f1" padding="24px 24px 0 24px">
       <mj-column background-color="#ffffff" border-radius="24px" border="1px solid #d9d4c9" padding="28px 32px">
-        <mj-text mj-class="kicker" padding="0 0 12px 0">Keep it</mj-text>
-        <mj-text mj-class="quiet" padding="0 0 20px 0">The full group recap, day by day, with the places you covered and who spent what, is in the PDF.</mj-text>
-        <mj-button href="{{pdf_url}}" padding="0 0 12px 0">Open the trip PDF</mj-button>
+        <mj-text mj-class="kicker" padding="0 0 12px 0">Keep it, share it</mj-text>
+        <mj-text mj-class="quiet" padding="0 0 20px 0">The trip album is in the PDF: the region you covered on a map, postcards of the places, everyone who was there and the trip day by day. Save it, print it, send it to whoever asks how it went.</mj-text>
+        <mj-button href="{{pdf_url}}" padding="0 0 12px 0">Open the trip album</mj-button>
         <mj-text padding="0"><a href="{{trip_url}}" style="color:#e05c48; font-size:14px; font-weight:700; text-decoration:none;">Open the trip on TOGETTHERE</a></mj-text>
       </mj-column>
     </mj-section>

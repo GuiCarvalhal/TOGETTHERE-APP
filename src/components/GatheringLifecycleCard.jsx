@@ -6,9 +6,10 @@ import { useGathering } from '@/lib/gatheringContext';
 import { useI18n } from '@/lib/i18n';
 
 // Closing a trip is the owner's archive ritual: the gathering moves out of the
-// Upcoming / Past lists on Home into the Archived list, and everyone who was on
-// it receives their own closing summary (their route and their money first, the
-// group's recap below) together with the group PDF.
+// Upcoming / Past lists on Home into the Archived list. Closing sends two
+// different e-mails: every traveler gets their own trip album (route, places,
+// the group, plus the public PDF), and only the people who paid for something
+// get the closing statement with the numbers.
 export default function GatheringLifecycleCard({ canManage }) {
   const { t, fmt } = useI18n();
   const { gathering, refresh } = useGathering();
@@ -20,6 +21,14 @@ export default function GatheringLifecycleCard({ canManage }) {
   const closed = Boolean(gathering.closed_at);
   const pdfUrl = gathering.closing_summary_pdf_url || '';
   if (!closed && !canManage) return null;
+
+  // Both audiences are reported separately: the album goes to every traveler,
+  // the statement only to whoever paid for something.
+  const failedEmails = result
+    ? [...(result.journey?.failed || []), ...(result.statement?.failed || [])]
+        .map((entry) => entry.email)
+        .join(', ')
+    : '';
 
   async function sendSummary() {
     const res = await base44.functions.invoke('sendTripClosingSummary', {
@@ -80,10 +89,25 @@ export default function GatheringLifecycleCard({ canManage }) {
 
       {error && <p className="text-xs text-destructive">{error}</p>}
       {result && (
-        <p className="text-xs text-terra-deep font-semibold">
-          {t('settings.summarySent', { sent: result.sent ?? 0, total: result.recipients ?? 0 })}
-          {result.failed?.length ? ` ${t('settings.summaryFailed', { list: result.failed.map((f) => f.email).join(', ') })}` : ''}
-        </p>
+        <div className="text-xs space-y-1">
+          {result.journey && (
+            <p className="text-terra-deep font-semibold">
+              {t('settings.summaryJourneyResult', {
+                sent: result.journey.sent ?? 0,
+                total: result.journey.recipients ?? 0,
+              })}
+            </p>
+          )}
+          {result.statement && (
+            <p className="text-terra-deep font-semibold">
+              {t('settings.summaryStatementResult', {
+                sent: result.statement.sent ?? 0,
+                total: result.statement.recipients ?? 0,
+              })}
+            </p>
+          )}
+          {failedEmails && <p className="text-ink-deep/60">{t('settings.summaryFailed', { list: failedEmails })}</p>}
+        </div>
       )}
 
       {canManage && (
