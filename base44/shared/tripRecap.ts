@@ -179,6 +179,11 @@ export function buildTripRecap({ gathering, members, items, expenses, splits, ra
     .map(([key, amount]) => ({ key, amount }))
     .filter((c) => Math.abs(c.amount) > 0.004)
     .sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
+  const largestCategory = Math.abs(byCategory[0]?.amount || 0) || 1;
+  for (const category of byCategory) {
+    // Share of the biggest category, so the bars always fill the width they get.
+    category.pct = Math.round((Math.abs(category.amount) / largestCategory) * 100);
+  }
 
   const splitsByMember = new Map();
   for (const split of splits) {
@@ -204,9 +209,8 @@ export function buildTripRecap({ gathering, members, items, expenses, splits, ra
       const label = placeLabel(item.to_place || item.place, item.location_to || item.location_name);
       if (label) myPlaces.add(label);
     }
-    const paid = expenses
-      .filter((e) => e.payer_member_id === member.id)
-      .reduce((sum, e) => sum + expenseInReport(e), 0);
+    const myExpenses = expenses.filter((e) => e.payer_member_id === member.id);
+    const paid = myExpenses.reduce((sum, e) => sum + expenseInReport(e), 0);
     const share = splitsByMember.get(member.id) || 0;
     return {
       member_id: member.id,
@@ -219,10 +223,89 @@ export function buildTripRecap({ gathering, members, items, expenses, splits, ra
       places: [...myPlaces],
       paid,
       share,
+      net: paid - share,
+      paid_count: myExpenses.length,
       first_day: mine.length ? isoDay(mine[0].start_datetime) : '',
       last_day: mine.length ? isoDay(mine[mine.length - 1].start_datetime) : '',
     };
   });
+
+  // ── Payers: the only people the financial statement is sent to ────────────
+  // Whoever appears as the payer of at least one expense is part of the split
+  // somehow. Everyone else (often children in a family unit) is left out.
+  const payers = perMember
+    .filter((m) => m.paid_count > 0 && m.email)
+    .map((m) => ({
+      ...m,
+      items: expenses
+        .filter((e) => e.payer_member_id === m.member_id)
+        .map((e) => ({
+          title: e.title || '',
+          amount: expenseInReport(e),
+          date: isoDay(e.date),
+          category: e.category || 'other',
+        }))
+        .sort((a, b) => (a.date < b.date ? -1 : 1)),
+    }))
+    .sort((a, b) => b.paid - a.paid);
+
+  // ── Settlement: only expenses still open ─────────────────────────────────
+  // An expense marked settled was already reimbursed, so it stays in the
+  // totals but out of who-owes-whom.
+  const openExpenses = expenses.filter((e) => e.settled !== true);
+  const openIds = new Set(openExpenses.map((e) => e.id));
+  const paidOpen = new Map();
+  for (const expense of openExpenses) {
+    paidOpen.set(
+      expense.payer_member_id,
+      (paidOpen.get(expense.payer_member_id) || 0) + expenseInReport(expense),
+    );
+  }
+  const shareOpen = new Map();
+  for (const split of splits) {
+    if (!openIds.has(split.expense_id)) continue;
+    const expense = expenseById.get(split.expense_id);
+    if (!expense) continue;
+    const ratio = expense.amount ? expenseInReport(expense) / Number(expense.amount) : 0;
+    shareOpen.set(
+      split.member_id,
+      (shareOpen.get(split.member_id) || 0) + Number(split.amount || 0) * ratio,
+    );
+  }
+  const memberById = new Map((members || []).map((m) => [m.id, m]));
+  const nets = [];
+  for (const id of new Set([...paidOpen.keys(), ...shareOpen.keys()])) {
+    const net = (paidOpen.get(id) || 0) - (shareOpen.get(id) || 0);
+    if (Math.abs(net) < 0.01) continue;
+    const member = memberById.get(id);
+    nets.push({ name: member?.full_name || member?.email || 'Someone', net });
+  }
+  const creditors = nets.filter((n) => n.net > 0).sort((a, b) => b.net - a.net);
+  const debtors = nets.filter((n) => n.net < 0).sort((a, b) => a.net - b.net);
+  const settlement = [];
+  let ci = 0;
+  let di = 0;
+  while (ci < creditors.length && di < debtors.length && settlement.length < 8) {
+    const credit = creditors[ci];
+    const debt = debtors[di];
+    const amount = Math.min(credit.net, -debt.net);
+    if (amount > 0.004) settlement.push({ from: debt.name, to: credit.name, amount });
+    credit.net -= amount;
+    debt.net += amount;
+    if (credit.net <= 0.004) ci += 1;
+    if (debt.net >= -0.004) di += 1;
+  }
+
+  // ── Photos already in the app, for the memories PDF ──────────────────────
+  const photoMap = new Map();
+  for (const item of sortedItems) {
+    const url = item.place_photo;
+    if (!url || photoMap.has(url)) continue;
+    photoMap.set(url, {
+      url,
+      label: item.title || placeLabel(item.to_place || item.place, ''),
+    });
+  }
 
   const destinationLine = (countries.length ? countries.join(' · ') : '')
     || (gathering?.destination_places || []).map((p) => p.name).filter(Boolean).join(' · ')
@@ -243,7 +326,16 @@ export function buildTripRecap({ gathering, members, items, expenses, splits, ra
     cities,
     countries,
     days,
-    totals: { currency: reportCurrency, group_total: groupTotal, by_category: byCategory },
+    totals: {
+      currency: reportCurrency,
+      group_total: groupTotal,
+      by_category: byCategory,
+      expense_count: expenses.length,
+      settled_count: expenses.length - openExpenses.length,
+    },
+    settlement,
+    payers,
+    place_photos: [...photoMap.values()].slice(0, 6),
     counts: {
       items: sortedItems.length,
       places: places.length,
