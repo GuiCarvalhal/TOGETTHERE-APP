@@ -28,6 +28,20 @@
       "items": {
         "type": "string"
       }
+    },
+    "involved_user_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The SAME set as the parent expense: payer plus every person carrying a share. Everyone the expense involves sees how it was divided; nobody else sees the row. Stamped with the expense and re-stamped by syncChildArrays."
+    },
+    "manager_user_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The gathering's owner and admins, who see every split of the trip."
     }
   },
   "required": [
@@ -38,10 +52,16 @@
     "read": {
       "$or": [
         {
-          "data.participant_user_ids": "{{user.id}}"
+          "data.involved_user_ids": "{{user.id}}"
         },
         {
-          "data.participant_user_ids": "{{user.email}}"
+          "data.involved_user_ids": "{{user.email}}"
+        },
+        {
+          "data.manager_user_ids": "{{user.id}}"
+        },
+        {
+          "data.manager_user_ids": "{{user.email}}"
         },
         {
           "user_condition": {
