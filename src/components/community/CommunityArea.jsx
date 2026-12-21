@@ -3,6 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { Skeleton } from '@/components/tt/Skeleton';
 import { Button } from '@/components/ui/button';
 import BadgeCard from '@/components/community/BadgeCard';
+import BadgeInkRing from '@/components/community/BadgeInkRing';
 import AvatarStack from '@/components/tt/AvatarStack';
 import { buildBadgeState } from '@/lib/achievements/badges';
 import { loadCommunitySignals, peekCommunitySignals, peersForBadge } from '@/lib/communitySignals';
@@ -101,12 +102,11 @@ export default function CommunityArea() {
         ) : (
           <div className="tt-card divide-y divide-ink-charcoal/10">
             {state.inProgress.map((badge) => {
-              const Icon = badge.topic.Icon;
               return (
                 <div key={badge.id} className="flex items-center gap-3 p-3 min-w-0">
-                  <span className="grid place-items-center w-8 h-8 rounded-full bg-terra/10 text-terra-deep shrink-0">
-                    <Icon className="w-4 h-4" />
-                  </span>
+                  <div className="w-9 shrink-0">
+                    <BadgeInkRing topic={badge.topic} level={badge.level} />
+                  </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">
                       <p className="text-xs font-bold text-ink-deep truncate">

@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import PassportCover from '@/components/passport/PassportCover';
 import PassportStamp from '@/components/passport/PassportStamp';
 import CountryPickerSheet from '@/components/passport/CountryPickerSheet';
-import StampStyleGallery from '@/components/passport/StampStyleGallery';
 import { countryName } from '@/lib/passport';
 import { invalidatePassportAwards } from '@/lib/passportAwardsSummary';
 import { loadCommunitySignals, peekCommunitySignals, peersForCountry } from '@/lib/communitySignals';
@@ -173,8 +172,6 @@ export default function PassportArea({ section = null }) {
       )}
 
       <p className="text-[0.6875rem] text-ink-deep/45 leading-snug">{t('passport.hint')}</p>
-
-      <StampStyleGallery />
 
       <CountryPickerSheet
         open={pickerOpen}

@@ -1,18 +1,15 @@
 import React from 'react';
 
 // Stamp art library — one hand-drawn landmark silhouette per country, authored
-// as plain SVG inside a 100×100 box (ground line near y=94). Every stamp style
-// reuses the SAME art, so adding a country is one entry here and nothing else.
+// as plain SVG inside a 100×100 box (ground line near y=94). The postmark frame
+// reuses this art, so adding a country is one entry here and nothing else.
 //
 // Styling is inherited from the stamp frame: the art group sets the pen (stroke
 // currentColor, round caps), and the few solid accents below opt in with
 // fill="currentColor" stroke="none".
 //
-// SAMPLE SET ONLY — 12 countries across regions, kept intentionally small so the
-// style can be approved before the full world list is drawn. Any country without
-// an entry falls back to its flag inside the same frame.
-
-export const SAMPLE_STAMP_COUNTRIES = ['US', 'BR', 'FR', 'IT', 'JP', 'EG', 'IN', 'MX', 'GB', 'AU', 'AE', 'ZA'];
+// SAMPLE SET ONLY — 12 countries across regions, kept intentionally small. Any
+// country without an entry falls back to its flag inside the same frame.
 
 const solid = { fill: 'currentColor', stroke: 'none' };
 

@@ -1,12 +1,11 @@
 import React from 'react';
 import StampArt from '@/components/passport/stamps/StampArt';
 import AvatarStack from '@/components/tt/AvatarStack';
-import { useStampStyle } from '@/lib/stampStyle';
 import { useI18n } from '@/lib/i18n';
 
-// One passport stamp. Visited stamps are inked in terracotta, bucket-list stamps
-// are faded, and both use the approved art style (see StampStyleGallery). The tilt
-// is derived from the country code, so a stamp never jumps between renders.
+// One passport stamp, always in the postmark frame. Visited stamps are fully
+// inked, bucket-list stamps are faded. The tilt is derived from the country
+// code, so a stamp never jumps between renders.
 const ANGLES = [-4, 2, -2, 3, 0, -3, 4, -1];
 
 function tilt(code) {
@@ -17,7 +16,6 @@ function tilt(code) {
 
 export default function PassportStamp({ code, name, visited, date, trips = 0, companions = [] }) {
   const { t } = useI18n();
-  const style = useStampStyle();
   const title = visited && trips ? t('passport.fromTrips', { count: trips }) : (visited ? t('passport.manual') : t('passport.wish'));
   const caption = visited ? (date || t('passport.stamped')) : t('passport.wish');
 
@@ -28,7 +26,7 @@ export default function PassportStamp({ code, name, visited, date, trips = 0, co
         className={visited ? '' : 'opacity-60 grayscale'}
         style={{ transform: `rotate(${tilt(code)}deg)` }}
       >
-        <StampArt code={code} name={name} caption={caption} style={style} />
+        <StampArt code={code} name={name} caption={caption} />
       </div>
       {companions.length > 0 ? (
         <figcaption className="mt-1.5 flex justify-center">
