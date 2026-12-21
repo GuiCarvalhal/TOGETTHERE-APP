@@ -9,6 +9,7 @@ import FinancialConnectSheet from '@/components/account/FinancialConnectSheet';
 import FinancialImportSheet from '@/components/account/FinancialImportSheet';
 import FinancialTransactionList from '@/components/account/FinancialTransactionList';
 import TransactionExpenseSheet from '@/components/account/TransactionExpenseSheet';
+import RefundLinkSheet from '@/components/account/RefundLinkSheet';
 
 // Bank/card foundation: connect an account, import transactions (statement file
 // or provider sync), review the suggestions and turn one into an expense through
@@ -27,6 +28,7 @@ export default function FinancialAccounts({ onPendingCountChange }) {
   const [busyId, setBusyId] = useState('');
   const [notice, setNotice] = useState('');
   const [expenseTx, setExpenseTx] = useState(null);
+  const [refundTx, setRefundTx] = useState(null);
 
   const load = useCallback(async () => {
     setError('');
@@ -208,6 +210,7 @@ export default function FinancialAccounts({ onPendingCountChange }) {
         gatheringNames={gatheringNames}
         onChanged={load}
         onCreateExpense={setExpenseTx}
+        onLinkRefund={setRefundTx}
         loading={loading}
         error={error}
         onRetry={load}
@@ -236,6 +239,15 @@ export default function FinancialAccounts({ onPendingCountChange }) {
           gatherings={gatherings}
           onClose={() => setExpenseTx(null)}
           onLinked={async () => { setExpenseTx(null); setNotice(t('finance.expenseLinked')); await load(); }}
+        />
+      )}
+
+      {refundTx && (
+        <RefundLinkSheet
+          transaction={refundTx}
+          gatherings={gatherings}
+          onClose={() => setRefundTx(null)}
+          onLinked={async () => { setRefundTx(null); setNotice(t('finance.refundLinked')); await load(); }}
         />
       )}
     </section>

@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/tt/Skeleton';
 import { useI18n } from '@/lib/i18n';
-import { Receipt, Ban, RotateCcw, Loader2, RefreshCw } from 'lucide-react';
+import { Receipt, Ban, RotateCcw, Loader2, RefreshCw, Link2 } from 'lucide-react';
 
 const FILTERS = ['all', 'pending', 'suggested', 'new', 'linked', 'ignored'];
 
@@ -22,6 +22,7 @@ export default function FinancialTransactionList({
   onRetry,
   filter,
   onFilterChange,
+  onLinkRefund,
 }) {
   const { t, fmt } = useI18n();
   const [localFilter, setLocalFilter] = useState('all');
@@ -95,6 +96,7 @@ export default function FinancialTransactionList({
             const isCredit = tx.direction === 'credit';
             const gatheringName = gatheringNames?.[tx.gathering_suggestion_id] || '';
             const canCreate = !isCredit && tx.review_status !== 'linked' && tx.review_status !== 'ignored';
+            const canLinkRefund = isCredit && tx.review_status !== 'linked' && tx.review_status !== 'ignored';
             return (
               <div key={tx.id} className="tt-card-flat px-3 py-2 flex items-center gap-2">
                 <div className="min-w-0 flex-1">
@@ -123,6 +125,19 @@ export default function FinancialTransactionList({
                   </div>
 
                   <div className="flex items-center gap-1">
+                    {canLinkRefund && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        className="h-7 w-7 px-0"
+                        onClick={() => onLinkRefund?.(tx)}
+                        disabled={busyId === tx.id}
+                        title={t('finance.linkRefund')}
+                        aria-label={t('finance.linkRefund')}
+                      >
+                        <Link2 />
+                      </Button>
+                    )}
                     {canCreate && (
                       <Button
                         size="sm"
