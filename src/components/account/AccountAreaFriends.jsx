@@ -4,8 +4,10 @@ import { UsersRound } from 'lucide-react';
 import AccountAreaHeader from '@/components/account/AccountAreaHeader';
 import FriendRow from '@/components/friends/FriendRow';
 import FriendCandidates from '@/components/friends/FriendCandidates';
+import FriendIndicator from '@/components/friends/FriendIndicator';
 import Skeleton from '@/components/tt/Skeleton';
 import { addFriend, loadFriends, removeFriend } from '@/lib/friends';
+import { buildFriendIndicators } from '@/lib/friendStats';
 import { useToast } from '@/components/ui/use-toast';
 import { useI18n } from '@/lib/i18n';
 
@@ -16,6 +18,7 @@ export default function AccountAreaFriends() {
   const { t } = useI18n();
   const { toast } = useToast();
   const [friends, setFriends] = useState(null);
+  const [stats, setStats] = useState(null);
   const [people, setPeople] = useState([]);
   const [error, setError] = useState('');
   const [addingId, setAddingId] = useState('');
@@ -24,13 +27,15 @@ export default function AccountAreaFriends() {
   const load = useCallback(async () => {
     setError('');
     try {
-      const [rows, candidatesRes] = await Promise.all([
+      const [rows, candidatesRes, statsRes] = await Promise.all([
         loadFriends(),
         base44.functions.invoke('getFamilyCandidates', {}).catch(() => null),
+        base44.functions.invoke('getFriendStats', {}).catch(() => null),
       ]);
       setFriends(rows);
       const payload = candidatesRes ? (candidatesRes.data || candidatesRes) : {};
       setPeople(payload.candidates || []);
+      setStats(statsRes ? (statsRes.data || statsRes) : null);
     } catch (e) {
       setError(e?.response?.data?.error || e?.message || '');
       setFriends([]);
@@ -47,6 +52,9 @@ export default function AccountAreaFriends() {
   );
   const friendIds = new Set((friends || []).map((f) => f.friend_user_id));
   const addable = people.filter((p) => !friendIds.has(p.user_id));
+
+  // Up to three comparative indicators — the community read of this circle.
+  const indicators = useMemo(() => buildFriendIndicators(stats).slice(0, 3), [stats]);
 
   async function handleAdd(person) {
     setAddingId(person.user_id);
@@ -93,6 +101,17 @@ export default function AccountAreaFriends() {
         </div>
       ) : (
         <div className="space-y-6">
+          {indicators.length ? (
+            <section className="space-y-2.5">
+              <h2 className="tt-label text-ink-deep/50">{t('friends.circleTitle')}</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {indicators.map((indicator) => (
+                  <FriendIndicator key={indicator.id} indicator={indicator} variant="card" />
+                ))}
+              </div>
+            </section>
+          ) : null}
+
           <section className="tt-card-hairline overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3 border-b border-ink-charcoal/10">
               <h2 className="tt-label text-ink-deep/50">{t('friends.listTitle')}</h2>

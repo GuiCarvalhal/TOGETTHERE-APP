@@ -19,10 +19,17 @@ describe('homeLayout', () => {
     expect(normalizeHomeLayout(JSON.stringify(stored))).toEqual(stored);
   });
 
-  it('drops unknown keys, dedupes, and appends new boxes in default position', () => {
+  it('drops unknown keys, dedupes, and slots new boxes next to their default neighbours', () => {
     const result = normalizeHomeLayout({ order: ['profile', 'ghost', 'profile'], hidden: ['ghost'] });
-    expect(result.order).toEqual(['profile', 'next', 'gatherings', 'friends', 'imports']);
+    expect(result.order).toEqual(['next', 'gatherings', 'friends', 'profile', 'imports']);
     expect(result.hidden).toEqual([]);
+  });
+
+  it('places a box added later before the box it should precede, keeping a custom order', () => {
+    // A layout saved before the friends box existed: it must land between the
+    // gatherings box and the profile box, not at the very end.
+    const result = normalizeHomeLayout({ order: ['next', 'gatherings', 'profile', 'imports'], hidden: [] });
+    expect(result.order).toEqual(['next', 'gatherings', 'friends', 'profile', 'imports']);
   });
 
   it('moves a box without losing any, and clamps at the ends', () => {

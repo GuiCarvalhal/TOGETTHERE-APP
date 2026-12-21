@@ -23,8 +23,26 @@ export function normalizeHomeLayout(raw) {
   (Array.isArray(value.order) ? value.order : []).forEach((key) => {
     if (isKnown(key) && !seen.has(key)) { seen.add(key); order.push(key); }
   });
-  // Boxes added after the user saved a preference keep their default position.
-  HOME_BOX_KEYS.forEach((key) => { if (!seen.has(key)) order.push(key); });
+  // Boxes added after the user saved a preference slot in next to their default
+  // neighbours (right after the previous default box they can see, else right
+  // before the next one), so a new box never lands below the one it should
+  // precede — and a deliberately reordered layout is never reshuffled.
+  HOME_BOX_KEYS.forEach((key, defaultIndex) => {
+    if (seen.has(key)) return;
+    let at = order.length;
+    for (let i = defaultIndex - 1; i >= 0; i -= 1) {
+      const found = order.indexOf(HOME_BOX_KEYS[i]);
+      if (found >= 0) { at = found + 1; break; }
+    }
+    if (at === order.length) {
+      for (let i = defaultIndex + 1; i < HOME_BOX_KEYS.length; i += 1) {
+        const found = order.indexOf(HOME_BOX_KEYS[i]);
+        if (found >= 0) { at = found; break; }
+      }
+    }
+    order.splice(at, 0, key);
+    seen.add(key);
+  });
 
   const hidden = (Array.isArray(value.hidden) ? value.hidden : []).filter((key) => isKnown(key));
   return { order, hidden: [...new Set(hidden)] };
