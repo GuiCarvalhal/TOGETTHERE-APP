@@ -209,9 +209,10 @@ export default function ExpenseForm({ gatheringId, members, currentMember, expen
         savedExpense = (res.data || res)?.expense || null;
       }
       // Remember the last split method + selected units + their fractions as
-      // this user's default for this gathering, only after a successful save.
-      // Editing an expense updates it too: the last used selection wins.
-      if (userId && gatheringId) {
+      // this user's default for this gathering. NEW expenses only: an existing
+      // expense keeps the distribution it was saved with, and editing it never
+      // rewrites anyone's default.
+      if (!isEdit && userId && gatheringId) {
         writePrefs(userId, gatheringId, {
           split_method: form.split_method,
           selected: selectedKeys,
