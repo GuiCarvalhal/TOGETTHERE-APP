@@ -200,6 +200,45 @@ function statementVariables(recap, member, gathering, origin) {
   return variables;
 }
 
+// The opening page of the album: the agent reads the group's profiles and the
+// shape of the route, and writes what the trip felt like. Only flavour from the
+// profiles — it is never allowed to invent an event, and money never enters the
+// keepsake.
+function spiritPrompt(recap) {
+  const people = (recap.members || [])
+    .map((member) => {
+      const bits = [
+        member.name,
+        member.home_city ? `based in ${member.home_city}` : '',
+        member.interests.length ? `loves ${member.interests.slice(0, 4).join(', ')}` : '',
+        member.dietary.length ? `eats ${member.dietary.slice(0, 3).join(', ')}` : '',
+        member.budget ? `${member.budget} traveller` : '',
+        `${member.stops} segments logged, ${member.places.length} places`,
+      ].filter(Boolean);
+      return `- ${bits.join(' · ')}`;
+    })
+    .join('\n');
+
+  return `You are writing the opening page of a printed keepsake album for a group trip.
+
+Facts about the trip:
+- Name: ${recap.gathering.name}
+- Dates: ${recap.dates.label || 'not set'} (${recap.counts.days} days)
+- Travelers: ${recap.counts.travelers}
+- Places: ${recap.counts.places}${recap.cities.length ? ` across ${recap.cities.slice(0, 12).join(', ')}` : ''}
+- Countries: ${recap.countries.join(', ') || 'not recorded'}
+
+The travelers and what they are like:
+${people || '- no profiles recorded'}
+
+Write, in English:
+1. "title": a short evocative title for the spirit of this trip, at most 6 words, no quotation marks.
+2. "paragraphs": two or three short paragraphs (35-60 words each) about the character of this group and this route: how they travelled, what they were after, the rhythm of the days. Use the interests above only as flavour, never as a claim that something happened.
+3. "highlights": three very short phrases (max 8 words each) that read like captions of the trip's character.
+
+Rules: never invent places, events, meals, weather, people or quotes. Never mention money, prices, budgets, balances or receipts. No emoji, no markdown, no headings, no first person.`;
+}
+
 async function sendBatch(base44, recipients, build, templateName) {
   let sent = 0;
   const failed = [];
@@ -280,7 +319,29 @@ export default async function (req) {
       // Badges are decoration: the closing still goes out without them.
     }
 
-    const bytes = await renderTripMemoryPdf(recap, badgesByUser);
+    // The spirit page. A failure here costs the album one page, never the trip.
+    let spirit = null;
+    try {
+      const written = await base44.asServiceRole.integrations.Core.InvokeLLM({
+        prompt: spiritPrompt(recap),
+        response_json_schema: {
+          type: 'object',
+          properties: {
+            title: { type: 'string' },
+            paragraphs: { type: 'array', items: { type: 'string' } },
+            highlights: { type: 'array', items: { type: 'string' } },
+          },
+          required: ['title', 'paragraphs'],
+        },
+      });
+      if (written && written.title && Array.isArray(written.paragraphs) && written.paragraphs.length) {
+        spirit = written;
+      }
+    } catch {
+      spirit = null;
+    }
+
+    const bytes = await renderTripMemoryPdf(recap, badgesByUser, { spirit });
     const file = new File([bytes], `trip-memories-${gatheringId}.pdf`, { type: 'application/pdf' });
     const uploaded = await base44.asServiceRole.integrations.Core.UploadPublicFile({ file });
     const pdfUrl = uploaded?.file_url || '';
@@ -289,6 +350,9 @@ export default async function (req) {
     const headerOrigin = (req.headers.get('X-Base44-App-Url') || '').replace(/\/$/, '');
     const origin = headerOrigin.endsWith('togethere.app') ? headerOrigin : APP_URL;
     const tripUrl = `${origin}/gathering/${gatheringId}/journey`;
+    // The album is shared as a page on the app's own domain, never as the raw
+    // storage URL: it opens with the brand around it and offers the download.
+    const albumUrl = `${origin}/memories/${gatheringId}`;
 
     await base44.asServiceRole.entities.Gathering.update(gatheringId, {
       closing_summary_pdf_url: pdfUrl,
@@ -304,10 +368,12 @@ export default async function (req) {
       // inspected without delivering anything.
       return Response.json({
         pdf_url: pdfUrl,
+        album_url: albumUrl,
         counts: recap.counts,
+        spirit,
         sample: {
           journey: travelers[0]
-            ? journeyVariables(recap, travelers[0], badgesByUser, pdfUrl, tripUrl)
+            ? journeyVariables(recap, travelers[0], badgesByUser, albumUrl, tripUrl)
             : null,
           statement: payers[0] ? statementVariables(recap, payers[0], gathering, origin) : null,
         },
@@ -317,7 +383,7 @@ export default async function (req) {
     const journey = await sendBatch(
       base44,
       travelers,
-      (member) => journeyVariables(recap, member, badgesByUser, pdfUrl, tripUrl),
+      (member) => journeyVariables(recap, member, badgesByUser, albumUrl, tripUrl),
       'TripJourneySummary',
     );
 
@@ -332,7 +398,7 @@ export default async function (req) {
         )
       : { recipients: 0, sent: 0, failed: [] };
 
-    return Response.json({ pdf_url: pdfUrl, journey, statement });
+    return Response.json({ pdf_url: pdfUrl, album_url: albumUrl, journey, statement });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }

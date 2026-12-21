@@ -70,8 +70,11 @@ export default function GatheringLifecycleCard({ canManage }) {
     }
   }
 
+  // Shared on the app's own domain, so whoever receives it opens a page of the
+  // brand instead of a storage link.
+  const albumUrl = `${window.location.origin}/memories/${gathering.id}`;
   const shareHref = pdfUrl
-    ? `https://wa.me/?text=${encodeURIComponent(`${gathering.name}\n${pdfUrl}`)}`
+    ? `https://wa.me/?text=${encodeURIComponent(`${gathering.name}\n${albumUrl}`)}`
     : '';
 
   return (

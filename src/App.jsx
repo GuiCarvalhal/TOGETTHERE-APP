@@ -17,6 +17,7 @@ import ResetPassword from '@/pages/ResetPassword';
 import Mfa from '@/pages/Mfa';
 import OAuthConsent from '@/pages/OAuthConsent';
 import PrivacyPolicy from '@/pages/PrivacyPolicy';
+import TripMemories from '@/pages/TripMemories';
 import Home from '@/pages/Home';
 import HowItWorks from '@/pages/HowItWorks';
 import NewGathering from '@/pages/NewGathering';
@@ -82,6 +83,9 @@ function App() {
             {/* Public legal page — must stay OUTSIDE ProtectedRoute so it is
                 readable signed-out (Google OAuth verification, app stores). */}
             <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+            {/* Public trip album: the closing e-mail and the group chat link
+                straight here, so it must open signed out. */}
+            <Route path="/memories/:gatheringId" element={<TripMemories />} />
             <Route element={<ProtectedRoute unauthenticatedElement={<UnauthenticatedRedirect />} />}>
               <Route path="/" element={<Home />} />
               <Route path="/account" element={<Account />} />

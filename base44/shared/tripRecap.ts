@@ -136,6 +136,10 @@ export function buildTripRecap({ gathering, members, items, expenses, splits, ra
       title: item.title || '',
       type: item.type || 'other',
       place: placeLabel(item.to_place || item.place, item.location_to || item.location_name),
+      // The album draws a thumbnail of the place and the faces of whoever went:
+      // both are read from here so the PDF never has to re-query the trip.
+      place_photo: item.place_photo || '',
+      attendee_ids: itemParticipantIds(item),
     })),
   }));
 
@@ -218,6 +222,14 @@ export function buildTripRecap({ gathering, members, items, expenses, splits, ra
       email: member.email || '',
       name: member.full_name || member.email || 'Traveler',
       role: member.role,
+      photo: member.photo || '',
+      home_city: member.home_city || '',
+      interests: member.interests || [],
+      dietary: member.dietary_preferences || [],
+      budget: member.budget_level || '',
+      flights: mine.filter((item) => item.type === 'flight').length,
+      stays: mine.filter((item) => item.type === 'hotel').length,
+      notes: mine.filter((item) => item.notes).length,
       route,
       stops: mine.length,
       places: [...myPlaces],
