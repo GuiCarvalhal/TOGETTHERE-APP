@@ -47,9 +47,18 @@ export function canInviteMembers(role) { return role === 'owner' || role === 'ad
 // NOT expenses where the member is merely included in the split. This is the
 // Phase 1 change: previously Mine included split membership, which mixed
 // "what I paid" with "what I owe". Now Mine = "what I paid" exclusively.
-export function mineExpenses(expenses, currentMemberId) {
-  if (!currentMemberId) return [];
-  return expenses.filter((e) => e.payer_member_id === currentMemberId);
+export function mineExpenses(expenses, unitMemberIds, splitsByExpense) {
+  // `unitMemberIds` is the reader's whole expense unit — their own member row
+  // plus every member of their household. A cost divided among a family belongs
+  // to all of them, so the reader finds it here even when a relative paid it and
+  // the split sits on other member rows; without that, "Mine" is empty for
+  // anyone who travels as a household.
+  const ids = new Set([].concat(unitMemberIds || []).filter(Boolean));
+  if (!ids.size) return [];
+  return expenses.filter((e) => {
+    if (ids.has(e.payer_member_id)) return true;
+    return (splitsByExpense?.[e.id] || []).some((s) => ids.has(s.member_id));
+  });
 }
 
 // Journey viewer forced defaults: Group scope only (a viewer has no own

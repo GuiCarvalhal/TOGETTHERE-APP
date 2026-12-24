@@ -960,7 +960,7 @@ export const en = {
     noExpensesMine: 'None involving you yet',
     noExpenses: 'No expenses yet',
     noExpensesTypeBody: 'Switch to All to see every expense, or pick another category.',
-    noExpensesMineBody: 'Expenses you pay or are split on will appear here.',
+    noExpensesMineBody: 'Expenses you or your household pay, or are split on, will appear here.',
     noExpensesBody: 'Add the first shared cost — dinner, gas, a rental — and TOGETTHERE splits it fairly and tracks who owes whom.',
     addExpense: 'Add expense',
     settled: 'Settled',

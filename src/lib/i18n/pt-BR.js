@@ -944,7 +944,7 @@ export const ptBR = {
     noExpensesMine: 'Nenhuma envolvendo você ainda',
     noExpenses: 'Nenhuma despesa ainda',
     noExpensesTypeBody: 'Mude para Tudo para ver todas as despesas, ou escolha outra categoria.',
-    noExpensesMineBody: 'Despesas que você paga ou que são divididas com você aparecerão aqui.',
+    noExpensesMineBody: 'Despesas que você ou sua família pagam, ou que são divididas com vocês, aparecerão aqui.',
     noExpensesBody: 'Adicione o primeiro custo compartilhado — jantar, gasolina, um aluguel — e o TOGETTHERE divide de forma justa e rastreia quem deve a quem.',
     addExpense: 'Adicionar despesa',
     settled: 'Acertada',

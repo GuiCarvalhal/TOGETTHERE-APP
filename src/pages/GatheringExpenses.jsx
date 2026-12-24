@@ -121,11 +121,12 @@ export default function GatheringExpenses() {
 
   const { expenses, splits, members, baseCurrency, changeBaseCurrency, currencyOptions, splitsByExpense, memberById, expenseInBase, displayFor, ratesAvailable, ratesLoading, ratesAsOf, ratesError } = d;
 
-  // Mine = expenses where the current member is the PAYER (not merely in the
-  // split). Group = all gathering expenses. Uses the shared helper so the
-  // payer-vs-split semantics are unit-tested.
+  // Mine = expenses the reader's expense UNIT is part of: they paid it, someone
+  // in their household paid it, or any of them carries a share of the split — so
+  // a cost divided among a family shows up for every member of it. Group = all
+  // gathering expenses. The shared helper keeps those semantics unit-tested.
   const visibleExpenses = scope === 'mine'
-    ? mineExpenses(expenses, currentMember?.id)
+    ? mineExpenses(expenses, currentMember ? d.unitIdsOf(currentMember.id) : [], splitsByExpense)
     : expenses;
   // Category filter composes with scope + currency/settlement behavior: it
   // narrows only the timeline list. The summary (group total, your balance,

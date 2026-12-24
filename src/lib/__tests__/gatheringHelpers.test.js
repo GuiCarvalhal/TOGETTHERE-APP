@@ -100,24 +100,34 @@ describe('computeBalances — viewer debt is not discarded', () => {
   });
 });
 
-describe('mineExpenses — Mine = payer only, NOT split membership', () => {
+describe('mineExpenses — Mine = the whole expense unit (payer or any share)', () => {
   const expenses = [
     { id: 'e1', payer_member_id: 'm-alice', amount: 90, currency: 'USD' },
     { id: 'e2', payer_member_id: 'm-bob', amount: 50, currency: 'USD' },
-    { id: 'e3', payer_member_id: 'm-alice', amount: 30, currency: 'EUR' },
+    { id: 'e3', payer_member_id: 'm-carol', amount: 30, currency: 'EUR' },
   ];
-  it('returns only expenses where the current member is the payer', () => {
-    const mine = mineExpenses(expenses, 'm-alice');
-    expect(mine.map((e) => e.id)).toEqual(['e1', 'e3']);
+  const splitsByExpense = {
+    e1: [{ member_id: 'm-alice' }, { member_id: 'm-bob' }],
+    e2: [{ member_id: 'm-bob' }, { member_id: 'm-carol' }],
+    e3: [{ member_id: 'm-carol' }],
+  };
+  it('includes the expenses the reader paid', () => {
+    const mine = mineExpenses(expenses, ['m-alice'], splitsByExpense);
+    expect(mine.map((e) => e.id)).toEqual(['e1']);
   });
-  it('does NOT include expenses where the member is merely in the split', () => {
-    // Bob paid e2; Alice is in the split but not the payer — must be excluded.
-    const mine = mineExpenses(expenses, 'm-alice');
-    expect(mine.find((e) => e.id === 'e2')).toBeUndefined();
+  it('includes an expense a relative paid but the reader shares', () => {
+    // Carol never paid e1: her household (carol + alice) did.
+    const mine = mineExpenses(expenses, ['m-alice', 'm-carol'], splitsByExpense);
+    expect(mine.map((e) => e.id)).toEqual(['e1', 'e2', 'e3']);
   });
-  it('returns empty when currentMemberId is null', () => {
-    expect(mineExpenses(expenses, null)).toEqual([]);
-    expect(mineExpenses(expenses, undefined)).toEqual([]);
+  it('includes an expense where the reader only carries a share', () => {
+    const mine = mineExpenses(expenses, ['m-carol'], splitsByExpense);
+    expect(mine.map((e) => e.id)).toEqual(['e2', 'e3']);
+  });
+  it('returns empty when the reader has no member row', () => {
+    expect(mineExpenses(expenses, null, splitsByExpense)).toEqual([]);
+    expect(mineExpenses(expenses, [], splitsByExpense)).toEqual([]);
+    expect(mineExpenses(expenses, undefined, splitsByExpense)).toEqual([]);
   });
 });
 
