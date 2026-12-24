@@ -428,14 +428,20 @@ export function computeBalances(expenses, splits, memberIds) {
   return bal;
 }
 
+// Rounding tolerance, in the display (base) currency, shared by BOTH debt views.
+// A settlement is never a perfect number in real life: people transfer a rounded
+// amount, so an obligation smaller than one unit of the currency is treated as
+// zero instead of surviving as a leftover cent nobody will ever pay.
+export const SETTLE_ROUNDING_TOLERANCE = 1;
+
 // Greedy minimal settle-up transactions from balances.
-export function settleUp(balances) {
+export function settleUp(balances, tolerance = SETTLE_ROUNDING_TOLERANCE) {
   const creditors = [];
   const debtors = [];
   Object.entries(balances).forEach(([id, v]) => {
     const r = Math.round(v * 100) / 100;
-    if (r > 0.01) creditors.push({ id, amt: r });
-    else if (r < -0.01) debtors.push({ id, amt: -r });
+    if (r > tolerance) creditors.push({ id, amt: r });
+    else if (r < -tolerance) debtors.push({ id, amt: -r });
   });
   creditors.sort((a, b) => b.amt - a.amt);
   debtors.sort((a, b) => b.amt - a.amt);
@@ -443,11 +449,15 @@ export function settleUp(balances) {
   let i = 0, j = 0;
   while (i < debtors.length && j < creditors.length) {
     const pay = Math.min(debtors[i].amt, creditors[j].amt);
-    txns.push({ from: debtors[i].id, to: creditors[j].id, amount: Math.round(pay * 100) / 100 });
+    // Below the tolerance the remainder is absorbed silently: it closes the
+    // party's balance without ever becoming a transfer of its own.
+    if (pay >= tolerance) {
+      txns.push({ from: debtors[i].id, to: creditors[j].id, amount: Math.round(pay * 100) / 100 });
+    }
     debtors[i].amt -= pay;
     creditors[j].amt -= pay;
-    if (debtors[i].amt < 0.01) i++;
-    if (creditors[j].amt < 0.01) j++;
+    if (debtors[i].amt < tolerance) i++;
+    if (creditors[j].amt < tolerance) j++;
   }
   return txns;
 }
@@ -488,7 +498,9 @@ export function pairwiseUnitDebts(expenses, splits, unitKeyOfMember) {
     if (seen.has(pair)) return;
     seen.add(pair);
     const diff = (net[`${a}|${b}`] || 0) - (net[`${b}|${a}`] || 0);
-    if (Math.abs(diff) < 1) return;
+    // Same rounding tolerance as the plan, so a pair never shows a debt the
+    // settle-up summary has already written off.
+    if (Math.abs(diff) < SETTLE_ROUNDING_TOLERANCE * 100) return;
     rows.push(diff > 0
       ? { fromKey: a, toKey: b, amount: diff / 100 }
       : { fromKey: b, toKey: a, amount: -diff / 100 });

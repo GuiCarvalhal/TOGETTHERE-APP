@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { ArrowRight, Check, CheckCircle2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -10,21 +10,12 @@ import UnitFace, { unitLabel } from '@/components/expenses/UnitFace';
 // the amount is struck through so the number stays readable but is clearly no
 // longer an open debt. Finalizing the whole trip (the switch below) strikes
 // every row at once, whether or not it was confirmed individually.
-export default function SettleUpList({ gatheringId, settle, currentMember, paymentsFinalized, currency }) {
+// The confirmation arrives on each leg (`tx.paid`) from the shared expenses
+// data, which matches it to the leg by its stable pair key.
+export default function SettleUpList({ gatheringId, settle, currentMember, paymentsFinalized, currency, onChanged }) {
   const { t, fmt } = useI18n();
-  const [confirmed, setConfirmed] = useState([]);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
-
-  const load = useCallback(async () => {
-    if (!gatheringId) return;
-    const rows = await base44.entities.SettlementPayment.filter({ gathering_id: gatheringId }).catch(() => []);
-    setConfirmed(Array.isArray(rows) ? rows : (rows?.items || []));
-  }, [gatheringId]);
-
-  useEffect(() => { load(); }, [load]);
-
-  const byPair = new Map(confirmed.map((row) => [row.pair_key, row]));
 
   async function toggle(tx, confirm) {
     const key = `${tx.from.key}->${tx.to.key}`;
@@ -43,7 +34,7 @@ export default function SettleUpList({ gatheringId, settle, currentMember, payme
         amount: tx.amount,
         currency,
       });
-      await load();
+      await onChanged?.();
     } catch (e) {
       setError(e?.response?.data?.error || e?.message || t('common.error'));
     } finally {
@@ -58,7 +49,7 @@ export default function SettleUpList({ gatheringId, settle, currentMember, payme
       <div className="divide-y divide-ink-charcoal/10">
         {settle.map((tx) => {
           const key = `${tx.from.key}->${tx.to.key}`;
-          const record = byPair.get(key);
+          const record = tx.paid;
           const iReceive = Boolean(currentMember) && tx.to.members.some((m) => m.id === currentMember.id);
           const struck = paymentsFinalized || Boolean(record);
           const working = busy === key;

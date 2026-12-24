@@ -180,6 +180,7 @@ export default function ExpenseStatement() {
               currentMember={d.currentMember}
               paymentsFinalized={paymentsFinalized}
               currency={baseCurrency}
+              onChanged={d.reload}
             />
           </div>
         </section>

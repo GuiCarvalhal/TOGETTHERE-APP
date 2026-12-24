@@ -14,6 +14,7 @@ import SettleUpList from '@/components/expenses/SettleUpList';
 import PairwiseDebtList from '@/components/expenses/PairwiseDebtList';
 import { useGathering } from '@/lib/gatheringContext';
 import { firstName } from '@/components/expenses/UnitIdentity';
+import { SETTLE_ROUNDING_TOLERANCE } from '@/lib/gatheringHelpers';
 import { Button } from '@/components/ui/button';
 import Skeleton from '@/components/tt/Skeleton';
 import { AlertTriangle, FileText, BarChart3 } from 'lucide-react';
@@ -50,6 +51,8 @@ export default function ExpenseRunningBalance() {
   );
 
   const { units, settle, pairwiseDebts, baseCurrency, changeBaseCurrency, currencyOptions, ratesAvailable, ratesLoading, ratesAsOf, balanceFor, unitOf, currentMember, expenses, memberById, expenseInBase, displayFor, isManager } = d;
+  // How many settle-up legs the receivers already confirmed as received.
+  const settledCount = settle.filter((tx) => Boolean(tx.paid)).length;
 
   // A settle-up party is an expense UNIT (an individual, or a whole household),
   // drawn by the shared UnitFace so every list shows it the same way.
@@ -130,6 +133,60 @@ export default function ExpenseRunningBalance() {
         </p>
       )}
 
+      {/* 1 · WHO OWES WHOM — the detailed reading of the trip's money: every
+          pair of parties that owes something, each on its own row (opposite
+          directions already netted, but never routed through a third party).
+          This is the answer to "the Barons owe Emanuele", "the Barons owe
+          Nazila", "Nazila owes Emanuele" — one line each. */}
+      <section>
+        <h3 className="tt-label text-foreground/50 mb-2.5">{t('expenseBalance.whoOwesWhom')}</h3>
+        <div className="tt-card p-4">
+          {pairwiseDebts.length === 0 ? (
+            <p className="text-sm text-ink-deep/50">{t('expenseBalance.noDebts')}</p>
+          ) : (
+            <>
+              <p className="text-[0.6875rem] text-ink-deep/50 mb-2">{t('expenseBalance.whoOwesWhomHint')}</p>
+              <PairwiseDebtList debts={pairwiseDebts} currency={baseCurrency} />
+            </>
+          )}
+        </div>
+      </section>
+
+      {/* 2 · SETTLEMENT — the same money as a payment plan: the fewest transfers
+          that still close every debt, so nobody pays five people when one
+          payment does it. Each leg is confirmed by the person RECEIVING the
+          money, and a confirmed leg stays on screen struck through. Anything
+          within the rounding tolerance counts as settled, so a rounded payment
+          never comes back as a leftover cent. */}
+      {(settle.length > 0 || paymentsFinalized) && (
+        <section>
+          <h3 className="tt-label text-foreground/50 mb-2.5">{t('expenseBalance.settleUp')}</h3>
+          <div className="tt-card p-4 space-y-2">
+            {settle.length > 0 && !paymentsFinalized && (
+              <p className="text-[0.6875rem] text-ink-deep/50">
+                {t('expenseBalance.settlementProgress', { done: settledCount, total: settle.length })}
+              </p>
+            )}
+            <SettleUpList
+              gatheringId={id}
+              settle={settle}
+              currentMember={currentMember}
+              paymentsFinalized={paymentsFinalized}
+              currency={baseCurrency}
+              onChanged={d.reload}
+            />
+            {settle.length === 0 && paymentsFinalized && (
+              <p className="text-sm text-ink-deep/50">{t('expenseBalance.paymentsFinalized')}</p>
+            )}
+            {settle.length > 0 && settledCount === settle.length && !paymentsFinalized && (
+              <p className="text-sm font-semibold text-terra-deep">{t('expenseBalance.allSettlementsConfirmed')}</p>
+            )}
+            <SettleGatheringBar canManage={isManager} inline />
+          </div>
+        </section>
+      )}
+
+      {/* 3 · BALANCES — each party's net position, read from the same ledger. */}
       <section>
         <h3 className="tt-label text-foreground/50 mb-2.5">{t('expenseBalance.balances')}</h3>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -144,8 +201,10 @@ export default function ExpenseRunningBalance() {
             const canOpen = isManager || u.members.some((m) => m.id === currentMember?.id);
             const names = u.members.map(firstName).filter(Boolean).join(', ');
             const bal = balanceFor(rep.id) || 0;
-            const positive = bal > 0.01;
-            const negative = bal < -0.01;
+            // A leftover under the rounding tolerance reads as settled: the same
+            // rule the two debt views use, so no card claims a debt they drop.
+            const positive = bal > SETTLE_ROUNDING_TOLERANCE;
+            const negative = bal < -SETTLE_ROUNDING_TOLERANCE;
             return (
               <button
                 key={u.key}
@@ -164,48 +223,7 @@ export default function ExpenseRunningBalance() {
             );
           })}
         </div>
-
-        {/* The individualised reading of those balances: every pair that owes
-            money, one row each (opposite directions already netted, but never
-            routed through a third party) — so "the Barons owe Emanuele", "the
-            Barons owe Nazila", "Nazila owes Emanuele" all show up on their own.
-            The section below turns the same money into the payment plan. */}
-        <div className="mt-4">
-          <h3 className="tt-label text-foreground/50 mb-2.5">{t('expenseBalance.whoOwesWhom')}</h3>
-          <div className="tt-card p-4">
-            {pairwiseDebts.length === 0 ? (
-              <p className="text-sm text-ink-deep/50">{t('expenseBalance.noDebts')}</p>
-            ) : (
-              <>
-                <p className="text-[0.6875rem] text-ink-deep/50 mb-2">{t('expenseBalance.whoOwesWhomHint')}</p>
-                <PairwiseDebtList debts={pairwiseDebts} currency={baseCurrency} />
-              </>
-            )}
-          </div>
-        </div>
       </section>
-
-      {/* Settle-up summary: who owes whom, closed by the gathering's payment
-          switch. Once the payments are finalized the amounts stay on screen for
-          reference but are struck through — they are no longer live debts. */}
-      {(settle.length > 0 || paymentsFinalized) && (
-        <section>
-          <h3 className="tt-label text-foreground/50 mb-2.5">{t('expenseBalance.settleUp')}</h3>
-          <div className="tt-card p-4 space-y-2">
-            <SettleUpList
-              gatheringId={id}
-              settle={settle}
-              currentMember={currentMember}
-              paymentsFinalized={paymentsFinalized}
-              currency={baseCurrency}
-            />
-            {settle.length === 0 && paymentsFinalized && (
-              <p className="text-sm text-ink-deep/50">{t('expenseBalance.paymentsFinalized')}</p>
-            )}
-            <SettleGatheringBar canManage={isManager} inline />
-          </div>
-        </section>
-      )}
       </div>
     </div>
   );

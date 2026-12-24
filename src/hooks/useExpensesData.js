@@ -42,6 +42,10 @@ export function useExpensesData() {
   // expense (see the load below). null for the owner and admins, who already
   // hold the complete data.
   const [ledger, setLedger] = useState(null);
+  // Confirmed settle-up legs of this trip (the receiver marked the money as
+  // received). Loaded here, with the ledger, so the plan below can show which
+  // legs are already paid instead of every screen fetching them on its own.
+  const [settlementPayments, setSettlementPayments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [rates, setRates] = useState(null);
@@ -55,10 +59,12 @@ export function useExpensesData() {
   async function load(silent) {
     if (!silent) { setLoading(true); setError(null); }
     try {
-      const [es, sp] = await Promise.all([
+      const [es, sp, pays] = await Promise.all([
         base44.entities.Expense.filter({ gathering_id: gatheringId }),
         base44.entities.ExpenseSplit.filter({ gathering_id: gatheringId }),
+        base44.entities.SettlementPayment.filter({ gathering_id: gatheringId }).catch(() => []),
       ]);
+      setSettlementPayments(Array.isArray(pays) ? pays : (pays?.items || []));
       // Soft-deleted expenses live in Recently deleted: excluded from every
       // list, total, balance and family-unit calculation. Their splits are kept
       // untouched so a restore reintegrates them exactly as before.
@@ -219,10 +225,16 @@ export function useExpensesData() {
   unitIndex.units.forEach((u) => {
     unitBalances[u.key] = Math.round(u.members.reduce((sum, m) => sum + (balances[m.id] || 0), 0) * 100) / 100;
   });
+  // A leg is identified by its stable pair key, never by position, so the
+  // receiver's confirmation follows the leg even when an expense edit changes
+  // the amounts — and a leg that comes back within the rounding tolerance stays
+  // settled instead of reappearing as a leftover debt.
+  const paymentByPair = new Map(settlementPayments.map((p) => [p.pair_key, p]));
   const settle = settleUp(unitBalances).map((tx) => ({
     from: unitIndex.byKey[tx.from],
     to: unitIndex.byKey[tx.to],
     amount: tx.amount,
+    paid: paymentByPair.get(`${tx.from}->${tx.to}`) || null,
   }));
 
   // The DETAILED debt map: each pair of parties on its own, straight from the
@@ -264,7 +276,7 @@ export function useExpensesData() {
     baseCurrency, changeBaseCurrency, currencyOptions,
     participantMembers, memberById, expenseById,
     expenseInBase, splitInBase, displayFor,
-    balances, settle, pairwiseDebts, splitsByExpense, isManager, myDebts,
+    balances, settle, pairwiseDebts, splitsByExpense, isManager, myDebts, settlementPayments,
     units: unitIndex.units,
     unitIdsOf, unitOf, familyNameFor, balanceFor,
   };

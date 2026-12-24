@@ -1574,6 +1574,8 @@ export const ptBR = {
     owes: 'deve {amount}',
     settled: 'acertado {amount}',
     settleUp: 'Sugestões de acerto',
+    settlementProgress: '{done} de {total} acertos confirmados',
+    allSettlementsConfirmed: 'Todos os acertos foram confirmados.',
     whoOwesWhom: 'Quem deve a quem',
     whoOwesWhomHint: 'Dívida direta entre cada par, já compensada — é a base das sugestões de acerto abaixo.',
     noDebts: 'Ninguém deve nada a ninguém.',

@@ -1591,6 +1591,8 @@ export const en = {
     owes: 'owes {amount}',
     settled: 'settled {amount}',
     settleUp: 'Settle up suggestions',
+    settlementProgress: '{done} of {total} settle-ups confirmed',
+    allSettlementsConfirmed: 'Every settle-up has been confirmed.',
     whoOwesWhom: 'Who owes whom',
     whoOwesWhomHint: 'Direct debt between each pair, already netted — it is the basis for the suggestions below.',
     noDebts: 'Nobody owes anybody right now.',
