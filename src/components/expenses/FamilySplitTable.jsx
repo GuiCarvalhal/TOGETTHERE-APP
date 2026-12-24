@@ -56,19 +56,32 @@ export default function FamilySplitTable({
                 </p>
               )}
             </div>
+            {/* Shares: the count belongs to the USER, one field per row. A
+                household is a single row here — its size never decides how many
+                shares it carries. Blank means one share, so the amount starts
+                evenly split between the selected parties. */}
             {splitMethod === 'by_share' && checked && (
               <Input
                 type="number" step="1" min="0"
                 value={inputs[u.key] ?? ''}
                 onChange={(e) => onSetUnitInput(u.key, e.target.value)}
                 placeholder="1"
+                aria-label="shares"
                 className="w-16 h-9 bg-cream-pale border-ink-charcoal/20 text-ink-deep shrink-0"
               />
             )}
+            {/* People: same editable field, prefilled with the row's headcount.
+                Typing 1 on a household of three is how one member alone gets
+                charged — the family is still one row. */}
             {splitMethod === 'by_people' && checked && (
-              <span className="text-[0.6875rem] text-ink-deep/45 shrink-0 whitespace-nowrap">
-                ×{u.members.length}
-              </span>
+              <Input
+                type="number" step="1" min="0"
+                value={inputs[u.key] ?? String(u.members.length)}
+                onChange={(e) => onSetUnitInput(u.key, e.target.value)}
+                placeholder={String(u.members.length)}
+                aria-label="people"
+                className="w-16 h-9 bg-cream-pale border-ink-charcoal/20 text-ink-deep shrink-0"
+              />
             )}
             {splitMethod === 'custom' && checked && (
               <Input

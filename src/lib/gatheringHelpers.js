@@ -293,12 +293,16 @@ export function computeUnitAmounts(method, total, selectedKeys, inputs = {}, uni
     });
     return res;
   }
-  // by_people: every PERSON pays the same, so a party carries one share per
-  // head (a household of three weighs three). Family members then divide their
-  // party's amount evenly on expansion, which makes every person equal.
+  // by_people: every PERSON pays the same, so a row starts with one share per
+  // head (a household of three weighs three) — but that number is the user's to
+  // change: sometimes only one member of the household is on that bill. A typed
+  // count wins; the headcount is only the default.
   if (method === 'by_people') {
     const size = new Map((units || []).map((u) => [u.key, Math.max(1, (u.members || []).length)]));
-    const weights = keys.map((k) => size.get(k) || 1);
+    const weights = keys.map((k) => {
+      const typed = Number(inputs[k]);
+      return Number.isFinite(typed) && typed > 0 ? typed : (size.get(k) || 1);
+    });
     const heads = weights.reduce((s, w) => s + w, 0) || 1;
     const cents = Math.round(t * 100);
     const parts = weights.map((w) => Math.floor(cents * w / heads));
@@ -314,11 +318,18 @@ export function computeUnitAmounts(method, total, selectedKeys, inputs = {}, uni
     return res;
   }
   if (method === 'by_share') {
-    const totalShare = keys.reduce((s, k) => s + (Number(inputs[k]) || 0), 0) || 1;
+    // The number of shares per row is typed by the user. A blank row means ONE
+    // share, so before anything is typed the total is spread evenly between the
+    // selected parties — a household always counts as ONE row here, never as
+    // its headcount.
+    const weightOf = (k) => {
+      const typed = Number(inputs[k]);
+      return Number.isFinite(typed) && typed > 0 ? typed : 1;
+    };
+    const totalShare = keys.reduce((s, k) => s + weightOf(k), 0) || 1;
     const res = {};
     keys.forEach((k) => {
-      const w = Number(inputs[k]) || 0;
-      res[k] = Math.round((t * w / totalShare) * 100) / 100;
+      res[k] = Math.round((t * weightOf(k) / totalShare) * 100) / 100;
     });
     return res;
   }
@@ -388,7 +399,9 @@ export function reconstructEditSelection(participants, families, splits, method)
     const units = participants.map((m) => ({ key: m.id, type: 'member', members: [m] }));
     const selected = participants.filter((m) => savedIds.has(m.id)).map((m) => m.id);
     const inputs = {};
-    selected.forEach((id) => { inputs[id] = method === 'by_share' ? savedShare[id] : savedAmt[id]; });
+    selected.forEach((id) => {
+      inputs[id] = (method === 'by_share' || method === 'by_people') ? savedShare[id] : savedAmt[id];
+    });
     return { units, selected, inputs };
   }
   const selected = []; const inputs = {};
@@ -398,6 +411,14 @@ export function reconstructEditSelection(participants, families, splits, method)
       if (ids.every((id) => savedIds.has(id))) {
         selected.push(u.key);
         if (method === 'by_share') inputs[u.key] = savedShare[ids[0]];
+        // by_people: a saved count above 1 is the user's own number and is kept.
+        // A saved 1 on a multi-member household cannot be told apart from the
+        // legacy default (every row used to store 1), so the headcount wins —
+        // that is what the expense was actually divided by.
+        else if (method === 'by_people') {
+          const saved = Number(savedShare[ids[0]]) || 0;
+          inputs[u.key] = saved > 1 ? saved : ids.length;
+        }
         else if (method === 'custom') inputs[u.key] = Math.round(ids.reduce((a, id) => a + savedAmt[id], 0) * 100) / 100;
       }
     }
@@ -407,7 +428,7 @@ export function reconstructEditSelection(participants, families, splits, method)
     const id = u.members[0].id;
     if (savedIds.has(id)) {
       selected.push(u.key);
-      if (method === 'by_share') inputs[u.key] = savedShare[id];
+      if (method === 'by_share' || method === 'by_people') inputs[u.key] = savedShare[id] || 1;
       else if (method === 'custom') inputs[u.key] = savedAmt[id];
     }
   });

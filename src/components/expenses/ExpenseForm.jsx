@@ -191,7 +191,15 @@ export default function ExpenseForm({ gatheringId, members, currentMember, expen
       selectedKeys.forEach((key) => {
         const u = units.find((x) => x.key === key);
         if (!u) return;
-        const share = form.split_method === 'by_share' ? (Number(inputs[key]) || 0) : 1;
+        // The row's count (shares, or people) is whatever the user typed; the
+        // saved share keeps it so reopening the expense reproduces the same
+        // distribution instead of falling back to the household size.
+        const typed = Number(inputs[key]);
+        const share = form.split_method === 'by_share'
+          ? (Number.isFinite(typed) && typed > 0 ? typed : 1)
+          : form.split_method === 'by_people'
+            ? (Number.isFinite(typed) && typed > 0 ? typed : u.members.length)
+            : 1;
         u.members.forEach((m) => {
           splitInputs.push({
             member_id: m.id,
