@@ -11,6 +11,7 @@ import DetailActionBar from '@/components/tt/DetailActionBar';
 import ExpenseGraphPanel from '@/components/expenses/ExpenseGraphPanel';
 import SettleGatheringBar from '@/components/expenses/SettleGatheringBar';
 import SettleUpList from '@/components/expenses/SettleUpList';
+import PairwiseDebtList from '@/components/expenses/PairwiseDebtList';
 import { useGathering } from '@/lib/gatheringContext';
 import { firstName } from '@/components/expenses/UnitIdentity';
 import { Button } from '@/components/ui/button';
@@ -48,7 +49,7 @@ export default function ExpenseRunningBalance() {
     </div>
   );
 
-  const { units, settle, baseCurrency, changeBaseCurrency, currencyOptions, ratesAvailable, ratesLoading, ratesAsOf, balanceFor, unitOf, currentMember, expenses, memberById, expenseInBase, displayFor, isManager } = d;
+  const { units, settle, pairwiseDebts, baseCurrency, changeBaseCurrency, currencyOptions, ratesAvailable, ratesLoading, ratesAsOf, balanceFor, unitOf, currentMember, expenses, memberById, expenseInBase, displayFor, isManager } = d;
 
   // A settle-up party is an expense UNIT (an individual, or a whole household),
   // drawn by the shared UnitFace so every list shows it the same way.
@@ -162,6 +163,25 @@ export default function ExpenseRunningBalance() {
               </button>
             );
           })}
+        </div>
+
+        {/* The individualised reading of those balances: every pair that owes
+            money, one row each (opposite directions already netted, but never
+            routed through a third party) — so "the Barons owe Emanuele", "the
+            Barons owe Nazila", "Nazila owes Emanuele" all show up on their own.
+            The section below turns the same money into the payment plan. */}
+        <div className="mt-4">
+          <h3 className="tt-label text-foreground/50 mb-2.5">{t('expenseBalance.whoOwesWhom')}</h3>
+          <div className="tt-card p-4">
+            {pairwiseDebts.length === 0 ? (
+              <p className="text-sm text-ink-deep/50">{t('expenseBalance.noDebts')}</p>
+            ) : (
+              <>
+                <p className="text-[0.6875rem] text-ink-deep/50 mb-2">{t('expenseBalance.whoOwesWhomHint')}</p>
+                <PairwiseDebtList debts={pairwiseDebts} currency={baseCurrency} />
+              </>
+            )}
+          </div>
         </div>
       </section>
 
