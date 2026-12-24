@@ -1612,6 +1612,11 @@ export const ptBR = {
     noSharedBody: '{name} não está em nenhuma divisão.',
     yourShare: 'sua cota {amount}',
     familyNote: 'Unidade familiar: {name} — os custos contam integralmente para cada membro.',
+    detailedTitle: 'Quem deve a quem',
+    detailedHint: 'A dívida direta de cada parte, antes da compensação do grupo.',
+    detailedEmpty: 'Nenhuma parte deve nada a outra no momento.',
+    suggestionTitle: 'Sugestão de acerto',
+    suggestionHint: 'O mesmo valor, reorganizado para fechar a viagem com o menor número de transferências.',
   },
 
   expenseDetail: {

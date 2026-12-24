@@ -452,6 +452,50 @@ export function settleUp(balances) {
   return txns;
 }
 
+// Direct debts between parties, BEFORE any group netting: for every expense,
+// each party carrying a share owes that share to the payer's party. Opposite
+// directions between the same two parties are netted, but an amount is never
+// routed through a third party — so every row answers "who owes whom, and how
+// much" (a household's debt to each person shows on its own line).
+// `unitKeyOfMember` maps a member id to its expense unit key. Amounts must
+// already be in the display currency. Returns [{ fromKey, toKey, amount }]
+// where amount > 0 means `fromKey` pays `toKey`, largest debt first.
+export function pairwiseUnitDebts(expenses, splits, unitKeyOfMember) {
+  const splitsByExpense = {};
+  (splits || []).forEach((s) => {
+    (splitsByExpense[s.expense_id] = splitsByExpense[s.expense_id] || []).push(s);
+  });
+  // Signed cents per ordered pair: + means the first party owes the second.
+  const net = {};
+  const add = (from, to, amount) => {
+    if (!from || !to || from === to) return;
+    const cents = Math.round(Number(amount || 0) * 100);
+    if (!cents) return;
+    net[`${from}|${to}`] = (net[`${from}|${to}`] || 0) + cents;
+  };
+  (expenses || []).forEach((e) => {
+    const payerKey = unitKeyOfMember[e.payer_member_id];
+    if (!payerKey) return;
+    (splitsByExpense[e.id] || []).forEach((s) => {
+      add(unitKeyOfMember[s.member_id], payerKey, s.amount);
+    });
+  });
+  const rows = [];
+  const seen = new Set();
+  Object.keys(net).forEach((key) => {
+    const [a, b] = key.split('|');
+    const pair = [a, b].sort().join('~');
+    if (seen.has(pair)) return;
+    seen.add(pair);
+    const diff = (net[`${a}|${b}`] || 0) - (net[`${b}|${a}`] || 0);
+    if (Math.abs(diff) < 1) return;
+    rows.push(diff > 0
+      ? { fromKey: a, toKey: b, amount: diff / 100 }
+      : { fromKey: b, toKey: a, amount: -diff / 100 });
+  });
+  return rows.sort((x, y) => y.amount - x.amount);
+}
+
 // Distinct accent color per journey type — used for tinted medallions and
 // graceful placeholder covers. Hex values render theme-aware via opacity tints.
 export const JOURNEY_TYPES = [

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useGathering } from '@/lib/gatheringContext';
-import { computeBalances, settleUp, COMMON_CURRENCIES } from '@/lib/gatheringHelpers';
+import { computeBalances, settleUp, pairwiseUnitDebts, COMMON_CURRENCIES } from '@/lib/gatheringHelpers';
 import { buildMemberUnits, unitMemberIdsOf } from '@/lib/familyUnits';
 import useGatheringFamilies from '@/hooks/useGatheringFamilies';
 import { useOfflineExpensesCache } from '@/lib/useOfflineSync';
@@ -225,6 +225,16 @@ export function useExpensesData() {
     amount: tx.amount,
   }));
 
+  // The DETAILED debt map: each pair of parties on its own, straight from the
+  // same ledger and the same base amounts the plan above uses — no netting
+  // through a third party. A party's rows here add up to its balance, so the
+  // two views never contradict each other.
+  const unitKeyByMember = {};
+  unitIndex.units.forEach((u) => u.members.forEach((m) => { unitKeyByMember[m.id] = u.key; }));
+  const pairwiseDebts = pairwiseUnitDebts(baseExpensesForBalances, baseSplitsForBalances, unitKeyByMember)
+    .map((r) => ({ from: unitIndex.byKey[r.fromKey], to: unitIndex.byKey[r.toKey], amount: r.amount }))
+    .filter((r) => r.from && r.to);
+
   const splitsByExpense = {};
   splits.forEach((s) => { (splitsByExpense[s.expense_id] = splitsByExpense[s.expense_id] || []).push(s); });
 
@@ -254,7 +264,7 @@ export function useExpensesData() {
     baseCurrency, changeBaseCurrency, currencyOptions,
     participantMembers, memberById, expenseById,
     expenseInBase, splitInBase, displayFor,
-    balances, settle, splitsByExpense, isManager, myDebts,
+    balances, settle, pairwiseDebts, splitsByExpense, isManager, myDebts,
     units: unitIndex.units,
     unitIdsOf, unitOf, familyNameFor, balanceFor,
   };

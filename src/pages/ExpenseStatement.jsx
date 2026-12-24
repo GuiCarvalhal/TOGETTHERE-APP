@@ -4,9 +4,12 @@ import { useExpensesData } from '@/hooks/useExpensesData';
 import { useI18n } from '@/lib/i18n';
 import { goBack } from '@/lib/goBack';
 import { isParticipant } from '@/lib/gatheringHelpers';
+import { useGathering } from '@/lib/gatheringContext';
 import MemberAvatar from '@/components/tt/MemberAvatar';
 import AvatarStack from '@/components/tt/AvatarStack';
 import { firstName } from '@/components/expenses/UnitIdentity';
+import PairwiseDebtList from '@/components/expenses/PairwiseDebtList';
+import SettleUpList from '@/components/expenses/SettleUpList';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Skeleton from '@/components/tt/Skeleton';
 import EmptyState from '@/components/tt/EmptyState';
@@ -17,6 +20,8 @@ export default function ExpenseStatement() {
   const { id, memberId } = useParams();
   const { t, fmt } = useI18n();
   const d = useExpensesData();
+  const { gathering } = useGathering();
+  const paymentsFinalized = Boolean(gathering?.settled_at);
   const [selectedMember, setSelectedMember] = useState(memberId || d.currentMember?.id || d.participantMembers[0]?.id || '');
 
   if (d.loading) return (
@@ -35,7 +40,7 @@ export default function ExpenseStatement() {
     </div>
   );
 
-  const { memberById, expenses, splits, baseCurrency, expenseInBase, splitInBase, unitIdsOf, familyNameFor, balanceFor, units, unitOf } = d;
+  const { memberById, expenses, splits, baseCurrency, expenseInBase, splitInBase, unitIdsOf, familyNameFor, balanceFor, units, unitOf, settle, pairwiseDebts } = d;
   // A statement is only truthful for somebody who sees every expense, so the
   // party picker belongs to the owner and admins. A member gets their own.
   const isManager = d.role === 'owner' || d.role === 'admin';
@@ -143,6 +148,42 @@ export default function ExpenseStatement() {
           <p className="text-[0.6875rem] text-ink-deep/45 truncate">{unitNames}</p>
         )}
       </section>
+
+      {/* Two views of the same money, in this order:
+          1) the DETAILED map — every pair of parties that owes money, each on its
+             own line, exactly as the ledger stands (a household's debt to each
+             person shows separately);
+          2) the SUGGESTION — those same debts netted so the trip closes with the
+             fewest transfers, which is what people actually pay. */}
+      <section>
+        <h3 className="tt-label text-foreground/50 mb-2.5">{t('expenseStatement.detailedTitle')}</h3>
+        <div className="tt-card p-4">
+          {pairwiseDebts.length === 0 ? (
+            <p className="text-sm text-ink-deep/50">{t('expenseStatement.detailedEmpty')}</p>
+          ) : (
+            <>
+              <p className="text-[0.6875rem] text-ink-deep/50 mb-2">{t('expenseStatement.detailedHint')}</p>
+              <PairwiseDebtList debts={pairwiseDebts} currency={baseCurrency} />
+            </>
+          )}
+        </div>
+      </section>
+
+      {settle.length > 0 && (
+        <section>
+          <h3 className="tt-label text-foreground/50 mb-2.5">{t('expenseStatement.suggestionTitle')}</h3>
+          <div className="tt-card p-4 space-y-2">
+            <p className="text-[0.6875rem] text-ink-deep/50">{t('expenseStatement.suggestionHint')}</p>
+            <SettleUpList
+              gatheringId={id}
+              settle={settle}
+              currentMember={d.currentMember}
+              paymentsFinalized={paymentsFinalized}
+              currency={baseCurrency}
+            />
+          </div>
+        </section>
+      )}
 
       <section>
         <h3 className="tt-label text-foreground/50 mb-2.5">{t('expenseStatement.paidBy', { name: displayName })}</h3>

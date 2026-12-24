@@ -1629,6 +1629,11 @@ export const en = {
     noSharedBody: "{name} isn't on any splits.",
     yourShare: 'your share {amount}',
     familyNote: 'Family unit: {name} — its costs count in full for each member.',
+    detailedTitle: 'Who owes whom',
+    detailedHint: "Each party's direct debt, before the group nets it out.",
+    detailedEmpty: 'No party owes another one right now.',
+    suggestionTitle: 'Settlement suggestion',
+    suggestionHint: 'The same money, routed so the trip closes with the fewest transfers.',
   },
 
   expenseDetail: {
