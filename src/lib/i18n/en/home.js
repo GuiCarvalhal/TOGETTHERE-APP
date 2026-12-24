@@ -15,7 +15,7 @@ export default {
     create: 'Create',
     created: 'Gathering created',
     couldNotCreate: 'Could not create gathering',
-  },,
+  },
 
   home: {
     groupTravel: 'Group travel & gatherings',
@@ -256,7 +256,7 @@ export default {
     importNoGatherings: 'No gatherings yet. Create one to file this reservation.',
     newGatheringTitle: 'New gathering',
     newGatheringHint: 'Just a name to start — you can add dates, places and a cover later.',
-  },,
+  },
 
   howItWorks: {
     label: 'How it works',
@@ -275,7 +275,7 @@ export default {
     pillar3Body: 'A concierge that reads your itinerary, the crew\'s diets and interests, and where you\'ll actually be — then suggests where to eat, what to do, and what to prep. It adapts before and during the trip.',
     pillar3Points: ['Phase-aware: before vs during', 'Real nearby places from Google', 'Prep tasks & good-to-know info'],
     startPlanning: 'Start planning',
-  },,
+  },
 
   joinGathering: {
     couldNotLoad: 'Could not load gathering',
@@ -291,7 +291,7 @@ export default {
     joinAsViewer: 'Join as Viewer',
     joinGathering: 'Join gathering',
     couldNotJoin: 'Could not join',
-  },,
+  },
 
   addToHomeScreen: {
     label: 'Install',
@@ -324,7 +324,7 @@ export default {
     notificationsBody: 'Adding the icon does not turn on notifications by itself. On iPhone, web push requires iOS 16.4 or later and opening TOGETTHERE as an app from the Home screen. On both systems, notifications depend on support built into TOGETTHERE and your permission.',
     back: 'Back',
     backToAccount: 'Back to account',
-  },,
+  },
 
   importedCount: { one: '{count} item added to the inbox', other: '{count} items added to the inbox' },
   importFailed: 'Could not import this booking',
@@ -355,11 +355,11 @@ export default {
     streamJourney: 'Journey',
     streamExpenses: 'Expenses',
     expensesIntro: 'Imported card and bank transactions wait here for review. Nothing becomes an expense until you confirm it.',
-  },,
+  },
 
   gatheringCard: {
     daysDuration: { one: '{count} day', other: '{count} days' },
-  },,
+  },
 
   recentlyDeleted: {
     title: 'Recently deleted',

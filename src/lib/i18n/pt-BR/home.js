@@ -15,7 +15,7 @@ export default {
     create: 'Criar',
     created: 'Gathering criado',
     couldNotCreate: 'Não foi possível criar o gathering',
-  },,
+  },
 
   home: {
     groupTravel: 'Viagens & Eventos',
@@ -244,7 +244,7 @@ export default {
     newGatheringTitle: 'Novo gathering',
     newGatheringHint: 'Só um nome para começar — você pode adicionar datas, lugares e capa depois.',
     importResolveFailed: 'Não foi possível resolver a reserva importada',
-  },,
+  },
 
   howItWorks: {
     label: 'Como funciona',
@@ -263,7 +263,7 @@ export default {
     pillar3Body: 'Um concierge que lê seu roteiro, as dietas e interesses do grupo, e onde vocês estarão de verdade — então sugere onde comer, o que fazer e o que preparar. Ele se adapta antes e durante a viagem.',
     pillar3Points: ['Ciente da fase: antes vs durante', 'Lugares reais próximos do Google', 'Tarefas de prep e informações úteis'],
     startPlanning: 'Começar a planejar',
-  },,
+  },
 
   joinGathering: {
     couldNotLoad: 'Não foi possível carregar o encontro',
@@ -279,7 +279,7 @@ export default {
     joinAsViewer: 'Entrar como Espectador',
     joinGathering: 'Entrar no encontro',
     couldNotJoin: 'Não foi possível entrar',
-  },,
+  },
 
   addToHomeScreen: {
     label: 'Instalar',
@@ -312,11 +312,11 @@ export default {
     notificationsBody: 'Adicionar o ícone não ativa notificações automaticamente. No iPhone, o push web exige iOS 16.4 ou superior e abrir o TOGETTHERE como aplicativo pela tela inicial. Nos dois sistemas, as notificações dependem de suporte implementado no TOGETTHERE e da permissão do usuário.',
     back: 'Voltar',
     backToAccount: 'Voltar para a conta',
-  },,
+  },
 
   gatheringCard: {
     daysDuration: { one: '{count} dia', other: '{count} dias' },
-  },,
+  },
 
   recentlyDeleted: {
     title: 'Excluídos recentemente',

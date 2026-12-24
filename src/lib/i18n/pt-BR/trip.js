@@ -60,5 +60,5 @@ export default {
     deleteConfirm: 'Excluir "{name}"?',
     deleteConfirmDesc: '"{name}" e todos os seus segmentos de roteiro, despesas, divisões, membros, tarefas, atividade e pedidos de entrada vão para Excluídos recentemente na Home. Restaure em até 30 dias; depois disso é removido permanentemente.',
     couldNotDelete: 'Não foi possível excluir o encontro',
-  },,
+  },
 };

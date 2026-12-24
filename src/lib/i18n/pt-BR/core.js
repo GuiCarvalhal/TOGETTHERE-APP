@@ -45,7 +45,7 @@ export default {
     addLabel: 'Adicionar {label}',
     notAllowed: 'Não permitido',
     notAllowedBody: 'Você não tem permissão para fazer isso aqui.',
-  },,
+  },
 
   auth: {
     tagline: 'Planejem juntos. Cheguem lá, juntos.',
@@ -93,14 +93,14 @@ export default {
     requestNewLink: 'Solicitar um novo link',
     incompleteLink: 'O link que você usou parece estar incompleto. Solicite um novo e-mail de redefinição de senha.',
     failedToReset: 'Falha ao redefinir a senha',
-  },,
+  },
 
   topbar: {
     openAccount: 'Configurações da conta',
     yourProfile: 'seu perfil',
     inbox: 'Caixa de entrada',
     inboxCount: 'Caixa de entrada, {count} aguardando',
-  },,
+  },
 
   tabs: {
     home: 'Início',
@@ -109,7 +109,7 @@ export default {
     expenses: 'Despesas',
     members: 'Membros',
     sections: 'Seções do encontro',
-  },,
+  },
 
   toolbar: {
     scopeLabel: 'Escopo de visualização',
@@ -132,7 +132,7 @@ export default {
     showFilters: 'Mostrar filtros',
     hideFilters: 'Ocultar filtros',
     add: 'Adicionar',
-  },,
+  },
 
   journeyTypes: {
     flight: 'Voo',
@@ -143,7 +143,7 @@ export default {
     cruise: 'Cruzeiro',
     main_event: 'Evento Principal',
     other: 'Outro',
-  },,
+  },
 
   expenseCategories: {
     food: 'Comida & Bebida',
@@ -151,14 +151,14 @@ export default {
     transport: 'Transporte',
     activities: 'Atividades',
     other: 'Outro',
-  },,
+  },
 
   roles: {
     owner: 'Organizador',
     admin: 'Administrador',
     member: 'Membro',
     viewer: 'Espectador',
-  },,
+  },
 
   connectivity: {
     offline: 'Offline',
@@ -166,7 +166,7 @@ export default {
     savingUnavailable: 'Salvamento indisponível',
     savingUnavailableShort: 'Salvar',
     savingUnavailableTitle: 'Salvamento offline indisponível — dados em cache podem estar incompletos',
-  },,
+  },
 
   offline: {
     title: 'TOGETTHERE — Itens salvos offline',
@@ -203,7 +203,7 @@ export default {
     cacheUnavailableBody: 'Não foi possível ler os dados salvos deste dispositivo. Pode ser um problema temporário de armazenamento.',
     unscheduled: 'Sem data',
     attendees: 'Participantes: {names}',
-  },,
+  },
 
   gatheringStatus: {
     planning: 'Planejando',
@@ -212,27 +212,27 @@ export default {
     inDays: 'Em {count} dias',
     inProgress: 'Em andamento',
     completed: 'Concluído',
-  },,
+  },
 
   languageSelector: {
     label: 'Idioma',
     english: 'English',
     portugues: 'Português (Brasil)',
-  },,
+  },
 
   splitMethods: {
     equal: 'Igual',
     by_people: 'Partes',
     by_share: 'Cotas',
     custom: 'Valor',
-  },,
+  },
 
   splitMethodsShort: {
     equal: 'Igual',
     by_people: 'Partes',
     by_share: 'Cotas',
     custom: 'Valor',
-  },,
+  },
 
   cuisine: {
     italian: 'Italiana', japanese: 'Japonesa', mexican: 'Mexicana', thai: 'Tailandesa',
@@ -241,12 +241,12 @@ export default {
     seafood: 'Frutos do mar', steakhouse: 'Steakhouse', bbq: 'Churrasco', street_food: 'Comida de rua',
     bakery_desserts: 'Padaria/Sobremesas', middle_eastern: 'Oriente Médio',
     spanish_tapas: 'Espanhola/Tapas', american: 'Americana',
-  },,
+  },
 
   inviteShare: {
     share: 'Compartilhar convite',
     whatsapp: 'WhatsApp',
     text: 'Entre em {name} no TOGETTHERE',
     copied: 'Link do convite copiado.',
-  },,
+  },
 };

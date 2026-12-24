@@ -45,7 +45,7 @@ export default {
     addLabel: 'Add {label}',
     notAllowed: 'Not allowed',
     notAllowedBody: "You don't have permission to do this here.",
-  },,
+  },
 
   auth: {
     // Login
@@ -97,14 +97,14 @@ export default {
     requestNewLink: 'Request a new link',
     incompleteLink: 'The link you used appears to be incomplete. Please request a new password reset email.',
     failedToReset: 'Failed to reset password',
-  },,
+  },
 
   topbar: {
     openAccount: 'Account settings',
     yourProfile: 'your profile',
     inbox: 'Inbox',
     inboxCount: 'Inbox, {count} waiting',
-  },,
+  },
 
   tabs: {
     home: 'Home',
@@ -113,7 +113,7 @@ export default {
     expenses: 'Expenses',
     members: 'Members',
     sections: 'Gathering sections',
-  },,
+  },
 
   toolbar: {
     scopeLabel: 'View scope',
@@ -136,7 +136,7 @@ export default {
     showFilters: 'Show filters',
     hideFilters: 'Hide filters',
     add: 'Add',
-  },,
+  },
 
   journeyTypes: {
     hotel: 'Stay',
@@ -147,7 +147,7 @@ export default {
     train: 'Train',
     cruise: 'Cruise',
     other: 'Other',
-  },,
+  },
 
   expenseCategories: {
     food: 'Food & Drink',
@@ -155,14 +155,14 @@ export default {
     transport: 'Transport',
     lodging: 'Lodging',
     other: 'Other',
-  },,
+  },
 
   roles: {
     owner: 'Owner',
     admin: 'Admin',
     member: 'Member',
     viewer: 'Viewer',
-  },,
+  },
 
   connectivity: {
     offline: 'Offline',
@@ -170,7 +170,7 @@ export default {
     savingUnavailable: 'Saving unavailable',
     savingUnavailableShort: 'Save',
     savingUnavailableTitle: 'Offline saving unavailable — cached data may be incomplete',
-  },,
+  },
 
   offline: {
     title: 'TOGETTHERE — Offline Saved Items',
@@ -207,7 +207,7 @@ export default {
     cacheUnavailableBody: 'Could not read saved data from this device. This may be a temporary storage issue.',
     unscheduled: 'Unscheduled',
     attendees: 'Attendees: {names}',
-  },,
+  },
 
   gatheringStatus: {
     planning: 'Planning',
@@ -216,27 +216,27 @@ export default {
     inDays: 'In {count} days',
     inProgress: 'In progress',
     completed: 'Completed',
-  },,
+  },
 
   languageSelector: {
     label: 'Language',
     english: 'English',
     portugues: 'Português (Brasil)',
-  },,
+  },
 
   splitMethods: {
     equal: 'Equally',
     by_people: 'Parts',
     by_share: 'Shares',
     custom: 'Amount',
-  },,
+  },
 
   splitMethodsShort: {
     equal: 'Equally',
     by_people: 'Parts',
     by_share: 'Shares',
     custom: 'Amount',
-  },,
+  },
 
   cuisine: {
     italian: 'Italian', japanese: 'Japanese', mexican: 'Mexican', thai: 'Thai',
@@ -245,12 +245,12 @@ export default {
     seafood: 'Seafood', steakhouse: 'Steakhouse', bbq: 'BBQ', street_food: 'Street food',
     bakery_desserts: 'Bakery/Desserts', middle_eastern: 'Middle Eastern',
     spanish_tapas: 'Spanish/Tapas', american: 'American',
-  },,
+  },
 
   inviteShare: {
     share: 'Share invite',
     whatsapp: 'WhatsApp',
     text: 'Join {name} on TOGETTHERE',
     copied: 'Invite link copied.',
-  },,
+  },
 };

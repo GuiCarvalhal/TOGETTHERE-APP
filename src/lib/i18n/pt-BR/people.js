@@ -28,7 +28,7 @@ export default {
     beenThereLabel: 'Amigos que já estiveram',
     beenThere: { one: '{count} pessoa já esteve lá', other: '{count} pessoas já estiveram lá' },
     beenThereEmpty: 'Ninguém que viajou com você esteve lá ainda',
-  },,
+  },
 
   passport: {
     label: 'Passaporte',
@@ -59,7 +59,7 @@ export default {
     loadFailed: 'Não foi possível carregar seu passaporte.',
     saveFailed: 'Não foi possível atualizar seu passaporte.',
     retry: 'Tentar novamente',
-  },,
+  },
 
   friends: {
     boxTitle: 'Meus amigos',
@@ -111,7 +111,7 @@ export default {
     removed: '{name} removido dos seus amigos',
     removeFailed: 'Não foi possível remover este amigo',
     loadFailed: 'Não foi possível carregar seus amigos.',
-  },,
+  },
 
   badges: {
     title: 'Comunidade e Conquistas',
@@ -166,7 +166,7 @@ export default {
       actions: { one: 'ação', other: 'ações' },
       details: { one: 'detalhe do perfil', other: 'detalhes do perfil' },
     },
-  },,
+  },
 
   members: {
     noMembersRole: 'Nenhum membro com este papel',
@@ -202,22 +202,22 @@ export default {
     pastAlreadyMember: '{name} já está neste encontro',
     pastAddFailed: 'Não foi possível adicionar {name}',
     pastNoPermission: 'Seu papel neste encontro não permite adicionar membros.',
-  },,
+  },
 
   profile: {
     profileUnavailable: 'Perfil indisponível',
     couldNotLoad: 'Não foi possível carregar o perfil',
-  },,
+  },
 
   memberRow: {
     unnamedMember: 'Membro sem nome',
-  },,
+  },
 
   memberDetails: {
     unnamedMember: 'Membro sem nome',
     interests: 'Interesses',
     noAdditionalDetails: 'Sem detalhes adicionais armazenados.',
-  },,
+  },
 
   memberSheet: {
     arrival: 'Chegada',
@@ -226,7 +226,7 @@ export default {
     role: 'Papel',
     viewFullProfile: 'Ver perfil completo',
     removeFromGathering: 'Remover do encontro',
-  },,
+  },
 
   profileEdit: {
     displayName: 'Nome de exibição',
@@ -251,7 +251,7 @@ export default {
     rotateRight: 'Girar para a direita',
     photoInvalid: 'Escolha um arquivo de imagem',
     photoTooLarge: 'Imagem muito grande (máx 15 MB)',
-  },,
+  },
 
   profileView: {
     about: 'Sobre',
@@ -264,7 +264,7 @@ export default {
     member: 'Membro',
     limitedProfile: 'Perfil limitado',
     limitedProfileBody: 'Você está vendo um perfil limitado. Perfis completos são visíveis para participantes deste encontro.',
-  },,
+  },
 
   family: {
     addMembers: 'Adicionar membros das suas viagens',
@@ -274,7 +274,7 @@ export default {
     noCandidates: 'Ninguém dos seus gatherings para adicionar ainda.',
     everyoneAdded: 'Todo mundo que você conhece já está na sua família.',
     inAnotherFamily: 'Já está em {name}',
-  },,
+  },
 
   interests: {
     hiking: 'Trilhas', beaches: 'Praias', museums: 'Museus', nightlife: 'Vida noturna',
@@ -284,5 +284,5 @@ export default {
     road_trips: 'Viagens de carro', festivals: 'Festivais', art: 'Arte',
     architecture: 'Arquitetura', wine: 'Vinho', family_friendly: 'Familiar',
     adventure: 'Aventura',
-  },,
+  },
 };

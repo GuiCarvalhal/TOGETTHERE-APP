@@ -34,7 +34,7 @@ export default {
     extEmptyBody: 'Os trechos da lista ganham uma extensão detalhada aqui.',
     inboxCtaTitle: 'Reservas entram pela caixa do itinerário',
     inboxCtaBody: 'E-mail, PDF ou print — importe uma vez e envie para qualquer gathering.',
-  },,
+  },
 
   inspiration: {
     title: 'Ideias do grupo',
@@ -127,7 +127,7 @@ export default {
     nearStop: '{distance} de {title}',
     removeTitle: 'Remover esta ideia?',
     removeBody: '"{title}" sai da caixa de ideias do grupo. O que já foi enviado ao roteiro continua lá.',
-  },,
+  },
 
   importEmail: {
     title: 'Importar reserva',
@@ -159,7 +159,7 @@ export default {
     limitationTitle: 'Como funciona',
     limitationBody: 'O TOGETTHERE não se conecta automaticamente às suas contas. O conteúdo é processado apenas nesta tela para montar o rascunho, e vira item somente quando você salva.',
     flightManualHint: 'Para voos, toque em "Inserir manualmente" para editar os dados extraídos.',
-  },,
+  },
 
   inbox: {
     title: 'Caixa de entrada',
@@ -204,7 +204,7 @@ export default {
     streamJourney: 'Roteiro',
     streamExpenses: 'Despesas',
     expensesIntro: 'Transações importadas de cartão e banco esperam aqui para revisão. Nada vira despesa sem a sua confirmação.',
-  },,
+  },
 
   agent: {
     notAvailable: 'O agente não está disponível para espectadores',
@@ -251,7 +251,7 @@ export default {
     showFullTrip: 'Viagem toda',
     dayPicks: 'Escolhas deste dia',
     dayPicksFits: 'Se encaixa nas lacunas do plano de {date}{items}',
-  },,
+  },
 
   journeyDetail: {
     move: 'Mover',
@@ -294,7 +294,7 @@ export default {
     checkIn: 'Check-in',
     checkOut: 'Check-out',
     allDay: 'O dia todo',
-  },,
+  },
 
   journeyForm: {
     addSegment: 'Adicionar um segmento',
@@ -342,7 +342,7 @@ export default {
     missingOrigin: 'uma origem',
     missingDestination: 'um destino',
     pleaseAdd: 'Por favor adicione {items}.',
-  },,
+  },
 
   flightEditor: {
     findFlight: 'Encontrar um voo',
@@ -381,7 +381,7 @@ export default {
     overnightSuffix: '+{count} dia',
     overnightSuffix_other: '+{count} dias',
     duration: 'duração',
-  },,
+  },
 
   flightStatus: {
     flightStatus: 'Status do voo',
@@ -430,18 +430,18 @@ export default {
       delayed: 'Atrasado',
       cancelled: 'Cancelado',
     },
-  },,
+  },
 
   journeyCard: {
     allDay: 'O dia todo',
     checkIn: 'Check-in',
     checkOut: 'Check-out',
     noOneJoined: 'Ninguém entrou ainda',
-  },,
+  },
 
   participantPicker: {
     youSuffix: '(você)',
-  },,
+  },
 
   optionalFields: {
     notes: 'Notas',
@@ -451,7 +451,7 @@ export default {
     whoJoiningNote: 'Apenas membros do encontro podem ser adicionados. Você está incluído por padrão.',
     uploadFailed: 'Falha no envio',
     uploadFailedDesc: 'Não foi possível enviar o arquivo.',
-  },,
+  },
 
   detailActionBar: {
     backToJourney: 'Voltar ao roteiro',
@@ -459,15 +459,15 @@ export default {
     openGathering: 'Abrir encontro',
     edit: 'Editar',
     delete: 'Excluir',
-  },,
+  },
 
   agentPlaceCard: {
     addToJourney: 'Adicionar ao roteiro',
-  },,
+  },
 
   placeAutocomplete: {
     resolveFailed: 'Não foi possível obter os detalhes do lugar. Tente selecionar novamente.',
-  },,
+  },
 
   dayMap: {
     day: 'Dia {n}',
@@ -502,7 +502,7 @@ export default {
     clockPlaceHint: 'cada item mostra o horário local',
     itemLocalTime: 'Horário local: {time}',
     now: 'Agora',
-  },,
+  },
 
   voteDeadline: {
     set: 'Prazo da votação',
@@ -518,5 +518,5 @@ export default {
     clear: 'Remover prazo',
     saved: 'Prazo salvo.',
     removed: 'Prazo removido.',
-  },,
+  },
 };

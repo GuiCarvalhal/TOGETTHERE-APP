@@ -28,7 +28,7 @@ export default {
     addExpense: 'Add expense',
     settled: 'Settled',
     paidBy: 'Paid by {name}',
-  },,
+  },
 
   finance: {
     title: 'Banks & cards',
@@ -136,7 +136,7 @@ export default {
     reviewPendingTitle: 'To review: {count}',
     reviewPendingBody: 'Review the imported rows and turn the ones that belong to a trip into expenses.',
     reviewPendingAction: 'Review pending',
-  },,
+  },
 
   expenseForm: {
     editExpense: 'Edit expense',
@@ -166,7 +166,7 @@ export default {
     customMismatch: 'Custom split amounts must add up to the total.',
     legacyWarning: "This expense can't be edited yet",
     legacyWarningBody: 'It includes {names} as a payer or split member, who is now a Viewer and can\'t be part of expenses. Ask the owner to change their role back to Member first, or cancel to keep this expense unchanged.',
-  },,
+  },
 
   expenseGraph: {
     unknown: 'Unknown',
@@ -182,7 +182,7 @@ export default {
     byCategory: 'By category',
     ratesUnavailableMixed: 'Rates unavailable for some currencies — showing original amounts per currency.',
     pctOfTotal: '{pct}% of total',
-  },,
+  },
 
   expenseBalance: {
     runningBalance: 'Running Balance',
@@ -213,7 +213,7 @@ export default {
     markReceived: 'Received',
     undoReceived: 'Undo',
     receivedOn: 'Received {date}',
-  },,
+  },
 
   expenseStatement: {
     statement: 'Statement',
@@ -232,7 +232,7 @@ export default {
     noSharedBody: "{name} isn't on any splits.",
     yourShare: 'your share {amount}',
     familyNote: 'Family unit: {name} — its costs count in full for each member.',
-  },,
+  },
 
   expenseDetail: {
     amount: 'Amount',
@@ -249,7 +249,7 @@ export default {
     notFound: 'This expense is gone',
     notFoundBody: 'It may have been deleted. Check Recently deleted on the expenses page.',
     deleteFailed: 'Could not delete this expense',
-  },,
+  },
 
   expenseCard: {
     participationPeople: { one: '{count} person', other: '{count} people' },
@@ -260,5 +260,5 @@ export default {
     split: 'Split',
     splitSuffix: 'Split {method}',
     noOneSplit: 'No one split yet',
-  },,
+  },
 };

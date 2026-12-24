@@ -60,5 +60,5 @@ export default {
     deleteConfirm: 'Delete "{name}"?',
     deleteConfirmDesc: '"{name}" and all of its journey segments, expenses, splits, members, tasks, activity, and join requests move to Recently deleted on Home. Restore it within 30 days, after which it is removed permanently.',
     couldNotDelete: 'Could not delete gathering',
-  },,
+  },
 };

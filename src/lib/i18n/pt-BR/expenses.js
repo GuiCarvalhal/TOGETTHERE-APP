@@ -28,7 +28,7 @@ export default {
     addExpense: 'Adicionar despesa',
     settled: 'Acertada',
     paidBy: 'Pago por {name}',
-  },,
+  },
 
   finance: {
     title: 'Bancos e cartões',
@@ -136,7 +136,7 @@ export default {
     reviewPendingTitle: 'A revisar: {count}',
     reviewPendingBody: 'Revise as linhas importadas e transforme as que pertencem a uma viagem em despesas.',
     reviewPendingAction: 'Revisar pendentes',
-  },,
+  },
 
   expenseForm: {
     editExpense: 'Editar despesa',
@@ -166,7 +166,7 @@ export default {
     customMismatch: 'Os valores da divisão personalizada devem somar o total.',
     legacyWarning: 'Esta despesa não pode ser editada ainda',
     legacyWarningBody: 'Ela inclui {names} como pagador ou membro da divisão, que agora é Espectador e não pode fazer parte de despesas. Peça ao organizador para mudar o papel de volta para Membro, ou cancele para manter esta despesa inalterada.',
-  },,
+  },
 
   expenseGraph: {
     unknown: 'Desconhecido',
@@ -182,7 +182,7 @@ export default {
     byCategory: 'Por categoria',
     ratesUnavailableMixed: 'Taxas indisponíveis para algumas moedas — mostrando valores originais por moeda.',
     pctOfTotal: '{pct}% do total',
-  },,
+  },
 
   expenseBalance: {
     runningBalance: 'Saldo acumulado',
@@ -213,7 +213,7 @@ export default {
     markReceived: 'Recebi',
     undoReceived: 'Desfazer',
     receivedOn: 'Recebido em {date}',
-  },,
+  },
 
   expenseStatement: {
     statement: 'Extrato',
@@ -232,7 +232,7 @@ export default {
     noSharedBody: '{name} não está em nenhuma divisão.',
     yourShare: 'sua cota {amount}',
     familyNote: 'Unidade familiar: {name} — os custos contam integralmente para cada membro.',
-  },,
+  },
 
   expenseDetail: {
     amount: 'Valor',
@@ -249,7 +249,7 @@ export default {
     notFound: 'Esta despesa não existe mais',
     notFoundBody: 'Ela pode ter sido excluída. Veja Recentemente excluídas na página de despesas.',
     deleteFailed: 'Não foi possível excluir esta despesa',
-  },,
+  },
 
   expenseCard: {
     participationPeople: { one: '{count} pessoa', other: '{count} pessoas' },
@@ -260,5 +260,5 @@ export default {
     split: 'Divisão',
     splitSuffix: 'Divisão {method}',
     noOneSplit: 'Ninguém dividiu ainda',
-  },,
+  },
 };

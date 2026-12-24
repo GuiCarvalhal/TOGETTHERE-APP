@@ -34,7 +34,7 @@ export default {
     extEmptyBody: 'Segments in the list get a detailed extension here.',
     inboxCtaTitle: 'Bookings import into the journey inbox',
     inboxCtaBody: 'Email, PDF or screenshot — import once and file it into any gathering.',
-  },,
+  },
 
   inspiration: {
     title: 'Group ideas',
@@ -127,7 +127,7 @@ export default {
     nearStop: '{distance} from {title}',
     removeTitle: 'Remove this idea?',
     removeBody: '"{title}" leaves the group inbox. Anything already sent to the itinerary stays there.',
-  },,
+  },
 
   importEmail: {
     title: 'Import booking',
@@ -159,7 +159,7 @@ export default {
     limitationTitle: 'How this works',
     limitationBody: 'TOGETTHERE does not auto-connect to your accounts. Content is processed only on this page to build a draft, and becomes an item only after you save.',
     flightManualHint: 'For flights, tap "Enter manually instead" to edit the extracted details.',
-  },,
+  },
 
   inbox: {
   title: 'Inbox',
@@ -174,7 +174,7 @@ export default {
   importPastePlaceholder: 'Paste the confirmation email here…',
   importAction: 'Import reservation',
   importing: 'Importing…',
-  imported: 'Import finished',,
+  imported: 'Import finished',
 
   agent: {
     notAvailable: "Agent isn't available to viewers",
@@ -221,7 +221,7 @@ export default {
     showFullTrip: 'Full trip',
     dayPicks: 'Picks for this day',
     dayPicksFits: 'Fits the gaps in the plan for {date}{items}',
-  },,
+  },
 
   journeyDetail: {
     move: 'Move',
@@ -264,7 +264,7 @@ export default {
     checkIn: 'Check-in',
     checkOut: 'Check-out',
     allDay: 'All day',
-  },,
+  },
 
   journeyForm: {
     addSegment: 'Add a segment',
@@ -312,7 +312,7 @@ export default {
     missingOrigin: 'an origin',
     missingDestination: 'a destination',
     pleaseAdd: 'Please add {items}.',
-  },,
+  },
 
   flightEditor: {
     findFlight: 'Find a flight',
@@ -351,7 +351,7 @@ export default {
     overnightSuffix: '+{count} day',
     overnightSuffix_other: '+{count} days',
     duration: 'duration',
-  },,
+  },
 
   flightStatus: {
     flightStatus: 'Flight status',
@@ -401,18 +401,18 @@ export default {
       delayed: 'Delayed',
       cancelled: 'Cancelled',
     },
-  },,
+  },
 
   journeyCard: {
     allDay: 'All day',
     checkIn: 'Check-in',
     checkOut: 'Check-out',
     noOneJoined: 'No one joined yet',
-  },,
+  },
 
   participantPicker: {
     youSuffix: '(you)',
-  },,
+  },
 
   optionalFields: {
     notes: 'Notes',
@@ -422,7 +422,7 @@ export default {
     whoJoiningNote: "Only gathering members can be added. You're included by default.",
     uploadFailed: 'Upload failed',
     uploadFailedDesc: 'Could not upload the file.',
-  },,
+  },
 
   detailActionBar: {
     backToJourney: 'Back to journey',
@@ -430,15 +430,15 @@ export default {
     openGathering: 'Open gathering',
     edit: 'Edit',
     delete: 'Delete',
-  },,
+  },
 
   agentPlaceCard: {
     addToJourney: 'Add to journey',
-  },,
+  },
 
   placeAutocomplete: {
     resolveFailed: 'Couldn\'t get the place details. Try selecting it again.',
-  },,
+  },
 
   dayMap: {
     day: 'Day {n}',
@@ -473,7 +473,7 @@ export default {
     clockPlaceHint: 'each item shows its local time',
     itemLocalTime: 'Event local time: {time}',
     now: 'Now',
-  },,
+  },
 
   voteDeadline: {
     set: 'Voting deadline',
@@ -489,5 +489,5 @@ export default {
     clear: 'Clear deadline',
     saved: 'Deadline saved.',
     removed: 'Deadline removed.',
-  },,
+  },
 };

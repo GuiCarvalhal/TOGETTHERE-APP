@@ -28,7 +28,7 @@ export default {
     beenThereLabel: 'Friends who have been',
     beenThere: { one: '{count} person has been there', other: '{count} people have been there' },
     beenThereEmpty: 'Nobody you travelled with has been yet',
-  },,
+  },
 
   passport: {
     label: 'Passport',
@@ -59,7 +59,7 @@ export default {
     loadFailed: 'Could not load your passport.',
     saveFailed: 'Could not update your passport.',
     retry: 'Try again',
-  },,
+  },
 
   friends: {
     boxTitle: 'My Friends',
@@ -111,7 +111,7 @@ export default {
     removed: '{name} removed from your friends',
     removeFailed: 'Could not remove this friend',
     loadFailed: 'Could not load your friends.',
-  },,
+  },
 
   badges: {
     title: 'Community & Awards',
@@ -166,7 +166,7 @@ export default {
       actions: { one: 'action', other: 'actions' },
       details: { one: 'profile detail', other: 'profile details' },
     },
-  },,
+  },
 
   members: {
     noMembersRole: 'No members with this role',
@@ -202,22 +202,22 @@ export default {
     pastAlreadyMember: '{name} is already in this gathering',
     pastAddFailed: 'Could not add {name}',
     pastNoPermission: 'Your role in this gathering cannot add members.',
-  },,
+  },
 
   profile: {
     profileUnavailable: 'Profile unavailable',
     couldNotLoad: 'Could not load profile',
-  },,
+  },
 
   memberRow: {
     unnamedMember: 'Unnamed member',
-  },,
+  },
 
   memberDetails: {
     unnamedMember: 'Unnamed member',
     interests: 'Interests',
     noAdditionalDetails: 'No additional details stored.',
-  },,
+  },
 
   memberSheet: {
     arrival: 'Arrival',
@@ -226,7 +226,7 @@ export default {
     role: 'Role',
     viewFullProfile: 'View full profile',
     removeFromGathering: 'Remove from gathering',
-  },,
+  },
 
   profileEdit: {
     displayName: 'Display name',
@@ -251,7 +251,7 @@ export default {
     rotateRight: 'Rotate right',
     photoInvalid: 'Please choose an image file',
     photoTooLarge: 'Image is too large (max 15 MB)',
-  },,
+  },
 
   profileView: {
     about: 'About',
@@ -264,7 +264,7 @@ export default {
     member: 'Member',
     limitedProfile: 'Limited profile',
     limitedProfileBody: "You're seeing a limited profile. Full profiles are visible to participants of this gathering.",
-  },,
+  },
 
   family: {
     addMembers: 'Add members from your trips',
@@ -274,7 +274,7 @@ export default {
     noCandidates: 'Nobody from your gatherings to add yet.',
     everyoneAdded: 'Everyone you know is already in your family.',
     inAnotherFamily: 'Already in {name}',
-  },,
+  },
 
   interests: {
     hiking: 'Hiking', beaches: 'Beaches', museums: 'Museums', nightlife: 'Nightlife',
@@ -284,5 +284,5 @@ export default {
     road_trips: 'Road trips', festivals: 'Festivals', art: 'Art',
     architecture: 'Architecture', wine: 'Wine', family_friendly: 'Family-friendly',
     adventure: 'Adventure',
-  },,
+  },
 };

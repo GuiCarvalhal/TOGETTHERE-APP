@@ -1,5 +1,5 @@
 // English dictionary, assembled from the domain modules beside it. Keys are
-// merged in one flat object, so every surface keeps reading `t('ns.key')`.
+// merged into one flat object, so every surface keeps reading t('ns.key').
 import core from './core';
 import home from './home';
 import journey from './journey';
