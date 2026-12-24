@@ -236,12 +236,20 @@ export function buildSplitUnits(participants, families = []) {
   const usedUids = new Set();
   const index = (m) => participants.findIndex((p) => p.id === m.id);
   const famUnits = families
-    .map((f) => ({
-      f,
-      members: participants.filter(
-        (m) => m.user_id && ((f.memberUserIds || []).includes(m.user_id) || f.owner_user_id === m.user_id)
-      ),
-    }))
+    .map((f) => {
+      // Membership is the family's OWN list. The person who CREATED the family
+      // is not automatically part of the household: absorbing them would merge
+      // their balance into the family's, so one party would silently disappear
+      // from the settle-up plan. The creator is only assumed to be a member for
+      // legacy rows that carry no member list at all.
+      const listed = (f.memberUserIds || []).filter(Boolean);
+      return {
+        f,
+        members: participants.filter(
+          (m) => m.user_id && (listed.length ? listed.includes(m.user_id) : f.owner_user_id === m.user_id)
+        ),
+      };
+    })
     .filter((u) => u.members.length >= 2)
     .sort((a, b) => index(a.members[0]) - index(b.members[0]));
   const units = [];

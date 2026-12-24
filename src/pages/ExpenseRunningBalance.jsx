@@ -11,7 +11,6 @@ import DetailActionBar from '@/components/tt/DetailActionBar';
 import ExpenseGraphPanel from '@/components/expenses/ExpenseGraphPanel';
 import SettleGatheringBar from '@/components/expenses/SettleGatheringBar';
 import SettleUpList from '@/components/expenses/SettleUpList';
-import UnitFace from '@/components/expenses/UnitFace';
 import { useGathering } from '@/lib/gatheringContext';
 import { firstName } from '@/components/expenses/UnitIdentity';
 import { Button } from '@/components/ui/button';
@@ -49,7 +48,7 @@ export default function ExpenseRunningBalance() {
     </div>
   );
 
-  const { units, settle, baseCurrency, changeBaseCurrency, currencyOptions, ratesAvailable, ratesLoading, ratesAsOf, balanceFor, unitOf, currentMember, expenses, memberById, expenseInBase, displayFor, isManager, myDebts } = d;
+  const { units, settle, baseCurrency, changeBaseCurrency, currencyOptions, ratesAvailable, ratesLoading, ratesAsOf, balanceFor, unitOf, currentMember, expenses, memberById, expenseInBase, displayFor, isManager } = d;
 
   // A settle-up party is an expense UNIT (an individual, or a whole household),
   // drawn by the shared UnitFace so every list shows it the same way.
@@ -117,46 +116,19 @@ export default function ExpenseRunningBalance() {
           (<><AlertTriangle className="w-3 h-3" /> {t('expenseBalance.ratesUnavailable')}</>)}
       </p>
 
-      {/* A member sees the expenses they are involved in, never the trip's whole
-          ledger, so the group's balance grid and settle-up belong to the owner
-          and admins only. A member gets their own pairwise debts below. */}
-      {!isManager && (
-        <section>
-          <h3 className="tt-label text-foreground/50 mb-2.5">{t('expenseBalance.youSettleWith')}</h3>
-          <div className="tt-card p-4 space-y-3">
-            <p className="text-sm text-ink-deep/60">
-              {t('expenses.yourBalance')}:{' '}
-              <span className="font-semibold text-ink-deep">
-                {fmt.formatCurrency(currentMember ? balanceFor(currentMember.id) : 0, baseCurrency)}
-              </span>
-            </p>
-            {myDebts.length === 0 ? (
-              <p className="text-sm text-ink-deep/50">{t('expenseBalance.youAreEven')}</p>
-            ) : myDebts.map((debt) => {
-              const label = debt.unit?.type === 'family'
-                ? debt.unit.name
-                : (debt.unit?.members?.[0]?.full_name || '—');
-              return (
-                <div key={debt.unit.key} className="flex items-center gap-2 sm:gap-3 min-w-0">
-                  <UnitFace unit={debt.unit} />
-                  <div className="min-w-0">
-                    <p className="text-sm text-ink-deep font-medium truncate">{label}</p>
-                    <p className="text-[0.6875rem] text-ink-deep/50 truncate">
-                      {debt.amount > 0 ? t('expenseBalance.debtOwedToMe') : t('expenseBalance.debtIOwe')}
-                    </p>
-                  </div>
-                  <span className="ml-auto font-display text-base font-bold text-terra-deep shrink-0">
-                    {fmt.formatCurrency(Math.abs(debt.amount), baseCurrency)}
-                  </span>
-                </div>
-              );
-            })}
-            <p className="text-[0.6875rem] text-ink-deep/45 pt-2 border-t border-ink-charcoal/15">{t('expenseBalance.onlyInvolved')}</p>
-          </div>
-        </section>
+      {/* ONE plan for everybody. The balances and the settle-up legs below are
+          computed from the trip's whole ledger for every role, so a member and
+          the owner read exactly the same numbers and the same simplified
+          transfers — nobody sees a different split of the same debt. */}
+      {currentMember && (
+        <p className="text-sm text-ink-deep/60">
+          {t('expenses.yourBalance')}:{' '}
+          <span className="font-semibold text-ink-deep">
+            {fmt.formatCurrency(balanceFor(currentMember.id), baseCurrency)}
+          </span>
+        </p>
       )}
 
-      {isManager && (
       <section>
         <h3 className="tt-label text-foreground/50 mb-2.5">{t('expenseBalance.balances')}</h3>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -166,6 +138,9 @@ export default function ExpenseRunningBalance() {
           {units.map((u) => {
             const rep = u.members[0];
             const isFamily = u.type === 'family';
+            // A statement is built from the expenses the reader may see, so only
+            // the owner/admins (and a person's own party) can open one.
+            const canOpen = isManager || u.members.some((m) => m.id === currentMember?.id);
             const names = u.members.map(firstName).filter(Boolean).join(', ');
             const bal = balanceFor(rep.id) || 0;
             const positive = bal > 0.01;
@@ -173,8 +148,8 @@ export default function ExpenseRunningBalance() {
             return (
               <button
                 key={u.key}
-                onClick={() => navigate(`/gathering/${id}/expenses/statement/${rep.id}`)}
-                className="tt-card p-3.5 flex items-center gap-3 text-left hover:border-terra/30 transition-colors"
+                onClick={canOpen ? () => navigate(`/gathering/${id}/expenses/statement/${rep.id}`) : undefined}
+                className={`tt-card p-3.5 flex items-center gap-3 text-left transition-colors${canOpen ? ' hover:border-terra/30' : ' cursor-default'}`}
               >
                 {isFamily ? <AvatarStack people={u.members} max={3} size="md" /> : <MemberAvatar member={rep} size="md" />}
                 <div className="min-w-0">
@@ -189,12 +164,11 @@ export default function ExpenseRunningBalance() {
           })}
         </div>
       </section>
-      )}
 
       {/* Settle-up summary: who owes whom, closed by the gathering's payment
           switch. Once the payments are finalized the amounts stay on screen for
           reference but are struck through — they are no longer live debts. */}
-      {isManager && (settle.length > 0 || paymentsFinalized) && (
+      {(settle.length > 0 || paymentsFinalized) && (
         <section>
           <h3 className="tt-label text-foreground/50 mb-2.5">{t('expenseBalance.settleUp')}</h3>
           <div className="tt-card p-4 space-y-2">

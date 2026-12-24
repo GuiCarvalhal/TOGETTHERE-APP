@@ -38,6 +38,10 @@ export function useExpensesData() {
   const { gatheringId, members, currentMember, role, setFab } = useGathering();
   const [expenses, setExpenses] = useState([]);
   const [splits, setSplits] = useState([]);
+  // Figures of the trip's WHOLE ledger, for people who may not read every
+  // expense (see the load below). null for the owner and admins, who already
+  // hold the complete data.
+  const [ledger, setLedger] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [rates, setRates] = useState(null);
@@ -62,6 +66,23 @@ export function useExpensesData() {
       active.sort((a, b) => new Date(b.date || b.created_date) - new Date(a.date || a.created_date));
       setExpenses(active);
       setSplits(sp);
+      // Balances and the settle-up plan must be IDENTICAL for everyone: a person
+      // cannot owe 400 to one member and 100 to another. A member may only read
+      // the expenses they are involved in, so the trip's whole ledger arrives
+      // from the server as figures only (who paid, how much, how it was split —
+      // no title, place, receipt or note). The list, the graph and the statement
+      // keep using `expenses`/`splits` above, so expense privacy is unchanged.
+      if (role === 'owner' || role === 'admin') {
+        setLedger(null);
+      } else {
+        try {
+          const res = await base44.functions.invoke('getGatheringExpenseFigures', { gathering_id: gatheringId });
+          const data = res.data || res;
+          setLedger({ expenses: data.expenses || [], splits: data.splits || [] });
+        } catch {
+          setLedger(null);
+        }
+      }
     } catch (e) {
       if (!silent) setError(e);
     } finally {
@@ -115,6 +136,13 @@ export function useExpensesData() {
   const participantMembers = members.filter((m) => m.role === 'owner' || m.role === 'admin' || m.role === 'member');
   const memberById = Object.fromEntries(members.map((m) => [m.id, m]));
   const expenseById = Object.fromEntries(expenses.map((e) => [e.id, e]));
+  // The ledger the balance engine runs on — the whole trip for everyone, so an
+  // owner and a member always read the same numbers.
+  const ledgerExpenses = ledger ? ledger.expenses : expenses;
+  const ledgerSplits = ledger ? ledger.splits : splits;
+  const ledgerExpenseById = ledger
+    ? Object.fromEntries(ledgerExpenses.map((e) => [e.id, e]))
+    : expenseById;
 
   // Family units: a household with 2+ participants is ONE expense unit, so its
   // share is never divided between its members on screen. Stored splits stay
@@ -150,7 +178,7 @@ export function useExpensesData() {
   // A split's display-currency share, derived PROPORTIONALLY from its expense's
   // base amount so both use the same rate and the splits sum to the expense.
   const splitInBase = (s) => {
-    const e = expenseById[s.expense_id];
+    const e = ledgerExpenseById[s.expense_id];
     if (!e) return 0;
     const base = expenseInBase(e);
     const amt = Number(e.amount || 0);
@@ -164,8 +192,8 @@ export function useExpensesData() {
   // the canonical per-expense amount + proportional splits (same rate per
   // expense, no mixed-rate math). `id` is carried so computeBalances can match
   // each expense's splits to it.
-  const baseExpensesForBalances = expenses.map((e) => ({ id: e.id, payer_member_id: e.payer_member_id, amount: expenseInBase(e) }));
-  const baseSplitsForBalances = splits.map((s) => ({ expense_id: s.expense_id, member_id: s.member_id, amount: splitInBase(s) }));
+  const baseExpensesForBalances = ledgerExpenses.map((e) => ({ id: e.id, payer_member_id: e.payer_member_id, amount: expenseInBase(e) }));
+  const baseSplitsForBalances = ledgerSplits.map((s) => ({ expense_id: s.expense_id, member_id: s.member_id, amount: splitInBase(s) }));
   const balances = computeBalances(baseExpensesForBalances, baseSplitsForBalances, participantMembers.map((m) => m.id));
 
   // Member ids the person shares an expense unit with (itself alone when it
@@ -200,30 +228,19 @@ export function useExpensesData() {
   const splitsByExpense = {};
   splits.forEach((s) => { (splitsByExpense[s.expense_id] = splitsByExpense[s.expense_id] || []).push(s); });
 
-  // A member only ever loads the expenses they are involved in, so a group-wide
-  // settle-up would pair people from a partial picture. Their own debts are
-  // computed pairwise instead — "I paid, so they owe me their share" / "they
-  // paid, so I owe mine" — which is exact for the one number they need.
+  // A person's own debts are read OFF the one plan everybody sees — the legs
+  // where their unit pays (negative) or receives (positive) — instead of being
+  // recomputed from a private, partial ledger. That is what keeps a member's
+  // numbers identical to the owner's: same plan, same amounts.
   const isManager = role === 'owner' || role === 'admin';
   const myUnitIds = new Set(currentMember ? unitIdsOf(currentMember.id) : []);
-  const myDebtByUnit = {};
-  if (currentMember && myUnitIds.size) {
-    expenses.forEach((e) => {
-      const payerIsMine = myUnitIds.has(e.payer_member_id);
-      (splitsByExpense[e.id] || []).forEach((s) => {
-        const shareIsMine = myUnitIds.has(s.member_id);
-        if (shareIsMine === payerIsMine) return;
-        const amount = splitInBase(s);
-        if (!amount) return;
-        const otherId = shareIsMine ? e.payer_member_id : s.member_id;
-        const unit = unitOf(otherId);
-        if (!unit) return;
-        myDebtByUnit[unit.key] = (myDebtByUnit[unit.key] || 0) + (payerIsMine ? amount : -amount);
-      });
-    });
-  }
-  const myDebts = Object.entries(myDebtByUnit)
-    .map(([key, amount]) => ({ unit: unitIndex.byKey[key], amount: Math.round(amount * 100) / 100 }))
+  const myUnitKeys = new Set([...myUnitIds].map((id) => unitOf(id)?.key).filter(Boolean));
+  const myDebts = settle
+    .filter((tx) => myUnitKeys.has(tx.from?.key) || myUnitKeys.has(tx.to?.key))
+    .map((tx) => {
+      const incoming = myUnitKeys.has(tx.to?.key);
+      return { unit: incoming ? tx.from : tx.to, amount: incoming ? tx.amount : -tx.amount };
+    })
     .filter((d) => d.unit && Math.abs(d.amount) > 0.01)
     .sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
 
