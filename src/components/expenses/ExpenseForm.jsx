@@ -17,7 +17,7 @@ import SplitMethodTabs from '@/components/expenses/SplitMethodTabs';
 import FamilySplitTable from '@/components/expenses/FamilySplitTable';
 import AttachmentChip from '@/components/tt/AttachmentChip';
 import PlaceAutocomplete from '@/components/journey/PlaceAutocomplete';
-import { Loader2, Upload, X, Plus, Check, Trash2, AlertTriangle } from 'lucide-react';
+import { Loader2, Upload, X, Plus, Check, Trash2, AlertTriangle, Camera } from 'lucide-react';
 
 // Per-user, per-gathering split preferences (last split method + selected split
 // units + their fractions + currency) so the next expense in the SAME trip is
@@ -83,6 +83,8 @@ export default function ExpenseForm({ gatheringId, members, currentMember, expen
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const [scanNote, setScanNote] = useState('');
   // Families come from the same hook the expenses data layer uses, so a
   // household is resolved identically when saving a split and when reporting.
   const participantUids = participants.map((m) => m.user_id).filter(Boolean);
@@ -131,6 +133,39 @@ export default function ExpenseForm({ gatheringId, members, currentMember, expen
   }
   function setUnitInput(key, val) {
     setInputs((cur) => ({ ...cur, [key]: val }));
+  }
+
+  // Photograph (or pick) a receipt: the photo is uploaded once and becomes the
+  // expense's receipt, then the reading function fills the form with what the
+  // receipt says. Whoever took the photo is almost always the payer, so that is
+  // preselected — the fields stay fully editable afterwards.
+  async function scanReceipt(file) {
+    setUploading(true);
+    setScanning(true);
+    setScanNote('');
+    try {
+      const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
+      setForm((f) => ({ ...f, receipt: file_url }));
+      const res = await base44.functions.invoke('scanReceipt', { receipt_url: file_url });
+      const draft = (res.data || res)?.draft;
+      if (!draft) throw new Error('empty');
+      const mine = currentMember?.id && eligibleInitialPayer(currentMember.id) ? currentMember.id : '';
+      setForm((f) => ({
+        ...f,
+        title: draft.title || f.title,
+        amount: draft.amount ? String(draft.amount) : f.amount,
+        currency: draft.currency || f.currency,
+        date: draft.date || f.date,
+        category: draft.category || f.category,
+        payer_member_id: mine || f.payer_member_id,
+      }));
+      setScanNote(draft.amount || draft.title ? t('expenseForm.scanReceiptDone') : t('expenseForm.scanReceiptFailed'));
+    } catch {
+      setScanNote(t('expenseForm.scanReceiptFailed'));
+    } finally {
+      setScanning(false);
+      setUploading(false);
+    }
   }
 
   async function uploadReceipt(file) {
@@ -266,6 +301,24 @@ export default function ExpenseForm({ gatheringId, members, currentMember, expen
                 </p>
               </div>
             </div>
+          </div>
+        )}
+        {!isEdit && (
+          <div className="rounded-xl border border-dashed border-ink-charcoal/30 bg-cream-pale/60 p-3 space-y-2">
+            <label className={`inline-flex items-center justify-center gap-2 w-full min-h-[48px] rounded-lg bg-terra text-cream font-semibold text-sm cursor-pointer hover:bg-terra-deep transition-colors${scanning ? ' opacity-70 pointer-events-none' : ''}`}>
+              {scanning ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
+              {scanning ? t('expenseForm.scanningReceipt') : t('expenseForm.scanReceipt')}
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                onChange={(e) => { const f = e.target.files?.[0]; if (f) scanReceipt(f); e.target.value = ''; }}
+              />
+            </label>
+            <p className="text-[0.6875rem] text-ink-deep/55 text-center leading-relaxed">
+              {scanNote || t('expenseForm.scanReceiptHint')}
+            </p>
           </div>
         )}
         <div className="space-y-2">
