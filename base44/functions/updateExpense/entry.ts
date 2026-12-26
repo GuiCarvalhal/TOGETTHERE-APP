@@ -90,8 +90,11 @@ export default async function(req) {
       split_method: expense.split_method || 'equal',
       category: expense.category || 'other',
       receipt: expense.receipt || '',
-      place_name: expense.place_name || '',
-      place_photo: expense.place_photo || '',
+      // Segments are linked from either page's action bar; the form only carries
+      // the current list through, and a payload without it never erases it.
+      journey_item_ids: Array.isArray(expense.journey_item_ids)
+        ? [...new Set(expense.journey_item_ids.filter((v) => typeof v === 'string' && v))]
+        : (Array.isArray(existing.journey_item_ids) ? existing.journey_item_ids : []),
       date: expense.date,
       payer_user_id: payerUid,
       participant_user_ids: parts,

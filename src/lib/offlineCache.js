@@ -128,7 +128,6 @@ export function extractExpense(expense) {
     category: expense.category || 'other',
     date: expense.date || '',
     notes: expense.notes || '',
-    place_name: expense.place_name || '',
     settled: !!expense.settled,
   };
 }

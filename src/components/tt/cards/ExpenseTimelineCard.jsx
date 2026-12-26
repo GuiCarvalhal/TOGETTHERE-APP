@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronRight, UtensilsCrossed, Hotel, Car, Compass, Receipt } from 'lucide-react';
+import { ChevronRight, UtensilsCrossed, Hotel, Car, Compass, Receipt, Link2 } from 'lucide-react';
 import { EXPENSE_CATEGORIES, isParticipant } from '@/lib/gatheringHelpers';
 import { useI18n } from '@/lib/i18n';
 import { Image } from '@/components/ui/image';
@@ -16,8 +16,8 @@ const CAT_COLOR = Object.fromEntries(EXPENSE_CATEGORIES.map((c) => [c.key, c.col
 //   2. who shares it — people / families count — and the original amount in its
 //      original currency, on the same line
 // No date (the list is already grouped by day) and no icon inside the card.
-// A receipt/place photo is the card's BACKGROUND (same treatment as Journey
-// cards: cover image + ink scrim), never a block stacked above the content.
+// An image receipt is the card's BACKGROUND (same treatment as Journey cards:
+// cover image + ink scrim), never a block stacked above the content.
 export default function ExpenseTimelineCard({
   exp, payer, splits, members, onOpen, displayAmount, displayCurrency, showImages = true, participation,
 }) {
@@ -31,12 +31,13 @@ export default function ExpenseTimelineCard({
     .map((s) => memberById[s.member_id])
     .filter((m) => m && isParticipant(m.role));
   const displayPayer = payer && isParticipant(payer.role) ? payer : null;
-  // Card image: prefer a receipt image; fall back to the persisted place photo
-  // when there is no receipt or the receipt is a PDF (PDFs can't render as
-  // <img>). Both URLs are stored on the expense at save time — no render calls.
+  // Card image: the receipt, when it is an image (a PDF can't render as <img>).
+  // The URL is stored on the expense at save time — no render calls.
   const receiptUrl = exp.receipt || '';
   const receiptIsPdf = /\.pdf(\?|$)/i.test(receiptUrl);
-  const cardImage = (receiptUrl && !receiptIsPdf) ? receiptUrl : (exp.place_photo || '');
+  const cardImage = (receiptUrl && !receiptIsPdf) ? receiptUrl : '';
+  // Attached to at least one journey segment: a quiet mark, not a control.
+  const linkedToJourney = (exp.journey_item_ids || []).length > 0;
   const cover = showImages && cardImage ? cardImage : null;
   const onCover = !!cover;
 
@@ -89,6 +90,7 @@ export default function ExpenseTimelineCard({
           <div className="min-w-0 flex-1">
             {/* 1 — title + converted value */}
             <div className="flex items-baseline gap-2">
+              {linkedToJourney && <Link2 className={`w-3 h-3 shrink-0 ${metaText}`} aria-hidden="true" />}
               <h3 className={`font-display text-[0.9rem] font-bold leading-tight truncate min-w-0 flex-1 ${mainText}`}>{exp.title}</h3>
               <span className={`font-display text-[0.9rem] font-bold leading-tight whitespace-nowrap shrink-0 ${mainText}`}>
                 {fmt.formatCurrency(displayAmount, displayCurrency)}

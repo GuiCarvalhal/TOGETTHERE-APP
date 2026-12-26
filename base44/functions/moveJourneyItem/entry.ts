@@ -89,6 +89,19 @@ export default async function (req) {
       attendee_user_ids: attendees,
     });
 
+    // The segment left this gathering: an expense of the source trip that was
+    // attached to it drops the link, so it never points at a segment that now
+    // belongs to another trip.
+    const sourceExpenses = await base44.asServiceRole.entities.Expense.filter({ gathering_id: sourceId });
+    const stillLinked = (sourceExpenses || []).filter(
+      (e: any) => Array.isArray(e.journey_item_ids) && e.journey_item_ids.includes(itemId),
+    );
+    if (stillLinked.length) {
+      await Promise.all(stillLinked.map((e: any) => base44.asServiceRole.entities.Expense.update(e.id, {
+        journey_item_ids: e.journey_item_ids.filter((v: string) => v !== itemId),
+      })));
+    }
+
     const actorName = targetMe.full_name || sourceMe.full_name || user.full_name || 'Someone';
     const title = existing.title || 'a segment';
     await logActivity(base44, {

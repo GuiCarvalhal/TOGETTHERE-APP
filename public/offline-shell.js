@@ -336,7 +336,6 @@ async function showDetail(userId, gatheringId) {
         var parts = [];
         if (payer) parts.push(tr('paidBy', { name: payer.full_name }));
         if (exp.date) parts.push(exp.date);
-        if (exp.place_name) parts.push(exp.place_name);
         if (exp.settled) parts.push(tr('settled'));
         meta.textContent = parts.join(' \u00b7 ');
         left.appendChild(meta);

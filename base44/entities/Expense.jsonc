@@ -85,13 +85,12 @@
     "receipt": {
       "type": "string"
     },
-    "place_name": {
-      "type": "string",
-      "description": "Optional Google Places name for this expense (e.g. a restaurant or venue). Resolved at entry time via autocomplete so the card never re-geocodes at render. Free text is allowed; absent on legacy rows."
-    },
-    "place_photo": {
-      "type": "string",
-      "description": "Cached public URL of a small Google Places photo for the expense's place, resolved ONCE at save time (via resolveAgentPlacePhoto) and persisted so the expense card shows a photo without re-fetching at render. Shown on the card only when there is no image receipt. Absent on legacy rows."
+    "journey_item_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Journey segments this expense belongs to. A dinner that is also an activity, a rental car that is also a segment: many expenses can point at the same segment and one expense can point at several. Written from either side through linkExpenseJourneyItem \u2014 never by the expense form itself, which only carries the list through unchanged."
     },
     "settled": {
       "type": "boolean",

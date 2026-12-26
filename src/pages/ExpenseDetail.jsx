@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useExpensesData } from '@/hooks/useExpensesData';
 import { EXPENSE_CATEGORIES, canSeeExpenses, isParticipant } from '@/lib/gatheringHelpers';
 import DetailActionBar from '@/components/tt/DetailActionBar';
 import ExpenseForm from '@/components/expenses/ExpenseForm';
+import LinkJourneyItemsSheet from '@/components/expenses/LinkJourneyItemsSheet';
+import { Button } from '@/components/ui/button';
 import UnitIdentity from '@/components/expenses/UnitIdentity';
 import AttachmentChip from '@/components/tt/AttachmentChip';
 import { Image } from '@/components/ui/image';
@@ -13,7 +15,7 @@ import { useI18n } from '@/lib/i18n';
 import { softDeleteFields, restoreFields } from '@/lib/softDelete';
 import { useToast } from '@/components/ui/use-toast';
 import { ToastAction } from '@/components/ui/toast';
-import { Receipt, UtensilsCrossed, Hotel, Car, Compass, MapPin } from 'lucide-react';
+import { Receipt, UtensilsCrossed, Hotel, Car, Compass, MapPin, Link2, Pencil, Trash2, Loader2 } from 'lucide-react';
 
 const CAT_ICON = { food: UtensilsCrossed, lodging: Hotel, transport: Car, activities: Compass, other: Receipt };
 const CAT_COLOR = Object.fromEntries(EXPENSE_CATEGORIES.map((c) => [c.key, c.color]));
@@ -31,10 +33,33 @@ export default function ExpenseDetail() {
   const { toast } = useToast();
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkedIds, setLinkedIds] = useState([]);
+  const [linkedItems, setLinkedItems] = useState([]);
 
   const { gatheringId, members, currentMember, role, memberById, splitsByExpense, displayFor, splitInBase, baseCurrency, setFab } = d;
+  const exp = d.expenseById[expenseId];
 
   useEffect(() => { setFab(null); return () => setFab(null); }, [setFab]);
+
+  // Journey segments this expense belongs to (written from either side), and
+  // then the segments themselves for the summary card below.
+  useEffect(() => {
+    setLinkedIds(exp?.journey_item_ids || []);
+  }, [exp?.id, (exp?.journey_item_ids || []).join(',')]);
+
+  useEffect(() => {
+    if (!linkedIds.length || !gatheringId) { setLinkedItems([]); return; }
+    let active = true;
+    base44.entities.JourneyItem.filter({ gathering_id: gatheringId })
+      .then((rows) => {
+        if (!active) return;
+        const list = Array.isArray(rows) ? rows : (rows?.items || []);
+        setLinkedItems(list.filter((i) => linkedIds.includes(i.id) && i.is_deleted !== true));
+      })
+      .catch(() => { if (active) setLinkedItems([]); });
+    return () => { active = false; };
+  }, [linkedIds.join(','), gatheringId]);
 
   const back = () => {
     if (window.history.state && window.history.state.idx > 0) navigate(-1);
@@ -72,7 +97,6 @@ export default function ExpenseDetail() {
     );
   }
 
-  const exp = d.expenseById[expenseId];
   if (d.error || !exp) {
     return (
       <div className="space-y-4">
@@ -153,11 +177,27 @@ export default function ExpenseDetail() {
       <DetailActionBar
         onBack={back}
         onOpenGathering={openExpenses}
-        canEdit={canEdit}
-        canDelete={canEdit}
-        onEdit={() => setEditing(true)}
-        onDelete={handleDelete}
-        deleting={deleting}
+        actions={isParticipant(role) ? (
+          <>
+            {/* Linking lives in the action bar, both directions: this one attaches
+                the expense to journey segments, the segment page has its own. */}
+            <Button variant="secondary" size="sm" onClick={() => setLinkOpen(true)} className="shrink-0">
+              <Link2 />
+              <span className="hidden sm:inline">{t('expenseDetail.linkJourney')}</span>
+            </Button>
+            {canEdit && (
+              <Button variant="secondary" size="sm" onClick={() => setEditing(true)} className="shrink-0">
+                <Pencil />
+                <span className="hidden sm:inline">{t('detailActionBar.edit')}</span>
+              </Button>
+            )}
+            {canEdit && (
+              <Button variant="destructive" size="icon" onClick={handleDelete} disabled={deleting} aria-label={t('detailActionBar.delete')} className="shrink-0">
+                {deleting ? <Loader2 className="animate-spin" /> : <Trash2 />}
+              </Button>
+            )}
+          </>
+        ) : undefined}
       />
 
       <div className="mt-5 space-y-4">
@@ -219,22 +259,32 @@ export default function ExpenseDetail() {
           )}
         </div>
 
-        {/* Place */}
-        {(exp.place_name || exp.place_photo) && (
-          <div className="tt-card-hairline p-4">
-            <p className="tt-label text-ink-deep/40 mb-2.5">{t('expenseDetail.place')}</p>
-            {exp.place_name && (
-              <p className="flex items-center gap-2 text-sm text-ink-deep">
-                <MapPin className="w-4 h-4 text-terra-coral shrink-0" /><span className="truncate">{exp.place_name}</span>
-              </p>
-            )}
-            {exp.place_photo && (
-              <div className="mt-3 aspect-[16/9] rounded-xl overflow-hidden border border-ink-charcoal/10 bg-cream-pale">
-                <Image src={exp.place_photo} alt={exp.place_name || ''} className="w-full h-full object-cover" fittingType="fill" />
-              </div>
+        {/* Journey segments — the same link, seen from the expense's side */}
+        <div className="tt-card-hairline p-4">
+          <div className="flex items-center justify-between mb-2.5">
+            <p className="tt-label text-ink-deep/40">{t('expenseDetail.journey')}</p>
+            {linkedItems.length > 0 && (
+              <span className="text-xs text-ink-deep/45">{t('expenseDetail.journeyCount', { count: linkedItems.length })}</span>
             )}
           </div>
-        )}
+          {linkedItems.length > 0 ? (
+            <ul className="space-y-2">
+              {linkedItems.map((it) => (
+                <li key={it.id}>
+                  <Link to={`/gathering/${gatheringId}/journey/${it.id}`} className="flex items-center gap-2 text-sm text-ink-deep hover:text-terra-deep min-w-0">
+                    <MapPin className="w-4 h-4 text-terra-coral shrink-0" />
+                    <span className="truncate flex-1 min-w-0">{it.title}</span>
+                    {it.start_datetime && (
+                      <span className="text-xs text-ink-deep/45 shrink-0">{fmt.formatDate(it.start_datetime.slice(0, 10), { month: 'short', day: 'numeric' })}</span>
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-ink-deep/50">{t('expenseDetail.journeyEmpty')}</p>
+          )}
+        </div>
 
         {/* Receipt */}
         {exp.receipt && (
@@ -262,6 +312,14 @@ export default function ExpenseDetail() {
             onSaved={() => { setEditing(false); d.reload(); }}
           />
         )}
+
+        <LinkJourneyItemsSheet
+          open={linkOpen}
+          onOpenChange={setLinkOpen}
+          gatheringId={gatheringId}
+          expense={exp}
+          onChanged={(next) => { setLinkedIds(next); d.reload(); }}
+        />
       </div>
     </div>
   );

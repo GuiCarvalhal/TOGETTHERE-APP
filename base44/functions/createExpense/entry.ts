@@ -84,8 +84,11 @@ export default async function(req) {
       split_method: expense.split_method || 'equal',
       category: expense.category || 'other',
       receipt: expense.receipt || '',
-      place_name: expense.place_name || '',
-      place_photo: expense.place_photo || '',
+      // Journey segments are linked from either page's action bar, never from
+      // the expense form: a new expense starts unlinked.
+      journey_item_ids: Array.isArray(expense.journey_item_ids)
+        ? [...new Set(expense.journey_item_ids.filter((v) => typeof v === 'string' && v))]
+        : [],
       date: expense.date,
       settled: false,
       owner_user_id: ownerUid,

@@ -16,7 +16,6 @@ import CurrencySelect from '@/components/expenses/CurrencySelect';
 import SplitMethodTabs from '@/components/expenses/SplitMethodTabs';
 import FamilySplitTable from '@/components/expenses/FamilySplitTable';
 import AttachmentChip from '@/components/tt/AttachmentChip';
-import PlaceAutocomplete from '@/components/journey/PlaceAutocomplete';
 import { Loader2, Upload, X, Plus, Check, Trash2, AlertTriangle, Camera } from 'lucide-react';
 
 // Per-user, per-gathering split preferences (last split method + selected split
@@ -59,8 +58,6 @@ export default function ExpenseForm({ gatheringId, members, currentMember, expen
       : (currentMember?.id || participants[0]?.id || ''),
     date: expense?.date || initial?.date || new Date().toISOString().slice(0, 10),
     receipt: expense?.receipt || '',
-    place_name: expense?.place_name || '',
-    place_photo: expense?.place_photo || '',
   });
 
   // Legacy viewer guard: if an existing expense has a split (or payer) for a
@@ -178,24 +175,6 @@ export default function ExpenseForm({ gatheringId, members, currentMember, expen
     }
   }
 
-  // Resolve a Google Places photo for an optional expense place and persist the
-  // URL on the expense so cards never fetch at render. Reuses the agent place
-  // photo resolver (searchPlacePhotos -> UploadPublicFile). On edit the existing
-  // place_photo is preserved unless the user picks a different place.
-  async function resolvePlacePhoto(place) {
-    if (!place?.name) { setForm((f) => ({ ...f, place_photo: '' })); return; }
-    setUploading(true);
-    try {
-      const res = await base44.functions.invoke('resolveAgentPlacePhoto', { name: place.name, address: place.address || '' });
-      const data = res.data || res;
-      setForm((f) => ({ ...f, place_name: place.name, place_photo: data.photo_url || '' }));
-    } catch {
-      setForm((f) => ({ ...f, place_name: place.name, place_photo: '' }));
-    } finally {
-      setUploading(false);
-    }
-  }
-
   async function handleSave(e) {
     e.preventDefault();
     if (legacy.hasLegacy) return; // blocked — actionable warning shown below
@@ -214,8 +193,10 @@ export default function ExpenseForm({ gatheringId, members, currentMember, expen
         split_method: form.split_method,
         category: form.category,
         receipt: form.receipt,
-        place_name: form.place_name.trim(),
-        place_photo: form.place_photo,
+        // Carried through untouched: segments are linked from the expense's
+        // action bar, never from this form, so editing the money never rewrites
+        // which journey segments the expense belongs to.
+        journey_item_ids: expense?.journey_item_ids || [],
         date: form.date,
         display_currency: baseCurrency || '',
       };
@@ -354,19 +335,6 @@ export default function ExpenseForm({ gatheringId, members, currentMember, expen
               </SelectContent>
             </Select>
           </div>
-        </div>
-        <div className="space-y-2">
-          <Label className="text-ink-deep">{t('expenseForm.place')}</Label>
-          <PlaceAutocomplete
-            value={form.place_name}
-            onText={(v) => setForm((f) => ({ ...f, place_name: v, place_photo: '' }))}
-            onSelect={(place) => resolvePlacePhoto(place)}
-            placeholder={t('expenseForm.placePlaceholder')}
-            className="bg-cream-pale border-ink-charcoal/20 text-ink-deep"
-          />
-          {form.place_photo && (
-            <p className="text-xs text-ink-deep/50">{t('expenseForm.placePhotoNote')}</p>
-          )}
         </div>
         <div className="space-y-2">
           <Label className="text-ink-deep">{t('expenseForm.splitMethod')}</Label>

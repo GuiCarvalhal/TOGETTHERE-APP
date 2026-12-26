@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useGathering } from '@/lib/gatheringContext';
-import { JOURNEY_TYPES, canEditJourneyItem, canDeleteJourneyItem } from '@/lib/gatheringHelpers';
+import { JOURNEY_TYPES, canEditJourneyItem, canDeleteJourneyItem, isParticipant } from '@/lib/gatheringHelpers';
 import { useI18n } from '@/lib/i18n';
 import { formatFullDateTz, formatTimeWithCountry } from '@/lib/formatPlaceTime';
 import { useItemStartTz, useItemStartCountry, useItemEndTz, useItemEndCountry } from '@/lib/useItemPlace';
@@ -17,8 +17,9 @@ import JourneyItemForm from '@/components/journey/JourneyItemForm';
 import { useToast } from '@/components/ui/use-toast';
 import { ToastAction } from '@/components/ui/toast';
 import { invalidateHomeShell } from '@/lib/homeShellCache';
-import { Plane, Car, Train, Hotel, Compass, Ship, MapPin, Clock, ArrowRightLeft, Loader2, Pencil, Trash2 } from 'lucide-react';
+import { Plane, Car, Train, Hotel, Compass, Ship, MapPin, Clock, ArrowRightLeft, Loader2, Pencil, Trash2, Receipt, Link2 } from 'lucide-react';
 import MoveSegmentSheet from '@/components/journey/MoveSegmentSheet';
+import LinkExpensesSheet from '@/components/journey/LinkExpensesSheet';
 import FlightStatusCard from '@/components/journey/FlightStatusCard';
 import FlightDetailView from '@/components/journey/FlightDetailView';
 import RouteDetailsCard from '@/components/journey/RouteDetailsCard';
@@ -57,13 +58,15 @@ export default function JourneyDetail() {
   // on this very segment. Arriving from Home or anywhere else, Back just goes
   // back and the list keeps its normal "today" landing.
   const cameFromJourney = location.state?.fromJourney === true;
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const [item, setItem] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [expenses, setExpenses] = useState([]);
   const { toast } = useToast();
   const startTz = useItemStartTz(item);
   const endTz = useItemEndTz(item);
@@ -84,6 +87,21 @@ export default function JourneyDetail() {
   useEffect(() => { load(); }, [itemId]);
 
   useEffect(() => { setFab(null); return () => setFab(null); }, [setFab]);
+
+  // The trip's expenses, so this segment can show (and link) the ones that
+  // belong to it. Viewers never see expenses, so they never load them.
+  const canLinkExpenses = isParticipant(role);
+  async function loadExpenses() {
+    try {
+      const rows = await base44.entities.Expense.filter({ gathering_id: gatheringId });
+      const list = Array.isArray(rows) ? rows : (rows?.items || []);
+      setExpenses(list.filter((e) => e.is_deleted !== true));
+    } catch { /* keep whatever is on screen */ }
+  }
+  useEffect(() => {
+    if (!canLinkExpenses || !gatheringId) return;
+    loadExpenses();
+  }, [canLinkExpenses, gatheringId]);
 
   // The desktop extra card's "Editing" action lands here with ?edit=1, so the
   // edit form opens straight away (flights use their own full-page surface).
@@ -203,6 +221,8 @@ export default function JourneyDetail() {
   }
 
   const Icon = ICONS[item.type] || MapPin;
+  // Expenses attached to THIS segment (the link is stored on the expense).
+  const linkedExpenses = expenses.filter((e) => (e.journey_item_ids || []).includes(item.id));
   const typeLabel = t('journeyTypes.' + item.type) || t('journeyTypes.other');
   const typeStyle = TYPE_STYLE[item.type] || TYPE_STYLE.other;
   const typeColor = TYPE_COLOR[item.type] || TYPE_COLOR.other;
@@ -229,16 +249,28 @@ export default function JourneyDetail() {
         onEdit={onEdit}
         onDelete={handleDelete}
         deleting={deleting}
-        actions={canEdit ? (
+        actions={(canEdit || canLinkExpenses) ? (
           <>
-            <Button variant="secondary" size="sm" onClick={() => setMoveOpen(true)} className="shrink-0">
-              <ArrowRightLeft />
-              <span className="hidden sm:inline">{t('journeyDetail.move')}</span>
-            </Button>
-            <Button variant="secondary" size="sm" onClick={onEdit} className="shrink-0">
-              <Pencil />
-              <span className="hidden sm:inline">{t('detailActionBar.edit')}</span>
-            </Button>
+            {/* Attaching expenses to this segment lives here, in the action bar —
+                the expense page has the same link from its own side. */}
+            {canLinkExpenses && (
+              <Button variant="secondary" size="sm" onClick={() => setLinkOpen(true)} className="shrink-0">
+                <Link2 />
+                <span className="hidden sm:inline">{t('journeyDetail.expenses')}</span>
+              </Button>
+            )}
+            {canEdit && (
+              <Button variant="secondary" size="sm" onClick={() => setMoveOpen(true)} className="shrink-0">
+                <ArrowRightLeft />
+                <span className="hidden sm:inline">{t('journeyDetail.move')}</span>
+              </Button>
+            )}
+            {canEdit && (
+              <Button variant="secondary" size="sm" onClick={onEdit} className="shrink-0">
+                <Pencil />
+                <span className="hidden sm:inline">{t('detailActionBar.edit')}</span>
+              </Button>
+            )}
             {canDelete && (
               <Button variant="destructive" size="icon" onClick={handleDelete} disabled={deleting} aria-label={t('detailActionBar.delete')} className="shrink-0">
                 {deleting ? <Loader2 className="animate-spin" /> : <Trash2 />}
@@ -397,6 +429,34 @@ export default function JourneyDetail() {
       </div>
       )}
 
+      {/* Expenses attached to this segment — the same link, seen from the
+          journey's side. Rows open the expense. */}
+      {canLinkExpenses && (
+        <div className="tt-card-hairline p-4 mt-4">
+          <div className="flex items-center justify-between mb-2.5">
+            <p className="tt-label text-ink-deep/40">{t('journeyDetail.expenses')}</p>
+            {linkedExpenses.length > 0 && (
+              <span className="text-xs text-ink-deep/45">{t('journeyDetail.linkedExpensesCount', { count: linkedExpenses.length })}</span>
+            )}
+          </div>
+          {linkedExpenses.length > 0 ? (
+            <ul className="space-y-2">
+              {linkedExpenses.map((e) => (
+                <li key={e.id}>
+                  <Link to={`/gathering/${gatheringId}/expenses/${e.id}`} className="flex items-center gap-2 text-sm text-ink-deep hover:text-terra-deep min-w-0">
+                    <Receipt className="w-4 h-4 text-terra-coral shrink-0" />
+                    <span className="truncate flex-1 min-w-0">{e.title}</span>
+                    <span className="text-xs font-semibold shrink-0">{fmt.formatCurrency(e.amount, e.currency || 'USD')}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-ink-deep/50">{t('journeyDetail.linkedExpensesEmpty')}</p>
+          )}
+        </div>
+      )}
+
       <MoveSegmentSheet
         open={moveOpen}
         onOpenChange={setMoveOpen}
@@ -404,6 +464,15 @@ export default function JourneyDetail() {
         currentGatheringId={gatheringId}
         currentMember={currentMember}
         onMoved={(targetId) => navigate(`/gathering/${targetId}/journey`)}
+      />
+
+      <LinkExpensesSheet
+        open={linkOpen}
+        onOpenChange={setLinkOpen}
+        gatheringId={gatheringId}
+        item={item}
+        expenses={expenses}
+        onChanged={loadExpenses}
       />
     </div>
   );
