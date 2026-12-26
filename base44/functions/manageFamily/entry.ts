@@ -57,10 +57,13 @@ export default async function(req) {
           );
         }
       }
+      // The creator is part of their own household: their id is stored in the
+      // member list as well, so every reader (split units, settings, badges)
+      // resolves the same family without having to special-case the owner.
       const created = await base44.asServiceRole.entities.Family.create({
         name,
         owner_user_id: user.id,
-        member_user_ids: memberIds,
+        member_user_ids: [user.id, ...memberIds.filter((uid) => uid !== user.id)],
       });
       return Response.json({
         family: {

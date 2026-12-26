@@ -246,17 +246,15 @@ export function buildSplitUnits(participants, families = []) {
   const index = (m) => participants.findIndex((p) => p.id === m.id);
   const famUnits = families
     .map((f) => {
-      // Membership is the family's OWN list. The person who CREATED the family
-      // is not automatically part of the household: absorbing them would merge
-      // their balance into the family's, so one party would silently disappear
-      // from the settle-up plan. The creator is only assumed to be a member for
-      // legacy rows that carry no member list at all.
-      const listed = (f.memberUserIds || []).filter(Boolean);
+      // A household is its creator PLUS the people they added. The owner is
+      // stored in owner_user_id (not always repeated inside member_user_ids), so
+      // grouping on the list alone left the creator outside their own family:
+      // Settings showed all three together while every expense saw the creator
+      // as a separate party. The union keeps both places saying the same thing.
+      const ids = new Set([f.owner_user_id, ...(f.memberUserIds || [])].filter(Boolean));
       return {
         f,
-        members: participants.filter(
-          (m) => m.user_id && (listed.length ? listed.includes(m.user_id) : f.owner_user_id === m.user_id)
-        ),
+        members: participants.filter((m) => m.user_id && ids.has(m.user_id)),
       };
     })
     .filter((u) => u.members.length >= 2)
