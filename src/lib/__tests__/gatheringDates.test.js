@@ -63,24 +63,32 @@ describe('rangeFromItems', () => {
   });
 });
 
-// ---- deriveGatheringRange: Main Event priority ----
+// ---- deriveGatheringRange: the items decide, Main Event included ----
 
-describe('deriveGatheringRange — Main Event prevails', () => {
-  it('Main Event dates override all other items', () => {
+describe('deriveGatheringRange — the last item ends the gathering', () => {
+  it('a Main Event no longer shrinks the range to its own day', () => {
     const items = [
       { type: 'flight', start_datetime: '2026-01-01T00:00:00Z', end_datetime: '2026-01-02T00:00:00Z', owner_id: 'u1', attendee_user_ids: ['u1'] },
       { type: 'main_event', start_datetime: '2026-06-01T00:00:00Z', end_datetime: '2026-06-03T00:00:00Z' },
       { type: 'hotel', start_datetime: '2026-07-01T00:00:00Z', end_datetime: '2026-07-10T00:00:00Z', owner_id: 'u1', attendee_user_ids: ['u1'] },
     ];
     const r = deriveGatheringRange({}, items, 'u1', 'member');
-    expect(r.start.toISOString()).toBe('2026-06-01T00:00:00.000Z');
-    expect(r.end.toISOString()).toBe('2026-06-03T00:00:00.000Z');
+    expect(r.start.toISOString()).toBe('2026-01-01T00:00:00.000Z');
+    expect(r.end.toISOString()).toBe('2026-07-10T00:00:00.000Z');
   });
 
-  it('Main Event prevails even for a viewer', () => {
+  it('a trip is still in progress after its Main Event ended', () => {
     const items = [
-      { type: 'main_event', start_datetime: '2026-06-01T00:00:00Z', end_datetime: '2026-06-03T00:00:00Z' },
+      { type: 'main_event', start_datetime: '2026-12-24T21:30:00Z', end_datetime: '2026-12-25T03:00:00Z' },
+      { type: 'hotel', start_datetime: '2026-12-21T12:00:00Z', end_datetime: '2026-12-31T10:00:00Z', owner_id: 'u1', attendee_user_ids: ['u1'] },
     ];
+    const now = new Date('2026-12-26T12:00:00Z');
+    const s = gatheringDateStatus({}, items, 'u1', 'member', now);
+    expect(s.key).toBe('ongoing');
+  });
+
+  it('Main Event is the fallback when no item carries a date', () => {
+    const items = [{ type: 'main_event', start_datetime: '2026-06-01T00:00:00Z', end_datetime: '2026-06-03T00:00:00Z' }];
     const r = deriveGatheringRange({}, items, 'v1', 'viewer');
     expect(r.hasRange).toBe(true);
     expect(r.start.toISOString()).toBe('2026-06-01T00:00:00.000Z');

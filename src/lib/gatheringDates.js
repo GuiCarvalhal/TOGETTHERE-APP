@@ -107,16 +107,20 @@ export function selectedItemsForRange(items, userId) {
 export function deriveGatheringRange(gathering, items, userId, role) {
   const all = items || [];
 
-  // Main Event prevails globally
-  const mainEvent = mainEventOf(all);
-  if (mainEvent) {
-    const r = rangeFromItems([mainEvent]);
-    if (r) return { start: r.start, end: r.end, hasRange: true };
-  }
-
-  // Participant-first (every role), then the gathering's full set
+  // The ITEMS decide the range, and the last one decides when the gathering
+  // ends: the current user's own items first, then the gathering's full set.
+  // The Main Event is one item among them — it no longer shrinks the range to
+  // its own day, which used to mark a trip that is still running as already
+  // past the moment its event (a dinner, a wedding) was over.
   const r = rangeFromItems(selectedItemsForRange(all, userId));
   if (r) return { start: r.start, end: r.end, hasRange: true };
+
+  // No item carries a date: a Main Event, then the legacy typed dates.
+  const mainEvent = mainEventOf(all);
+  if (mainEvent) {
+    const mr = rangeFromItems([mainEvent]);
+    if (mr) return { start: mr.start, end: mr.end, hasRange: true };
+  }
 
   // Legacy typed dates
   if (gathering?.start_date || gathering?.end_date) {
