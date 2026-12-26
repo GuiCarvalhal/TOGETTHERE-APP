@@ -31,6 +31,9 @@ export default async function(req) {
       user_id: user.id,
       role: 'owner',
       full_name: user.full_name || (user.email ? user.email.split('@')[0] : 'Organizer'),
+      // The face travels with the membership: avatar surfaces read Member rows
+      // directly, so a row created without it would show initials.
+      photo: user.photo || user.picture || undefined,
       owner_user_id: user.id,
     });
     return Response.json({ gathering });

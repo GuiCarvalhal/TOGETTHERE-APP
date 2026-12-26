@@ -62,6 +62,10 @@ export async function healMember(base44, member, user) {
   if (alreadyHealed) return member;
   const updates = { user_id: user.id };
   if (email) updates.email = email;
+  // Carry the person's face onto the row as it is healed: avatar surfaces read
+  // Member rows directly, so a beta-imported row without the photo shows
+  // initials while the profile shows the picture.
+  if (user.photo) updates.photo = user.photo;
   await base44.asServiceRole.entities.Member.update(member.id, updates);
   return { ...member, ...updates };
 }
@@ -94,6 +98,19 @@ export async function resolveMyMembers(base44, user) {
       m.user_id = identity.id;
       if (identity.email) m.email = identity.email;
       if (m.gathering_id) healedGatheringIds.push(m.gathering_id);
+    }
+  }
+  // Keep the per-gathering copies of this person's face in step with the global
+  // profile. Member rows are read directly by avatar surfaces, so a row that
+  // never received the photo (beta import, a membership created before the
+  // photo existed) shows initials there while the profile shows the picture.
+  // Only rows that actually differ are written, so a settled database writes
+  // nothing and this repairs itself the next time the person opens the app.
+  if (user.photo) {
+    const stale = members.filter((m) => m.photo !== user.photo);
+    if (stale.length) {
+      await svc.Member.bulkUpdate(stale.map((m) => ({ id: m.id, photo: user.photo }))).catch(() => {});
+      for (const m of stale) m.photo = user.photo;
     }
   }
   return { members, healedGatheringIds };

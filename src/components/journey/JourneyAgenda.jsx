@@ -122,9 +122,15 @@ function MiniAvatar({ member }) {
   const name = member?.display_name || member?.full_name || '';
   const photo = member?.photo || member?.picture || '';
   const initials = (name || '?').split(' ').map((s) => s[0]).join('').slice(0, 2).toUpperCase();
+  // A face that cannot be fetched degrades to the initials, exactly like the
+  // shared MemberAvatar, so a stale URL never draws a broken image in the grid.
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { setFailed(false); }, [photo]);
   return (
     <span className="tt-avatar w-4 h-4 rounded-full overflow-hidden border border-card bg-cream-pale flex items-center justify-center text-[0.4rem] font-bold text-terra-deep">
-      {photo ? <Image src={photo} alt={name} className="w-full h-full object-cover" fittingType="fill" /> : initials}
+      {photo && !failed
+        ? <Image src={photo} alt={name} className="w-full h-full object-cover" fittingType="fill" onError={() => setFailed(true)} />
+        : initials}
     </span>
   );
 }

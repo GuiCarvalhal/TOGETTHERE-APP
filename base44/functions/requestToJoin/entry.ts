@@ -31,6 +31,9 @@ export default async function(req) {
       user_id: user.id,
       role: requestedRole,
       full_name: displayName,
+      // Carry the person's face onto the new membership row: avatar surfaces
+      // read Member rows directly, so a row without it shows initials.
+      photo: user.photo || user.picture || undefined,
       owner_user_id: ownerUid,
     });
     const { parts } = await syncChildArrays(base44, gatheringId);
