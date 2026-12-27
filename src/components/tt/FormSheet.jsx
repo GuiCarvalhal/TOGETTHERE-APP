@@ -5,8 +5,13 @@ import {
   Drawer, DrawerContent, DrawerHeader, DrawerTitle,
 } from '@/components/ui/drawer';
 
-export default function FormSheet({ open, onOpenChange, title, children, maxWidth = 'max-w-lg' }) {
+// `inline` renders only the form body, with no sheet of its own — for a form
+// that lives INSIDE another sheet (Home's quick links put their trip picker and
+// the form in the same sheet instead of stacking two).
+export default function FormSheet({ open, onOpenChange, title, children, maxWidth = 'max-w-lg', inline = false }) {
   const isMobile = useIsMobile();
+
+  if (inline) return <div className="space-y-4">{children}</div>;
 
   if (isMobile) {
     return (

@@ -9,6 +9,7 @@ import PendingImportCard from '@/components/home/PendingImportCard';
 import NewGatheringSheet from '@/components/home/NewGatheringSheet';
 import ProfileCaixa from '@/components/home/ProfileCaixa';
 import NextItemCaixa from '@/components/home/NextItemCaixa';
+import QuickLinksCaixa from '@/components/home/QuickLinksCaixa';
 import GatheringsCaixa from '@/components/home/GatheringsCaixa';
 import FriendsCaixa from '@/components/home/FriendsCaixa';
 import ExpensesCaixa from '@/components/home/ExpensesCaixa';
@@ -158,6 +159,19 @@ export default function Home() {
       ...a,
       status: { ...a.status, key: 'archived', label: t('home.archivedOn', { date: fmt.formatDate(a.g.closed_at) }) },
     }));
+  // ── Quick links ───────────────────────────────────────────────────────────
+  // Trips a person can file into straight from Home: current, future and past —
+  // never a closed (archived) one, and never one they only watch as a Viewer.
+  const fileableTrips = [...upcomingAnnotated, ...pastAnnotated].filter(({ g }) => roleOf(g.id) !== 'viewer');
+  const tripChoices = fileableTrips.map(({ g, status }) => ({
+    id: g.id,
+    label: `${g.name || t('common.untitled')}${status?.label ? ` · ${status.label}` : ''}`,
+  }));
+  // The Agent follows the calendar: the trip happening now, else the next one.
+  const ongoingTrip = upcomingAnnotated.find(({ g, status }) => status.key === 'ongoing' && roleOf(g.id) !== 'viewer');
+  const nextPlannedTrip = upcomingAnnotated.find(({ g, status }) => status.key !== 'ongoing' && roleOf(g.id) !== 'viewer');
+  const agentTrip = ongoingTrip || nextPlannedTrip;
+
   // Default each import to its suggested gathering, but never overwrite a choice
   // the user already made while a refresh is in flight.
   useEffect(() => {
@@ -242,6 +256,15 @@ export default function Home() {
         totalCount={gatherings.length}
       />
     ),
+    quick: fileableTrips.length > 0 ? (
+      <QuickLinksCaixa
+        trips={tripChoices}
+        agentTripId={agentTrip?.g.id || ''}
+        agentOngoing={!!ongoingTrip}
+        defaultTripId={agentTrip?.g.id || ''}
+        onChanged={() => load({ silent: true })}
+      />
+    ) : null,
     gatherings: (
       <GatheringsCaixa
         loading={loading}

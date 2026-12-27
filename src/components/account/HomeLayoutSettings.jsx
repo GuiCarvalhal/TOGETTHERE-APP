@@ -27,6 +27,7 @@ export default function HomeLayoutSettings() {
 
   const BOX_LABELS = {
     next: t('home.boxNext'),
+    quick: t('home.boxQuick'),
     gatherings: t('home.boxGatherings'),
     expenses: t('home.boxExpenses'),
     friends: t('home.boxFriends'),

@@ -35,7 +35,7 @@ function writePrefs(uid, gid, p) {
 
 // `initial` optionally prefills a NEW expense (e.g. from an imported bank
 // transaction). It never overrides an existing expense being edited.
-export default function ExpenseForm({ gatheringId, members, currentMember, expense, splits, baseCurrency, initial, onClose, onSaved, onDelete }) {
+export default function ExpenseForm({ gatheringId, members, currentMember, expense, splits, baseCurrency, initial, inline = false, onClose, onSaved, onDelete }) {
   const { t, fmt } = useI18n();
   const participants = participantMembers(members);
   const isEdit = !!expense;
@@ -269,7 +269,7 @@ export default function ExpenseForm({ gatheringId, members, currentMember, expen
   const currencyOptions = [...new Set([(form.currency || 'USD').toUpperCase(), ...COMMON_CURRENCIES])];
 
   return (
-    <FormSheet open onOpenChange={(o) => { if (!o) onClose(); }} title={expense ? t('expenseForm.editExpense') : t('expenseForm.addExpense')}>
+    <FormSheet open inline={inline} onOpenChange={(o) => { if (!o) onClose(); }} title={expense ? t('expenseForm.editExpense') : t('expenseForm.addExpense')}>
       <form onSubmit={handleSave} className="space-y-4">
         {legacy.hasLegacy && (
           <div className="rounded-xl border border-terra/40 bg-terra/10 p-3.5 space-y-1.5">
