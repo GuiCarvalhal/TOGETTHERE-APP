@@ -3,22 +3,22 @@ import { useNavigate } from 'react-router-dom';
 import { Receipt, Route, Sparkles } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 
-// Quick links box: the three things people reach for most, one tap from Home.
-// No title by design — three buttons and nothing else. Add expense and Add
-// journey open the SAME full pages a trip uses (no second form, no overlay),
+// Quick links box: the three things people reach for most, one tap from Home,
+// in that order — Agent, Journey, Expense. No title by design. Add journey and
+// Add expense open the SAME full pages a trip uses (no second form, no overlay),
 // with the trip preselected and its dropdown right there on the page. The Agent
-// button follows the calendar: "Today's Agent" while a trip is happening,
-// "Next Agent" (the whole next trip) when nothing is on right now.
-export default function QuickLinksCaixa({ agentTripId, agentOngoing, defaultTripId }) {
+// follows the calendar: with something happening today, it opens TODAY's brief
+// only; with nothing on today, the whole brief of the next planned trip.
+export default function QuickLinksCaixa({ agentTripId, agentDay, defaultTripId }) {
   const { t } = useI18n();
   const navigate = useNavigate();
 
   const buttons = [
     {
-      key: 'expense',
-      icon: Receipt,
-      label: t('home.quickAddExpense'),
-      to: defaultTripId ? `/gathering/${defaultTripId}/expenses/new` : '',
+      key: 'agent',
+      icon: Sparkles,
+      label: agentDay ? t('home.quickAgentToday') : t('home.quickAgentNext'),
+      to: agentTripId ? `/gathering/${agentTripId}/agent${agentDay ? `?day=${agentDay}` : ''}` : '',
     },
     {
       key: 'journey',
@@ -27,10 +27,10 @@ export default function QuickLinksCaixa({ agentTripId, agentOngoing, defaultTrip
       to: defaultTripId ? `/gathering/${defaultTripId}/journey/new` : '',
     },
     {
-      key: 'agent',
-      icon: Sparkles,
-      label: agentOngoing ? t('home.quickAgentToday') : t('home.quickAgentNext'),
-      to: agentTripId ? `/gathering/${agentTripId}/agent` : '',
+      key: 'expense',
+      icon: Receipt,
+      label: t('home.quickAddExpense'),
+      to: defaultTripId ? `/gathering/${defaultTripId}/expenses/new` : '',
     },
   ];
 

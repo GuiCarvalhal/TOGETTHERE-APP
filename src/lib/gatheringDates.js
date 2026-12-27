@@ -55,6 +55,29 @@ export function rangeFromItems(items) {
   return { start, end: end || start };
 }
 
+// Local calendar day ('YYYY-MM-DD') of an instant, in the viewer's own zone.
+function localDayKey(value) {
+  if (!value) return '';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+// Segments HAPPENING on a calendar day: an item counts on every day it covers,
+// so a stay that began yesterday is still on today's plan. Home uses this to
+// decide whether the Agent opens today's brief or the whole trip's.
+export function itemsHappeningOn(items, day) {
+  if (!day) return [];
+  return (items || []).filter((it) => {
+    const start = localDayKey(it?.start_datetime);
+    if (!start) return false;
+    const end = localDayKey(it?.end_datetime) || start;
+    return start <= day && day <= end;
+  });
+}
+
 // The Main Event item if one exists, else null. Main Event prevails globally
 // over all other date/location derivation.
 export function mainEventOf(items) {

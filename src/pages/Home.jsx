@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Route, Receipt, Sparkles, Inbox } from 'lucide-react';
-import { gatheringDateStatus, gatheringSortKey, deriveGatheringMeta } from '@/lib/gatheringDates';
+import { gatheringDateStatus, gatheringSortKey, deriveGatheringMeta, itemsHappeningOn } from '@/lib/gatheringDates';
+import { todayKeyInTz } from '@/lib/journeyScrollTarget';
 import AppHeader from '@/components/tt/AppHeader';
 import InstallBanner from '@/components/tt/InstallBanner';
 import PendingImportCard from '@/components/home/PendingImportCard';
@@ -163,10 +164,16 @@ export default function Home() {
   // Trips a person can file into straight from Home: current, future and past —
   // never a closed (archived) one, and never one they only watch as a Viewer.
   const fileableTrips = [...upcomingAnnotated, ...pastAnnotated].filter(({ g }) => roleOf(g.id) !== 'viewer');
-  // The Agent follows the calendar: the trip happening now, else the next one.
-  const ongoingTrip = upcomingAnnotated.find(({ g, status }) => status.key === 'ongoing' && roleOf(g.id) !== 'viewer');
-  const nextPlannedTrip = upcomingAnnotated.find(({ g, status }) => status.key !== 'ongoing' && roleOf(g.id) !== 'viewer');
-  const agentTrip = ongoingTrip || nextPlannedTrip;
+  // The Agent follows the calendar: when a trip has something happening TODAY,
+  // the button opens that day's brief only. With nothing on today, it opens the
+  // whole brief of the next planned trip.
+  const todayKey = todayKeyInTz();
+  const agentCandidates = upcomingAnnotated.filter(({ g }) => roleOf(g.id) !== 'viewer');
+  const tripToday = agentCandidates.find(({ g }) => itemsHappeningOn(itemsByGathering[g.id] || [], todayKey).length > 0);
+  const ongoingTrip = agentCandidates.find(({ status }) => status.key === 'ongoing');
+  const nextPlannedTrip = agentCandidates.find(({ status }) => status.key !== 'ongoing');
+  const agentTrip = tripToday || nextPlannedTrip || ongoingTrip;
+  const agentDay = tripToday ? todayKey : '';
 
   // Default each import to its suggested gathering, but never overwrite a choice
   // the user already made while a refresh is in flight.
@@ -255,7 +262,7 @@ export default function Home() {
     quick: fileableTrips.length > 0 ? (
       <QuickLinksCaixa
         agentTripId={agentTrip?.g.id || ''}
-        agentOngoing={!!ongoingTrip}
+        agentDay={agentDay}
         defaultTripId={agentTrip?.g.id || fileableTrips[0]?.g.id || ''}
       />
     ) : null,
