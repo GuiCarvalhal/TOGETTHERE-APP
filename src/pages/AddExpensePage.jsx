@@ -74,11 +74,11 @@ export default function AddExpensePage() {
 
   return (
     <div className="space-y-4">
-      <DetailActionBar onBack={back} />
+      <DetailActionBar
+        onBack={back}
+        title={isEdit ? t('expenseForm.editExpense') : t('expenseForm.addExpense')}
+      />
       <div className="mt-5 max-w-2xl space-y-4">
-        <h1 className="font-display text-2xl font-bold text-ink-deep">
-          {isEdit ? t('expenseForm.editExpense') : t('expenseForm.addExpense')}
-        </h1>
         {!isEdit && (
           <TripSelect
             trips={trips}

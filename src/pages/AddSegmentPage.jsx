@@ -73,7 +73,7 @@ export default function AddSegmentPage() {
 
   return (
     <div className="space-y-4">
-      <DetailActionBar onBack={back} />
+      <DetailActionBar onBack={back} title={t('journeyForm.addSegment')} />
       <div className="mt-5">
         <div className="max-w-sm mb-5">
           <TripSelect
@@ -82,7 +82,6 @@ export default function AddSegmentPage() {
             onChange={(id) => { if (id && id !== gatheringId) navigate(`/gathering/${id}/journey/new`, { replace: true }); }}
           />
         </div>
-        <h1 className="font-display text-2xl font-bold text-ink-deep mb-1">{t('journeyForm.addSegment')}</h1>
         <p className="text-sm text-ink-deep/55 mb-5">{t('journeyForm.addSegmentQ')}</p>
         <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
           {JOURNEY_TYPES.map((jt) => {

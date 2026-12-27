@@ -279,21 +279,21 @@ export default function JourneyItemForm({ gatheringId, gatheringStartDate, curre
       <div className="space-y-4">
         <DetailActionBar
           onBack={onClose}
-          actions={
-            <>
-              <Button type="button" variant="secondary" size="sm" onClick={onClose} disabled={saving} className="shrink-0">
-                <X /> {t('common.cancel')}
-              </Button>
-              <Button type="submit" form="journey-item-form" size="sm" disabled={saving || flightNeedsSelection} className="shrink-0">
-                {saving ? <Loader2 className="animate-spin" /> : item ? <Check /> : <Plus />}
-                {submitLabel}
-              </Button>
-            </>
-          }
+          title={item ? t('journeyForm.editSegment') : t('journeyForm.addSegment')}
         />
         <div className="mt-5 space-y-4">
           <form id="journey-item-form" onSubmit={handleSave} className="space-y-4">
             {formFields}
+            {/* Cancel and Save side by side, at the end of the page. */}
+            <div className="flex items-center gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
+                <X /> {t('common.cancel')}
+              </Button>
+              <Button type="submit" disabled={saving || flightNeedsSelection}>
+                {saving ? <Loader2 className="animate-spin" /> : item ? <Check /> : <Plus />}
+                {submitLabel}
+              </Button>
+            </div>
           </form>
         </div>
       </div>

@@ -12,7 +12,7 @@ import { useI18n } from '@/lib/i18n';
 //  - Edit: Pencil + "Edit" label, secondary (neutral filled).
 //  - Delete: icon-only trash, destructive (solid red) — compact sticky bar
 //    exception. Keeps its confirmation dialog (caller's onDelete).
-export default function DetailActionBar({ onBack, onOpenGathering, openGatheringLabel, canEdit, canDelete, onEdit, onDelete, deleting, actions, backDisabled }) {
+export default function DetailActionBar({ onBack, title, onOpenGathering, openGatheringLabel, canEdit, canDelete, onEdit, onDelete, deleting, actions, backDisabled }) {
   const { t } = useI18n();
   const showActions = actions || canEdit || canDelete;
   return (
@@ -20,6 +20,12 @@ export default function DetailActionBar({ onBack, onOpenGathering, openGathering
       <Button variant="default" size="icon" onClick={onBack} disabled={backDisabled} aria-label={t('detailActionBar.backToPrevious')} className="shrink-0">
         <ArrowLeft />
       </Button>
+
+      {/* Page title, right next to Back: on a full-page form the bar is the
+          first element under the app header, so naming the page costs no row. */}
+      {title && (
+        <h1 className="font-display text-lg sm:text-2xl font-bold text-ink-deep truncate min-w-0">{title}</h1>
+      )}
 
       {/* Straight to the gathering this item belongs to — Back only retraces the
           history, which is not always the gathering's journey. */}

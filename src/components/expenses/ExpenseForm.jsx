@@ -268,6 +268,24 @@ export default function ExpenseForm({ gatheringId, members, currentMember, expen
 
   const currencyOptions = [...new Set([(form.currency || 'USD').toUpperCase(), ...COMMON_CURRENCIES])];
 
+  // Delete (only when editing), Cancel and Save — the same set everywhere. On
+  // the full-page form they sit side by side at the very end of the page.
+  const footerActions = (
+    <>
+      {expense && onDelete && (
+        <Button type="button" variant="destructive" onClick={handleDelete} disabled={deleting} className="mr-auto">
+          {deleting ? <Loader2 className="animate-spin" /> : <Trash2 />}
+          {t('common.delete')}
+        </Button>
+      )}
+      <Button type="button" variant="outline" onClick={onClose}><X /> {t('common.cancel')}</Button>
+      <Button type="submit" disabled={saving || legacy.hasLegacy}>
+        {saving ? <Loader2 className="animate-spin" /> : expense ? <Check /> : <Plus />}
+        {expense ? t('common.saveChanges') : t('expenseForm.addExpense')}
+      </Button>
+    </>
+  );
+
   return (
     <FormSheet open inline={inline} onOpenChange={(o) => { if (!o) onClose(); }} title={expense ? t('expenseForm.editExpense') : t('expenseForm.addExpense')}>
       <form onSubmit={handleSave} className="space-y-4">
@@ -376,19 +394,11 @@ export default function ExpenseForm({ gatheringId, members, currentMember, expen
             </label>
           </div>
         </div>
-        <DialogFooter className="pt-2 gap-2 flex-wrap">
-          {expense && onDelete && (
-            <Button type="button" variant="destructive" onClick={handleDelete} disabled={deleting} className="mr-auto">
-              {deleting ? <Loader2 className="animate-spin" /> : <Trash2 />}
-              {t('common.delete')}
-            </Button>
-          )}
-          <Button type="button" variant="outline" onClick={onClose}><X /> {t('common.cancel')}</Button>
-          <Button type="submit" disabled={saving || legacy.hasLegacy}>
-            {saving ? <Loader2 className="animate-spin" /> : expense ? <Check /> : <Plus />}
-            {expense ? t('common.saveChanges') : t('expenseForm.addExpense')}
-          </Button>
-        </DialogFooter>
+        {inline ? (
+          <div className="flex items-center gap-2 pt-2">{footerActions}</div>
+        ) : (
+          <DialogFooter className="pt-2 gap-2 flex-wrap">{footerActions}</DialogFooter>
+        )}
       </form>
     </FormSheet>
   );

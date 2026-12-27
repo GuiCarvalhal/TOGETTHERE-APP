@@ -96,12 +96,17 @@ function ShellInner() {
   const detailMatch = location.pathname.match(/^\/gathering\/[^/]+\/journey\/([^/]+)$/);
   const isItemDetail = !!detailMatch && detailMatch[1] !== 'new';
 
+  // Full-page entry forms (Add segment, Add/Edit expense) also hide the hero:
+  // their own bar with Back + page title becomes the first element under the app
+  // header, and the trip is already named by the form's dropdown.
+  const isEntryForm = /^\/gathering\/[^/]+\/(journey\/new|expenses\/(new|[^/]+\/edit))$/.test(location.pathname);
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <TopBar gatheringId={id} />
       {/* Cover-photo header — hidden on journey item detail, and collapsed while
           a page asks for the reduced header */}
-      {!isItemDetail && !compactHeader && (
+      {!isItemDetail && !isEntryForm && !compactHeader && (
         <GatheringHero
           id={id}
           gathering={gathering}
