@@ -608,7 +608,7 @@ export const en = {
   },
 
   friends: {
-    boxTitle: 'My Friends',
+    boxTitle: 'Friends',
     boxEmpty: 'Mark the people you travel with as friends and their comparisons show up here.',
     circleTitle: 'My circle',
     circleEmpty: 'Travel, split an expense or unlock an award together and the comparisons show up here.',
