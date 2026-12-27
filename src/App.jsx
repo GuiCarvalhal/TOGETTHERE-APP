@@ -32,6 +32,7 @@ import ImportEmail from '@/pages/ImportEmail';
 import FlightPage from '@/pages/FlightPage';
 import JourneyDetail from '@/pages/JourneyDetail';
 import GatheringExpenses from '@/pages/GatheringExpenses';
+import AddExpensePage from '@/pages/AddExpensePage';
 import ExpenseRunningBalance from '@/pages/ExpenseRunningBalance';
 import ExpenseStatement from '@/pages/ExpenseStatement';
 import ExpenseDetail from '@/pages/ExpenseDetail';
@@ -112,6 +113,10 @@ function App() {
                 <Route path="journey/:itemId/edit" element={<FlightPage />} />
                 <Route path="journey/:itemId" element={<JourneyDetail />} />
                 <Route path="expenses" element={<GatheringExpenses />} />
+                {/* The one expense form, as a page: adding (from inside the trip
+                    or Home's quick link) and editing an existing expense. */}
+                <Route path="expenses/new" element={<AddExpensePage />} />
+                <Route path="expenses/:expenseId/edit" element={<AddExpensePage />} />
                 <Route path="expenses/balance" element={<ExpenseRunningBalance />} />
                 <Route path="expenses/statement/:memberId" element={<ExpenseStatement />} />
                 <Route path="expenses/:expenseId" element={<ExpenseDetail />} />

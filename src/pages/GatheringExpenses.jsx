@@ -6,7 +6,6 @@ import { useViewPrefs } from '@/hooks/useViewPrefs';
 import { useDeviceLayout } from '@/hooks/useDeviceLayout';
 import { useStickyBarHeight, deskTopOffset } from '@/hooks/useStickyBarHeight';
 import { canSeeExpenses, canAddExpense, EXPENSE_CATEGORIES, mineExpenses } from '@/lib/gatheringHelpers';
-import ExpenseForm from '@/components/expenses/ExpenseForm';
 import ExpenseTimelineCard from '@/components/tt/cards/ExpenseTimelineCard';
 import PageToolbar from '@/components/tt/PageToolbar';
 import FilterChips from '@/components/tt/FilterChips';
@@ -18,12 +17,11 @@ import { participationOf } from '@/lib/expenseParticipation';
 import Skeleton from '@/components/tt/Skeleton';
 import EmptyState from '@/components/tt/EmptyState';
 import { useI18n } from '@/lib/i18n';
-import { softDeleteFields, restoreFields } from '@/lib/softDelete';
+import { restoreFields } from '@/lib/softDelete';
 import useRecentlyDeleted from '@/hooks/useRecentlyDeleted';
 import RecentlyDeletedRow from '@/components/tt/RecentlyDeletedRow';
 import RecentlyDeletedSheet from '@/components/tt/RecentlyDeletedSheet';
 import { useToast } from '@/components/ui/use-toast';
-import { ToastAction } from '@/components/ui/toast';
 
 // Journey-style timeline skeleton: dashboard + nav placeholders, then the rail
 // with day markers and rows (medallion + amount block + card) so loading reads
@@ -81,8 +79,6 @@ export default function GatheringExpenses() {
   // the ones they are involved in, so the totals below are theirs, not the group's.
   const isManager = role === 'owner' || role === 'admin';
   const { scope, setScope, images } = useViewPrefs(gatheringId);
-  const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState(null);
   const [catFilter, setCatFilter] = useState('all');
   // Recoverable deletes: soft-deleted expenses stay restorable for 30 days and
   // are already excluded from every figure by the data layer.
@@ -152,24 +148,6 @@ export default function GatheringExpenses() {
   // are unavailable). displayFor always returns the currency matching the amount.
   const railDisplay = (exp) => displayFor(exp);
 
-  // Soft delete: the expense is flagged, never removed, so it leaves every
-  // list/total/balance at once while Undo (and Recently deleted) can bring it
-  // back with its splits, date and family-unit attribution intact.
-  async function deleteExpense(exp) {
-    await base44.entities.Expense.update(exp.id, softDeleteFields(currentMember?.user_id));
-    await Promise.all([d.reload(), deleted.reload()]);
-    toast({
-      title: t('recentlyDeleted.expenseDeleted'),
-      description: t('recentlyDeleted.expenseDeletedDesc', { title: exp.title }),
-      duration: 10000,
-      action: (
-        <ToastAction altText={t('recentlyDeleted.undo')} onClick={() => restoreExpense(exp)}>
-          {t('recentlyDeleted.undo')}
-        </ToastAction>
-      ),
-    });
-  }
-
   async function restoreExpense(exp) {
     setRestoringId(exp.id);
     try {
@@ -194,7 +172,7 @@ export default function GatheringExpenses() {
   );
 
   const addAction = canAddExpense(role) ? (
-    <Button variant="default" size="sm" onClick={() => { setEditing(null); setOpen(true); }} className="shrink-0">
+    <Button variant="default" size="sm" onClick={() => navigate(`/gathering/${gatheringId}/expenses/new`)} className="shrink-0">
       <Plus />
       <span className="hidden sm:inline">{t('expenses.addExpense')}</span>
       <span className="sm:hidden">{t('toolbar.add')}</span>
@@ -252,7 +230,7 @@ export default function GatheringExpenses() {
             title={catFilter !== 'all' ? t('expenses.noExpensesType') : (scope === 'mine' ? t('expenses.noExpensesMine') : t('expenses.noExpenses'))}
             body={catFilter !== 'all' ? t('expenses.noExpensesTypeBody') : (scope === 'mine' ? t('expenses.noExpensesMineBody') : t('expenses.noExpensesBody'))}
             action={canAddExpense(role) && catFilter === 'all' ? (
-              <Button onClick={() => { setEditing(null); setOpen(true); }}>
+              <Button onClick={() => navigate(`/gathering/${gatheringId}/expenses/new`)}>
                 <Plus /> {t('expenses.addExpense')}
               </Button>
             ) : undefined}
@@ -293,20 +271,6 @@ export default function GatheringExpenses() {
       </section>
 
       </div>
-      {open && (
-        <ExpenseForm
-          gatheringId={gatheringId}
-          members={members}
-          currentMember={currentMember}
-          expense={editing}
-          splits={editing ? splitsByExpense[editing.id] || [] : []}
-          baseCurrency={baseCurrency}
-          onClose={() => setOpen(false)}
-          onSaved={d.reload}
-          onDelete={() => deleteExpense(editing)}
-        />
-      )}
-
       <RecentlyDeletedSheet
         open={deletedOpen}
         onClose={() => setDeletedOpen(false)}

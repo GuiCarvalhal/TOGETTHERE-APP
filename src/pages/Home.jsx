@@ -163,10 +163,6 @@ export default function Home() {
   // Trips a person can file into straight from Home: current, future and past —
   // never a closed (archived) one, and never one they only watch as a Viewer.
   const fileableTrips = [...upcomingAnnotated, ...pastAnnotated].filter(({ g }) => roleOf(g.id) !== 'viewer');
-  const tripChoices = fileableTrips.map(({ g, status }) => ({
-    id: g.id,
-    label: `${g.name || t('common.untitled')}${status?.label ? ` · ${status.label}` : ''}`,
-  }));
   // The Agent follows the calendar: the trip happening now, else the next one.
   const ongoingTrip = upcomingAnnotated.find(({ g, status }) => status.key === 'ongoing' && roleOf(g.id) !== 'viewer');
   const nextPlannedTrip = upcomingAnnotated.find(({ g, status }) => status.key !== 'ongoing' && roleOf(g.id) !== 'viewer');
@@ -258,11 +254,9 @@ export default function Home() {
     ),
     quick: fileableTrips.length > 0 ? (
       <QuickLinksCaixa
-        trips={tripChoices}
         agentTripId={agentTrip?.g.id || ''}
         agentOngoing={!!ongoingTrip}
-        defaultTripId={agentTrip?.g.id || ''}
-        onChanged={() => load({ silent: true })}
+        defaultTripId={agentTrip?.g.id || fileableTrips[0]?.g.id || ''}
       />
     ) : null,
     gatherings: (

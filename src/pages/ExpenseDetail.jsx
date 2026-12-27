@@ -4,7 +4,6 @@ import { base44 } from '@/api/base44Client';
 import { useExpensesData } from '@/hooks/useExpensesData';
 import { EXPENSE_CATEGORIES, canSeeExpenses, isParticipant } from '@/lib/gatheringHelpers';
 import DetailActionBar from '@/components/tt/DetailActionBar';
-import ExpenseForm from '@/components/expenses/ExpenseForm';
 import LinkJourneyItemsSheet from '@/components/expenses/LinkJourneyItemsSheet';
 import { Button } from '@/components/ui/button';
 import UnitIdentity from '@/components/expenses/UnitIdentity';
@@ -31,7 +30,6 @@ export default function ExpenseDetail() {
   const navigate = useNavigate();
   const { t, fmt } = useI18n();
   const { toast } = useToast();
-  const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkedIds, setLinkedIds] = useState([]);
@@ -186,7 +184,7 @@ export default function ExpenseDetail() {
               <span className="hidden sm:inline">{t('expenseDetail.linkJourney')}</span>
             </Button>
             {canEdit && (
-              <Button variant="secondary" size="sm" onClick={() => setEditing(true)} className="shrink-0">
+              <Button variant="secondary" size="sm" onClick={() => navigate(`/gathering/${gatheringId}/expenses/${exp.id}/edit`)} className="shrink-0">
                 <Pencil />
                 <span className="hidden sm:inline">{t('detailActionBar.edit')}</span>
               </Button>
@@ -298,19 +296,6 @@ export default function ExpenseDetail() {
               <AttachmentChip url={exp.receipt} />
             )}
           </div>
-        )}
-
-        {editing && (
-          <ExpenseForm
-            gatheringId={gatheringId}
-            members={members}
-            currentMember={currentMember}
-            expense={exp}
-            splits={splits}
-            baseCurrency={baseCurrency}
-            onClose={() => setEditing(false)}
-            onSaved={() => { setEditing(false); d.reload(); }}
-          />
         )}
 
         <LinkJourneyItemsSheet
