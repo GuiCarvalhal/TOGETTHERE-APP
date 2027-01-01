@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
-import { getMyMember, participantUserIds, participantMemberIds, gatheringOwnerUserId, resolvePayerUid, buildSplitRecords } from '../../shared/gatheringAcl.ts';
+import { getMyMember, participantUserIds, participantMemberIds, gatheringOwnerUserId, resolvePayerUid, buildSplitRecords, normalizeSplitAmounts } from '../../shared/gatheringAcl.ts';
 import { involvedKeys, managerKeys } from '../../shared/expenseVisibility.ts';
 import { notifyGatheringMembers, isOneSignalConfigured } from '../../shared/onesignal.ts';
 import { secrets } from 'base44:runtime';
@@ -103,7 +103,9 @@ export default async function(req) {
     });
 
     await base44.asServiceRole.entities.ExpenseSplit.deleteMany({ expense_id: expense_id });
-    const splitRecords = buildSplitRecords({ expenseId: expense_id, gatheringId: gathering_id, splits, ownerUid, payerUid, parts })
+    // Same rule as createExpense: the rewritten splits must add up to the (new)
+    // amount, otherwise the trip's balances stop reconciling.
+    const splitRecords = buildSplitRecords({ expenseId: expense_id, gatheringId: gathering_id, splits: normalizeSplitAmounts(splits, expense.amount), ownerUid, payerUid, parts })
       .map((record) => ({ ...record, involved_user_ids: involved, manager_user_ids: managers }));
     if (splitRecords.length) await base44.asServiceRole.entities.ExpenseSplit.bulkCreate(splitRecords);
 

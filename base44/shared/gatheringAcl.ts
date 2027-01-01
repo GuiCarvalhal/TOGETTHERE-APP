@@ -172,6 +172,40 @@ export async function overlayUserDisplay(base44, members) {
   });
 }
 
+// A trip's splits must add up to the expense they belong to: every balance,
+// every "who owes whom" line and every settle-up leg is derived from them, so a
+// table that overshoots (or falls short of) the amount makes those three views
+// contradict each other — the balances stop summing to zero and the settle-up
+// matcher silently drops the leftover. The form already computes exact shares;
+// this reconciles them at the single write path so the ledger can never drift.
+// A rounding cent goes to the largest row; a real difference is spread
+// proportionally, preserving each party's intent.
+export function normalizeSplitAmounts(splits, amount) {
+  const list = (splits || []).map((s) => ({ ...s, amount: Math.round((Number(s.amount) || 0) * 100) / 100 }));
+  if (!list.length) return list;
+  const total = Math.round(list.reduce((a, s) => a + s.amount, 0) * 100) / 100;
+  const target = Math.round((Number(amount) || 0) * 100) / 100;
+  const diff = Math.round((target - total) * 100) / 100;
+  if (Math.abs(diff) < 0.005) return list;
+  if (Math.abs(diff) <= 0.05) {
+    let biggest = 0;
+    list.forEach((s, i) => { if (Math.abs(s.amount) > Math.abs(list[biggest].amount)) biggest = i; });
+    list[biggest].amount = Math.round((list[biggest].amount + diff) * 100) / 100;
+    return list;
+  }
+  const scale = total ? target / total : 0;
+  let running = 0;
+  list.forEach((s, i) => {
+    if (i === list.length - 1) {
+      s.amount = Math.round((target - running) * 100) / 100;
+    } else {
+      s.amount = Math.round(s.amount * scale * 100) / 100;
+      running = Math.round((running + s.amount) * 100) / 100;
+    }
+  });
+  return list;
+}
+
 export function buildSplitRecords({ expenseId, gatheringId, splits, ownerUid, payerUid, parts }) {
   return (splits || []).map((s) => ({
     expense_id: expenseId,

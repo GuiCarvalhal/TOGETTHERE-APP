@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
-import { getMyMember, participantUserIds, participantMemberIds, gatheringOwnerUserId, resolvePayerUid, buildSplitRecords } from '../../shared/gatheringAcl.ts';
+import { getMyMember, participantUserIds, participantMemberIds, gatheringOwnerUserId, resolvePayerUid, buildSplitRecords, normalizeSplitAmounts } from '../../shared/gatheringAcl.ts';
 import { involvedKeys, managerKeys } from '../../shared/expenseVisibility.ts';
 import { logActivity } from '../../shared/logActivity.ts';
 import { notifyGatheringMembers, isOneSignalConfigured } from '../../shared/onesignal.ts';
@@ -98,7 +98,10 @@ export default async function(req) {
       manager_user_ids: managers,
     });
 
-    const splitRecords = buildSplitRecords({ expenseId: created.id, gatheringId: gathering_id, splits, ownerUid, payerUid, parts })
+    // Splits must add up to the amount: the balances, the pairwise debts and the
+    // settle-up plan are all read from them, so a table that does not match the
+    // total would make those three views disagree.
+    const splitRecords = buildSplitRecords({ expenseId: created.id, gatheringId: gathering_id, splits: normalizeSplitAmounts(splits, expense.amount), ownerUid, payerUid, parts })
       .map((record) => ({ ...record, involved_user_ids: involved, manager_user_ids: managers }));
     if (splitRecords.length) await base44.asServiceRole.entities.ExpenseSplit.bulkCreate(splitRecords);
 
