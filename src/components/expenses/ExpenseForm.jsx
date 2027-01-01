@@ -115,8 +115,10 @@ export default function ExpenseForm({ gatheringId, members, currentMember, expen
 
   const total = Number(form.amount) || 0;
   const selectedKeys = selected || [];
-  const unitAmounts = computeUnitAmounts(form.split_method, total, selectedKeys, inputs, units);
-  const memberAmounts = expandUnitAmountsToMembers(units, unitAmounts);
+  // The payer's row carries any rounding cent, so every other row keeps an
+  // identical amount at two decimals.
+  const unitAmounts = computeUnitAmounts(form.split_method, total, selectedKeys, inputs, units, form.payer_member_id);
+  const memberAmounts = expandUnitAmountsToMembers(units, unitAmounts, form.payer_member_id);
   const sumSplits = Object.values(memberAmounts).reduce((a, b) => a + b, 0);
   // The shares must add up to the amount in EVERY split method: the trip's
   // balances, the "who owes whom" lines and the settle-up plan are all read from

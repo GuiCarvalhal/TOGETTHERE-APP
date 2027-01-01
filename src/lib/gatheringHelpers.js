@@ -273,22 +273,41 @@ export function buildSplitUnits(participants, families = []) {
   return units;
 }
 
-// Per-unit amounts for the selected unit keys. Equal + custom sum exactly to
-// total (floor + remainder); by_share mirrors the existing weighted approach.
-// by_people needs `units` (the split units) because a party weighs its headcount.
-export function computeUnitAmounts(method, total, selectedKeys, inputs = {}, units = []) {
+// The row (unit) the payer belongs to, so a rounding cent can land on the person
+// who actually paid instead of on an arbitrary party.
+function payerUnitKey(units, keys, payerMemberId) {
+  if (!payerMemberId) return null;
+  const unit = (units || []).find((u) => (u.members || []).some((m) => m.id === payerMemberId));
+  return unit && keys.includes(unit.key) ? unit.key : null;
+}
+
+// Every row gets the same floor amount and the cents left over by that floor go
+// to ONE row: the payer's. That keeps everyone else on an identical, exact
+// two-decimal value while the payer carries the cent or two of rounding. When the
+// payer is not among the split rows the first row carries them, so the table
+// still sums to the total.
+function giveRemainder(parts, keys, remainder, payerKey) {
+  if (!remainder) return parts;
+  const at = payerKey ? keys.indexOf(payerKey) : 0;
+  parts[at >= 0 ? at : 0] += remainder;
+  return parts;
+}
+
+// Per-unit amounts for the selected unit keys, always whole cents: each row is
+// floored to the cent and the leftover goes to the payer's row (see above), so no
+// row ever carries a fraction of a cent. by_people needs `units` because a party
+// weighs its headcount; `payerMemberId` names who paid.
+export function computeUnitAmounts(method, total, selectedKeys, inputs = {}, units = [], payerMemberId = '') {
   const t = Math.round(Number(total || 0) * 100) / 100;
   const keys = selectedKeys || [];
+  const payerKey = payerUnitKey(units, keys, payerMemberId);
   if (method === 'equal') {
     const n = keys.length || 1;
-    const each = Math.floor(t * 100 / n) / 100;
-    let remainder = Math.round((t - each * n) * 100);
+    const cents = Math.round(t * 100);
+    const each = Math.floor(cents / n);
+    const parts = giveRemainder(keys.map(() => each), keys, cents - each * n, payerKey);
     const res = {};
-    keys.forEach((k) => {
-      let amt = each;
-      if (remainder > 0) { amt += 0.01; remainder -= 1; }
-      res[k] = Math.round(amt * 100) / 100;
-    });
+    keys.forEach((k, i) => { res[k] = parts[i] / 100; });
     return res;
   }
   // by_people: every PERSON pays the same, so a row starts with one share per
@@ -304,13 +323,8 @@ export function computeUnitAmounts(method, total, selectedKeys, inputs = {}, uni
     const heads = weights.reduce((s, w) => s + w, 0) || 1;
     const cents = Math.round(t * 100);
     const parts = weights.map((w) => Math.floor(cents * w / heads));
-    let left = cents - parts.reduce((s, c) => s + c, 0);
-    // Leftover cents go to the biggest parties first, so a rounding cent never
-    // lands on a single person.
-    weights
-      .map((w, i) => ({ i, w }))
-      .sort((a, b) => b.w - a.w)
-      .forEach(({ i }) => { if (left > 0) { parts[i] += 1; left -= 1; } });
+    const left = cents - parts.reduce((s, c) => s + c, 0);
+    giveRemainder(parts, keys, left, payerKey);
     const res = {};
     keys.forEach((k, i) => { res[k] = parts[i] / 100; });
     return res;
@@ -327,15 +341,12 @@ export function computeUnitAmounts(method, total, selectedKeys, inputs = {}, uni
     const weights = keys.map(weightOf);
     const totalShare = weights.reduce((s, w) => s + w, 0) || 1;
     const cents = Math.round(t * 100);
-    // Work in cents and hand the leftover to the biggest parties, exactly like
-    // equal/by_people: rounding each row on its own would leave the table a cent
-    // or two short of the total, and the expense could never be saved.
+    // Whole cents per row, the leftover to the payer's row — rounding each row on
+    // its own would leave the table short of the total, and the expense could
+    // never be saved.
     const parts = weights.map((w) => Math.floor(cents * w / totalShare));
-    let left = cents - parts.reduce((s, c) => s + c, 0);
-    weights
-      .map((w, i) => ({ i, w }))
-      .sort((a, b) => b.w - a.w)
-      .forEach(({ i }) => { if (left > 0) { parts[i] += 1; left -= 1; } });
+    const left = cents - parts.reduce((s, c) => s + c, 0);
+    giveRemainder(parts, keys, left, payerKey);
     const res = {};
     keys.forEach((k, i) => { res[k] = parts[i] / 100; });
     return res;
@@ -345,31 +356,26 @@ export function computeUnitAmounts(method, total, selectedKeys, inputs = {}, uni
   return res;
 }
 
-// Distribute an amount equally among n members (floor + remainder) so the
-// parts sum exactly to the amount.
-function distributeEvenly(amount, n) {
-  if (n <= 1) return [Math.round(amount * 100) / 100];
-  const each = Math.floor(amount * 100 / n) / 100;
-  let remainder = Math.round((amount - each * n) * 100);
-  const parts = [];
-  for (let i = 0; i < n; i++) {
-    let amt = each;
-    if (remainder > 0) { amt += 0.01; remainder -= 1; }
-    parts.push(Math.round(amt * 100) / 100);
-  }
-  return parts;
-}
-
 // Expand per-unit amounts to per-member amounts. Family units split their unit
 // amount equally among their members; individual units pass through. The
 // per-member amounts are what get saved (one ExpenseSplit per member) so the
-// existing per-person balance math is unchanged.
-export function expandUnitAmountsToMembers(units, unitAmounts) {
+// existing per-person balance math is unchanged. Inside a household the unit's
+// leftover cents go to the payer (or to the first member when the payer is not
+// in it), so the rest of the family keeps identical amounts.
+export function expandUnitAmountsToMembers(units, unitAmounts, payerMemberId = '') {
   const res = {};
   units.forEach((u) => {
-    const ua = Number(unitAmounts[u.key] || 0);
-    const parts = distributeEvenly(ua, u.members.length);
-    u.members.forEach((m, i) => { res[m.id] = parts[i]; });
+    const cents = Math.round(Number(unitAmounts[u.key] || 0) * 100);
+    const n = u.members.length || 1;
+    const each = Math.floor(cents / n);
+    let left = cents - each * n;
+    let carrier = u.members.findIndex((m) => m.id === payerMemberId);
+    if (carrier < 0) carrier = 0;
+    u.members.forEach((m, i) => {
+      let c = each;
+      if (left > 0 && i === carrier) { c += left; left = 0; }
+      res[m.id] = c / 100;
+    });
   });
   return res;
 }
