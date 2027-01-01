@@ -1584,6 +1584,7 @@ export const en = {
     couldNotSave: 'Could not save expense',
     couldNotDelete: 'Could not delete expense',
     customMismatch: 'Custom split amounts must add up to the total.',
+    splitsMustMatch: 'The split must add up to the total before saving.',
     legacyWarning: "This expense can't be edited yet",
     legacyWarningBody: 'It includes {names} as a payer or split member, who is now a Viewer and can\'t be part of expenses. Ask the owner to change their role back to Member first, or cancel to keep this expense unchanged.',
   },

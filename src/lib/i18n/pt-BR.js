@@ -1567,6 +1567,7 @@ export const ptBR = {
     couldNotSave: 'Não foi possível salvar a despesa',
     couldNotDelete: 'Não foi possível excluir a despesa',
     customMismatch: 'Os valores da divisão personalizada devem somar o total.',
+    splitsMustMatch: 'A divisão precisa somar o total antes de salvar.',
     legacyWarning: 'Esta despesa não pode ser editada ainda',
     legacyWarningBody: 'Ela inclui {names} como pagador ou membro da divisão, que agora é Espectador e não pode fazer parte de despesas. Peça ao organizador para mudar o papel de volta para Membro, ou cancele para manter esta despesa inalterada.',
   },

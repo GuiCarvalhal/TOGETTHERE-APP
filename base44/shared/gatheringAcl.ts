@@ -174,35 +174,35 @@ export async function overlayUserDisplay(base44, members) {
 
 // A trip's splits must add up to the expense they belong to: every balance,
 // every "who owes whom" line and every settle-up leg is derived from them, so a
-// table that overshoots (or falls short of) the amount makes those three views
+// table that overshoots (or falls short of) the amount makes those views
 // contradict each other — the balances stop summing to zero and the settle-up
-// matcher silently drops the leftover. The form already computes exact shares;
-// this reconciles them at the single write path so the ledger can never drift.
-// A rounding cent goes to the largest row; a real difference is spread
-// proportionally, preserving each party's intent.
+// matcher silently drops the leftover. ONE cent is the only difference the write
+// path tolerates (a rounding residue of a split that was computed correctly);
+// anything bigger is refused, never silently rewritten, because the person
+// filling the form is the one who knows how the money was divided.
+export const SPLIT_TOLERANCE_CENTS = 1;
+
+// Cents by which the split table misses the expense amount (0 when it matches).
+export function splitsGapCents(splits, amount) {
+  const sumCents = (splits || []).reduce((a, s) => a + Math.round((Number(s.amount) || 0) * 100), 0);
+  return Math.round((Number(amount) || 0) * 100) - sumCents;
+}
+
+// True when the split table does not add up to the amount beyond that cent.
+export function splitsMismatch(splits, amount) {
+  return Math.abs(splitsGapCents(splits, amount)) > SPLIT_TOLERANCE_CENTS;
+}
+
+// Closes a rounding residue of at most one cent on the largest row, so the
+// ledger sums to exactly zero. A bigger difference is left untouched for the
+// caller's guard to refuse.
 export function normalizeSplitAmounts(splits, amount) {
   const list = (splits || []).map((s) => ({ ...s, amount: Math.round((Number(s.amount) || 0) * 100) / 100 }));
-  if (!list.length) return list;
-  const total = Math.round(list.reduce((a, s) => a + s.amount, 0) * 100) / 100;
-  const target = Math.round((Number(amount) || 0) * 100) / 100;
-  const diff = Math.round((target - total) * 100) / 100;
-  if (Math.abs(diff) < 0.005) return list;
-  if (Math.abs(diff) <= 0.05) {
-    let biggest = 0;
-    list.forEach((s, i) => { if (Math.abs(s.amount) > Math.abs(list[biggest].amount)) biggest = i; });
-    list[biggest].amount = Math.round((list[biggest].amount + diff) * 100) / 100;
-    return list;
-  }
-  const scale = total ? target / total : 0;
-  let running = 0;
-  list.forEach((s, i) => {
-    if (i === list.length - 1) {
-      s.amount = Math.round((target - running) * 100) / 100;
-    } else {
-      s.amount = Math.round(s.amount * scale * 100) / 100;
-      running = Math.round((running + s.amount) * 100) / 100;
-    }
-  });
+  const gapCents = splitsGapCents(list, amount);
+  if (!list.length || gapCents === 0 || Math.abs(gapCents) > SPLIT_TOLERANCE_CENTS) return list;
+  let biggest = 0;
+  list.forEach((s, i) => { if (Math.abs(s.amount) > Math.abs(list[biggest].amount)) biggest = i; });
+  list[biggest].amount = Math.round((list[biggest].amount * 100 + gapCents)) / 100;
   return list;
 }
 

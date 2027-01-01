@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
-import { getMyMember, participantUserIds, participantMemberIds, gatheringOwnerUserId, resolvePayerUid, buildSplitRecords, normalizeSplitAmounts } from '../../shared/gatheringAcl.ts';
+import { getMyMember, participantUserIds, participantMemberIds, gatheringOwnerUserId, resolvePayerUid, buildSplitRecords, normalizeSplitAmounts, splitsMismatch } from '../../shared/gatheringAcl.ts';
 import { involvedKeys, managerKeys } from '../../shared/expenseVisibility.ts';
 import { logActivity } from '../../shared/logActivity.ts';
 import { notifyGatheringMembers, isOneSignalConfigured } from '../../shared/onesignal.ts';
@@ -47,6 +47,15 @@ export default async function(req) {
     const invalidSplit = (splits || []).find((s) => !participantIdSet.has(s.member_id));
     if (invalidSplit) {
       return Response.json({ error: 'One or more split members are no longer participants' }, { status: 400 });
+    }
+
+    // The split table must add up to the amount, whatever the split method: the
+    // running balances, the pairwise debts and the settle-up plan are all read
+    // from it, so an expense whose shares miss its total makes those views
+    // contradict each other. The form refuses it first; this rejects a crafted
+    // or stale request instead of quietly rescaling somebody's money.
+    if (splitsMismatch(splits, expense.amount)) {
+      return Response.json({ error: 'The split amounts must add up to the expense total' }, { status: 400 });
     }
 
     // Capture the display-currency snapshot ONCE at transaction time so this

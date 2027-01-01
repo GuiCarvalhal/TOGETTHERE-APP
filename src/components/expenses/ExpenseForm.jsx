@@ -118,7 +118,13 @@ export default function ExpenseForm({ gatheringId, members, currentMember, expen
   const unitAmounts = computeUnitAmounts(form.split_method, total, selectedKeys, inputs, units);
   const memberAmounts = expandUnitAmountsToMembers(units, unitAmounts);
   const sumSplits = Object.values(memberAmounts).reduce((a, b) => a + b, 0);
-  const balanced = Math.abs(sumSplits - total) < 0.02;
+  // The shares must add up to the amount in EVERY split method: the trip's
+  // balances, the "who owes whom" lines and the settle-up plan are all read from
+  // them, so a table that misses the total makes those views disagree. A single
+  // rounding cent is reconciled on save; anything bigger blocks the save.
+  const gapCents = Math.round((total - sumSplits) * 100);
+  const balanced = gapCents === 0;
+  const splitsBlocked = Math.abs(gapCents) > 1;
 
   function toggleUnit(key, force) {
     setSelected((cur) => {
@@ -179,10 +185,8 @@ export default function ExpenseForm({ gatheringId, members, currentMember, expen
     e.preventDefault();
     if (legacy.hasLegacy) return; // blocked — actionable warning shown below
     if (!form.title.trim() || !form.amount || !form.payer_member_id) return;
-    if (!balanced && form.split_method === 'custom') {
-      alert(t('expenseForm.customMismatch'));
-      return;
-    }
+    // Never save a split that does not add up to the total — whatever the method.
+    if (splitsBlocked) return;
     setSaving(true);
     try {
       const expensePayload = {
@@ -279,7 +283,7 @@ export default function ExpenseForm({ gatheringId, members, currentMember, expen
         </Button>
       )}
       <Button type="button" variant="outline" onClick={onClose}><X /> {t('common.cancel')}</Button>
-      <Button type="submit" disabled={saving || legacy.hasLegacy}>
+      <Button type="submit" disabled={saving || legacy.hasLegacy || splitsBlocked}>
         {saving ? <Loader2 className="animate-spin" /> : expense ? <Check /> : <Plus />}
         {expense ? t('common.saveChanges') : t('expenseForm.addExpense')}
       </Button>
@@ -377,9 +381,12 @@ export default function ExpenseForm({ gatheringId, members, currentMember, expen
                 onToggleUnit={toggleUnit}
                 onSetUnitInput={setUnitInput}
               />
-              <p className={`text-xs ${balanced ? 'text-ink-deep/50' : 'text-terra-deep'}`}>
+              <p className={`text-xs ${balanced ? 'text-ink-deep/50' : 'text-destructive font-semibold'}`}>
                 {balanced ? t('expenseForm.splitsSum', { amount: fmt.formatCurrency(total, form.currency) }) : t('expenseForm.splitsSumAdjust', { sum: fmt.formatCurrency(sumSplits, form.currency), total: fmt.formatCurrency(total, form.currency) })}
               </p>
+              {splitsBlocked && (
+                <p className="text-xs font-semibold text-destructive">{t('expenseForm.splitsMustMatch')}</p>
+              )}
             </>
           )}
         </div>

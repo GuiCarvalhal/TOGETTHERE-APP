@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
-import { getMyMember, participantUserIds, participantMemberIds, gatheringOwnerUserId, resolvePayerUid, buildSplitRecords, normalizeSplitAmounts } from '../../shared/gatheringAcl.ts';
+import { getMyMember, participantUserIds, participantMemberIds, gatheringOwnerUserId, resolvePayerUid, buildSplitRecords, normalizeSplitAmounts, splitsMismatch } from '../../shared/gatheringAcl.ts';
 import { involvedKeys, managerKeys } from '../../shared/expenseVisibility.ts';
 import { notifyGatheringMembers, isOneSignalConfigured } from '../../shared/onesignal.ts';
 import { secrets } from 'base44:runtime';
@@ -57,6 +57,13 @@ export default async function(req) {
     const invalidSplit = (splits || []).find((s) => !participantIdSet.has(s.member_id));
     if (invalidSplit) {
       return Response.json({ error: 'One or more split members are no longer participants' }, { status: 400 });
+    }
+
+    // Same rule as createExpense: the rewritten split table must add up to the
+    // (new) amount, for every split method. Editing the money can never leave
+    // the shares behind, so the trip's balances keep reconciling.
+    if (splitsMismatch(splits, expense.amount)) {
+      return Response.json({ error: 'The split amounts must add up to the expense total' }, { status: 400 });
     }
 
     // Re-snapshot the display-currency amount on edit (amount/currency may have

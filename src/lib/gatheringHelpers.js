@@ -324,11 +324,20 @@ export function computeUnitAmounts(method, total, selectedKeys, inputs = {}, uni
       const typed = Number(inputs[k]);
       return Number.isFinite(typed) && typed > 0 ? typed : 1;
     };
-    const totalShare = keys.reduce((s, k) => s + weightOf(k), 0) || 1;
+    const weights = keys.map(weightOf);
+    const totalShare = weights.reduce((s, w) => s + w, 0) || 1;
+    const cents = Math.round(t * 100);
+    // Work in cents and hand the leftover to the biggest parties, exactly like
+    // equal/by_people: rounding each row on its own would leave the table a cent
+    // or two short of the total, and the expense could never be saved.
+    const parts = weights.map((w) => Math.floor(cents * w / totalShare));
+    let left = cents - parts.reduce((s, c) => s + c, 0);
+    weights
+      .map((w, i) => ({ i, w }))
+      .sort((a, b) => b.w - a.w)
+      .forEach(({ i }) => { if (left > 0) { parts[i] += 1; left -= 1; } });
     const res = {};
-    keys.forEach((k) => {
-      res[k] = Math.round((t * weightOf(k) / totalShare) * 100) / 100;
-    });
+    keys.forEach((k, i) => { res[k] = parts[i] / 100; });
     return res;
   }
   const res = {};
